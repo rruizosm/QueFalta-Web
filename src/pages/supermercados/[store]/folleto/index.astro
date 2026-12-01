@@ -1,0 +1,12 @@
+---
+import FolletoPage from '../../../../components/folletos/FolletoPage.astro';
+import { FLYER_STORES } from '../../../../lib/folletos.js';
+
+// Folleto semanal por súper (/supermercados/lidl/folleto/…). Contenido en FolletoPage.
+export function getStaticPaths() {
+  return Object.keys(FLYER_STORES).map((store) => ({ params: { store } }));
+}
+const store = Astro.params.store as 'aldi' | 'lidl';
+---
+
+<FolletoPage store={store} lang="es" />

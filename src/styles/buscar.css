@@ -1,0 +1,203 @@
+/* Página de búsqueda (/buscar/, /ca/cercar/), según DESIGN.md. Va por encima de
+   comparador.css y todo cuelga de `.cmp-find`: la portada, que comparte
+   buscador y tarjetas, no cambia. Orden: anuncio, buscador y resultados
+   (lateral de súper + cuadrícula). Sin cabecera con fondo. */
+
+.cmp-find { font-family: var(--qf-font); }
+.cmp-find .cmp-body { max-width: 1320px; }
+.cmp-find .cmp-ad-search { padding-top: 18px; }
+
+/* ─────────────── Buscador ─────────────── */
+.cmp-find-bar { position: relative; z-index: 6; margin-top: 18px; }
+.cmp-find .cmp-search {
+  max-width: none; height: 64px; margin: 0; padding: 0 0 0 20px; gap: 14px;
+  border: 2px solid var(--ink); border-radius: 0; background: var(--surface); box-shadow: none;
+  transition: border-color 0.3s ease, box-shadow 0.5s var(--qf-ease);
+}
+.cmp-find .cmp-search.is-focused { border-color: var(--accent); box-shadow: 0 24px 48px -28px rgba(11, 13, 16, 0.55); }
+.cmp-find .cmp-search-icon { color: var(--ink); }
+.cmp-find .cmp-search.is-focused .cmp-search-icon { color: var(--accent); }
+.cmp-find .cmp-search input { height: 100%; padding: 0; font: 700 19px/1.2 var(--qf-font); letter-spacing: -0.01em; }
+.cmp-find .cmp-search input::placeholder { font-weight: 500; color: var(--qf-muted); }
+.cmp-find .cmp-search .cmp-search-btn {
+  align-self: stretch; flex: 0 0 auto; gap: 12px; margin: -1px -1px -1px 0; padding: 0 34px; border-radius: 0;
+  background: var(--accent); box-shadow: none; transform: none; filter: none;
+  font: 800 13px/1 var(--qf-font); letter-spacing: 0.1em; text-transform: uppercase;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+.cmp-find .cmp-search a.cmp-btn[aria-disabled="true"] { opacity: 1; background: var(--qf-beige-2); color: var(--qf-muted); }
+.cmp-find .cmp-search .cmp-search-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.cmp-find .cmp-suggest { top: calc(100% + 2px); left: -2px; right: -2px; padding: 6px; border: 2px solid var(--ink); border-radius: 0; }
+.cmp-find .cmp-suggest button { border-radius: 0; font: 600 15px/1.25 var(--qf-font); }
+.cmp-find .cmp-suggest button:hover { background: var(--qf-beige); }
+.cmp-find .cmp-suggest .cmp-suggest-store { font-weight: 800; }
+.cmp-find .cmp-suggest-store img { border-radius: 0; }
+
+/* ─────────────── Rejilla: lateral + resultados ─────────────── */
+.cmp-find .cmp-results { padding-top: 28px; }
+.cmp-find-layout {
+  display: grid; grid-template-columns: 17rem minmax(0, 1fr); grid-template-rows: auto 1fr;
+  grid-template-areas: 'side head' 'side main'; column-gap: 28px; align-items: start;
+}
+.cmp-find-layout > * { min-width: 0; }
+.cmp-find-head { grid-area: head; }
+.cmp-find-main { grid-area: main; padding-top: 18px; }
+
+/* Título y orden. */
+.cmp-find .cmp-results-head { gap: 14px 24px; padding-bottom: 18px; border-bottom: 1px solid var(--qf-line); }
+.cmp-find .cmp-results-head > div { min-width: 0; }
+.cmp-find .cmp-results-head .cmp-eyebrow { font: 800 12px/1.2 var(--qf-font); letter-spacing: 0.2em; }
+.cmp-find .cmp-results-head h2 {
+  margin-top: 8px; font: 900 clamp(21px, 2.08vw, 30px)/1 var(--qf-font); letter-spacing: -0.035em;
+  text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere;
+}
+.cmp-find .cmp-sort { gap: 10px; font: 800 12px/1 var(--qf-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--qf-muted); }
+.cmp-find .cmp-sort select {
+  height: 44px; padding-top: 0; padding-bottom: 0; border: 1.5px solid var(--qf-line); border-radius: 999px;
+  font: 700 14px/1 var(--qf-font); letter-spacing: 0; text-transform: none;
+}
+.cmp-find .cmp-progress { margin-top: -2px; border-radius: 0; background: transparent; }
+.cmp-find .cmp-progress span { border-radius: 0; }
+
+/* Lateral de supermercados (hace de filtro). */
+.cmp-find-side {
+  grid-area: side; position: sticky; top: 76px; padding: 22px 18px; background: var(--qf-beige);
+  max-height: calc(100vh / var(--qf-zoom, 1) - 92px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+}
+.cmp-find-side-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  margin-bottom: 10px; padding-bottom: 14px; border-bottom: 2px solid var(--ink);
+}
+.cmp-find-side-head p { font: 900 21px/1.2 var(--qf-font); letter-spacing: -0.02em; text-transform: uppercase; overflow-wrap: anywhere; }
+.cmp-find-side-head span { font: 800 13px/1 var(--qf-font); color: var(--accent); }
+.cmp-find .cmp-filter { flex-direction: column; gap: 2px; margin: 0; padding: 0; overflow: visible; }
+.cmp-find .cmp-filter button {
+  width: 100%; min-height: 42px; gap: 12px; padding: 6px 8px; border: 0; border-radius: 0; background: transparent;
+  font: 600 15px/1.25 var(--qf-font); color: var(--ink); text-align: left;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.cmp-find .cmp-filter .cmp-filter-all { padding: 8px; font-weight: 800; }
+.cmp-find .cmp-filter img { box-sizing: content-box; width: 22px; height: 22px; padding: 3px; border-radius: 0; background: #fff; }
+.cmp-find .cmp-filter button span:not(.cmp-dot-pulse) { flex: 1; min-width: 0; }
+.cmp-find .cmp-filter em { margin-left: auto; padding: 0; border-radius: 0; background: none; font: 800 13px/1 var(--qf-font); color: var(--accent); }
+.cmp-find .cmp-filter button.is-on { background: var(--accent); color: #fff; font-weight: 800; }
+.cmp-find .cmp-filter button.is-on em { background: none; color: #fff; }
+.cmp-find .cmp-filter button.is-empty { opacity: 0.45; }
+.cmp-find .cmp-filter button.is-empty em { color: var(--qf-muted); }
+.cmp-find .cmp-filter button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* ─────────────── Tarjetas de producto ─────────────── */
+.cmp-find .cmp-grid-cards { gap: 14px; }
+.cmp-find .cmp-card {
+  border: 1px solid var(--qf-line); border-radius: 0; box-shadow: none; animation-fill-mode: backwards;
+  transition: transform 0.5s var(--qf-ease), box-shadow 0.5s var(--qf-ease), border-color 0.3s ease;
+}
+.cmp-find .cmp-card-media { border-bottom: 1px solid var(--qf-line); }
+.cmp-find .cmp-card-media img { transition: transform 0.7s var(--qf-ease); }
+.cmp-find .cmp-card-store { top: 10px; left: 10px; }
+.cmp-find .cmp-card-store .cmp-logo { border-radius: 0; }
+.cmp-find .cmp-card .cmp-card-media .cmp-badge {
+  top: 10px; right: 10px; padding: 6px 10px; border-radius: 999px; background: var(--accent); box-shadow: none;
+  font: 800 10.5px/1 var(--qf-font); letter-spacing: 0.1em; text-transform: uppercase;
+}
+.cmp-find .cmp-card .cmp-card-media .cmp-badge.cmp-badge-offer { top: auto; right: auto; bottom: 10px; left: 10px; background: var(--qf-ink); }
+.cmp-find .cmp-card-body { gap: 5px; padding: 14px 16px 12px; }
+.cmp-find .cmp-card-storename { font: 800 11px/1.3 var(--qf-font); letter-spacing: 0.14em; color: var(--accent); }
+.cmp-find .cmp-card-name {
+  font: 800 16px/1.25 var(--qf-font); letter-spacing: -0.015em; min-height: 2.5em;
+  text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 2px; text-underline-offset: 3px;
+  transition: text-decoration-color 0.3s ease;
+}
+.cmp-find .cmp-card-format { color: var(--qf-muted); }
+.cmp-find .cmp-card-price { flex-wrap: wrap; row-gap: 0; }
+.cmp-find .cmp-card-price strong { font: 900 26px/1.1 var(--qf-font); letter-spacing: -0.03em; }
+.cmp-find .cmp-card-price span, .cmp-find .cmp-card-price s { color: var(--qf-muted); }
+.cmp-find .cmp-card-foot {
+  margin: 0 16px; padding: 10px 0; border-top: 1px solid var(--qf-line); border-radius: 0; background: none; color: var(--ink);
+  font: 800 11.5px/1.3 var(--qf-font); letter-spacing: 0.1em; text-transform: uppercase;
+}
+.cmp-find .cmp-card-cmp svg { display: none; }
+.cmp-find .cmp-card-go {
+  display: block; box-sizing: content-box; width: 12px; height: 12px; padding: 8px; border-radius: 50%; rotate: -45deg;
+  background: var(--qf-beige); transition: rotate 0.45s var(--qf-ease), background 0.35s ease, color 0.35s ease;
+}
+.cmp-find .cmp-card-hit:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* ─────────────── Vacíos, «ver más» y pastillas ─────────────── */
+.cmp-find .cmp-empty { border: 0; border-radius: 0; background: var(--qf-beige); }
+.cmp-find .cmp-ad-search ~ .cmp-empty { margin-top: 28px; }
+.cmp-find .cmp-find-main .cmp-empty { margin-top: 0; }
+.cmp-find .cmp-empty-icon { border-radius: 0; box-shadow: none; color: var(--accent); }
+.cmp-find .cmp-empty h3 { font: 900 clamp(21px, 2.08vw, 30px)/1.05 var(--qf-font); letter-spacing: -0.035em; text-transform: uppercase; text-wrap: balance; }
+.cmp-find .cmp-empty p { margin-top: 10px; color: var(--qf-muted); }
+.cmp-find .cmp-empty .cmp-chip {
+  min-height: 36px; padding: 8px 14px; border: 1.5px solid var(--qf-line); background: var(--surface);
+  font: 800 12px/1 var(--qf-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink);
+}
+.cmp-find .cmp-more .cmp-chip {
+  min-height: 48px; padding: 14px 28px; border: 1.5px solid var(--qf-ink); background: var(--qf-ink); color: #fff;
+  font: 800 12px/1 var(--qf-font); letter-spacing: 0.1em; text-transform: uppercase;
+}
+[data-theme="dark"] .cmp-find .cmp-more .cmp-chip { border-color: #fff; background: #fff; color: var(--qf-ink); }
+
+/* ─────────────── Hover (solo con ratón) ─────────────── */
+@media (hover: hover) {
+  .cmp-find .cmp-search a.cmp-btn:not([aria-disabled="true"]):hover { background: var(--qf-ink); transform: none; filter: none; }
+  .cmp-find .cmp-sort select:hover { border-color: var(--ink); }
+  .cmp-find .cmp-filter button:not(.is-on):not(:disabled):hover { background: var(--surface); }
+  .cmp-find .cmp-card:not(.cmp-skel):hover { transform: translateY(-6px); border-color: var(--ink); box-shadow: 0 24px 48px -28px rgba(11, 13, 16, 0.55); }
+  .cmp-find .cmp-card:hover .cmp-card-media img { transform: scale(1.1); }
+  .cmp-find .cmp-card:hover .cmp-card-name { text-decoration-color: var(--accent); }
+  .cmp-find .cmp-card:hover .cmp-card-go { transform: none; rotate: 0deg; background: var(--accent); color: #fff; }
+  .cmp-find .cmp-empty .cmp-chip:hover { transform: none; border-color: var(--ink); color: var(--ink); }
+  .cmp-find .cmp-more .cmp-chip:hover { transform: none; border-color: var(--accent); background: var(--accent); color: #fff; }
+}
+
+/* ─────────────── Responsive ─────────────── */
+@media (max-width: 1100px) {
+  .cmp-find-layout { grid-template-columns: 15rem minmax(0, 1fr); column-gap: 20px; }
+}
+/* El lateral pasa a una fila deslizable de pastillas, bajo el título. */
+@media (max-width: 900px) {
+  .cmp-find-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: 'head' 'side' 'main'; }
+  .cmp-find-side { position: static; max-height: none; overflow: visible; padding: 14px 0 0; background: none; }
+  .cmp-find-side-head { display: none; }
+  .cmp-find .cmp-filter { flex-direction: row; gap: 8px; overflow-x: auto; }
+  .cmp-find .cmp-filter button {
+    width: auto; min-height: 40px; gap: 8px; padding: 5px 14px 5px 6px; border: 1.5px solid var(--qf-line); border-radius: 999px;
+    font-size: 13.5px; white-space: nowrap;
+  }
+  .cmp-find .cmp-filter .cmp-filter-all { padding: 5px 16px; }
+  .cmp-find .cmp-filter img { width: 20px; height: 20px; padding: 2px; border-radius: 50%; }
+  .cmp-find .cmp-filter button.is-on { border-color: var(--accent); }
+  .cmp-find-main { padding-top: 14px; }
+}
+@media (max-width: 640px) {
+  .cmp-find .cmp-ad-search { padding-top: 10px; }
+  .cmp-find-bar { margin-top: 12px; }
+  .cmp-find .cmp-search { height: 52px; margin: 0; padding: 0 0 0 12px; gap: 10px; border-radius: 0; }
+  .cmp-find .cmp-search-icon { width: 19px; height: 19px; }
+  .cmp-find .cmp-search input { font-size: 16px; }
+  .cmp-find .cmp-search .cmp-search-btn { width: 52px; padding: 0; }
+  .cmp-find .cmp-results { padding-top: 20px; }
+  .cmp-find .cmp-results-head { gap: 12px; padding-bottom: 12px; }
+  .cmp-find .cmp-results-head h2 { font-size: 19px; }
+  .cmp-find .cmp-sort select { height: 38px; font-size: 13px; }
+  .cmp-find .cmp-grid-cards { gap: 8px; }
+  .cmp-find .cmp-card { border-radius: 0; }
+  .cmp-find .cmp-card-store { top: 6px; left: 6px; }
+  .cmp-find .cmp-card .cmp-card-media .cmp-badge { top: 6px; right: 6px; padding: 5px 7px; font-size: 9px; letter-spacing: 0.06em; }
+  .cmp-find .cmp-card .cmp-card-media .cmp-badge.cmp-badge-offer { top: auto; right: auto; bottom: 6px; left: 6px; }
+  .cmp-find .cmp-card-body { gap: 3px; padding: 8px 10px 6px; }
+  .cmp-find .cmp-card-storename { font-size: 10px; }
+  .cmp-find .cmp-card-name { font-size: 13.5px; }
+  .cmp-find .cmp-card-price strong { font-size: 19px; }
+  .cmp-find .cmp-card-foot { margin: 0 10px; padding: 8px 0; font-size: 10.5px; }
+  .cmp-find .cmp-card-go { display: none; }
+  .cmp-find .cmp-empty { padding: 36px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmp-find .cmp-search, .cmp-find .cmp-card, .cmp-find .cmp-card-media img, .cmp-find .cmp-card-name, .cmp-find .cmp-card-go { transition: none; }
+}

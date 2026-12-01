@@ -1,12 +1,14 @@
-// Ficha de producto de la web (/producto/<súper>/<id>/): la misma información
+// Ficha de producto de la web (/supermercados/<cadena>/p/<slug>/): la misma información
 // que la ficha de la app, leída de las tablas del catálogo con el rol anon.
 // La usan la isla React (en el navegador, con el CP del visitante) y las
 // páginas que se generan al compilar (con el CP de referencia de cada cadena).
 
 import { REFERENCE_CP, STORE_BY_KEY } from '../data/comparadorZonas.js';
 import { catalogFoodIndex } from './indiceAlimentario.js';
+import { DROP_COLS, hasDrops } from './bajadas.js';
+import { fichaSlug, hasCatalanFicha } from './fichas.js';
 import {
-  TABLES, columnsFor, resolveBmLocation, resolveLidlStore, rest, toProduct, valid,
+  CATALAN_PRODUCTS, TABLES, columnsFor, lastLocationChanges, resolveBmLocation, resolveLidlStore, rest, toProduct, valid,
 } from './comparadorApi.js';
 
 /* ───────────────────────────── Rutas ───────────────────────────── */
@@ -17,7 +19,24 @@ export const PRODUCT_BASE = { es: '/producto/', ca: '/ca/producte/' };
 const encodeId = (id) => String(id).replace(/\*/g, '~');
 const decodeId = (id) => id.replace(/~/g, '*');
 
-export const productPath = (store, id, lang = 'es') => `${PRODUCT_BASE[lang] ?? PRODUCT_BASE.es}${store}/${encodeId(id)}/`;
+/** Cadena de la ficha → carpeta de /supermercados/ (Bonpreu i Esclat es «bonpreu»). */
+export const storeFolder = (store) => (store === 'esclat' ? 'bonpreu' : store);
+
+/**
+ * URL de una ficha generada: /supermercados/<cadena>/p/<slug>/ (slug con el
+ * nombre, de la tabla web_slugs; ver lib/fichas.js). Sin slug conocido (ficha
+ * no generada, o `astro dev`), la página base que la pinta en el navegador.
+ */
+export function productPath(store, id, lang = 'es') {
+  const slug = fichaSlug(store, id);
+  if (slug && lang === 'es') return `/supermercados/${storeFolder(store)}/p/${slug}/`;
+  // En catalán solo hay fichas propias de las cadenas que publican en catalán.
+  if (slug && lang === 'ca' && CATALAN_PRODUCTS.has(store) && hasCatalanFicha(store, id)) return `/ca/supermercats/${storeFolder(store)}/p/${slug}/`;
+  return productBaseLink(store, id, lang);
+}
+
+/** Dirección antigua de la ficha (/producto/<súper>/<id>/, hasta el 27-11-2026): ahora redirige. */
+export const legacyProductPath = (store, id) => `${PRODUCT_BASE.es}${store}/${encodeId(id)}/`;
 
 /* ───────────────────────────── Imagen ───────────────────────────── */
 
@@ -55,15 +74,18 @@ export function productImageAlt(d, storeName, lang = 'es') {
   return `${full} ${of}${storeName}`;
 }
 
-/**
- * Enlace a una ficha desde la interfaz (comparador, lateral, «mismo producto»).
- * Solo ~3.200 fichas tienen página propia; el resto lo pinta la página base
- * /producto/, que sí existe (la regla 404 de Amplify REDIRIGE a /404.html y
- * perdería la ruta). La página base salta a la dirección limpia si la ficha
- * está generada. Los enlaces para buscadores usan `productPath`.
- */
-export const productLink = (store, id, lang = 'es') =>
+/** Página base (noindex) que pinta en el navegador cualquier ficha. */
+export const productBaseLink = (store, id, lang = 'es') =>
   `${PRODUCT_BASE[lang] ?? PRODUCT_BASE.es}?p=${store}/${encodeURIComponent(encodeId(id))}`;
+
+/**
+ * Enlace a una ficha desde la interfaz (catálogo, ofertas, comparador, «mismo
+ * producto»). Si la ficha está generada (~22.000, ver lib/fichas.js), su
+ * dirección limpia, que es la que se indexa. Si no, la página base /producto/?p=…,
+ * que sí existe (la regla 404 de Amplify REDIRIGE a /404.html y perdería la
+ * ruta). Las fichas en catalán aún no se generan: en catalán, siempre la base.
+ */
+export const productLink = (store, id, lang = 'es') => productPath(store, id, lang);
 
 /** ?p=<súper>/<id> de la página base → { store, id }, o null. */
 export function parseProductQuery(search) {
@@ -73,7 +95,7 @@ export function parseProductQuery(search) {
   return { store: m[1], id: decodeId(m[2]) };
 }
 
-/** Segmentos de la ruta pública para getStaticPaths. */
+/** Segmentos de la ruta antigua (/producto/<súper>/<id>/) para getStaticPaths de su redirección. */
 export const productParams = (store, id) => ({ store, id: encodeId(id) });
 
 /** /producto/<súper>/<id>/ → { store, id }, o null si no es una ficha. */
@@ -292,10 +314,13 @@ export async function fetchProductDetail(store, id, { cp = null, lang = 'es', si
   const query = (table, extra) => rest(`${table}?select=${cols}&id=eq.${encodeURIComponent(id)}&published=eq.true${extra ? `&${extra}` : ''}&limit=1`, { signal });
   let rows = await query(src.table, src.filter);
   // Fuera del surtido de la tienda del CP: ficha de la cadena (precio de referencia).
-  if (!rows?.length && src.fallback) rows = await query(src.fallback);
+  const outOfAssortment = !rows?.length && !!src.fallback;
+  if (outOfAssortment) rows = await query(src.fallback);
   if (!rows?.length) return null;
   const detail = toDetail(store, rows[0], zone, lang);
-  return valid(detail) ? detail : null;
+  // `reference`: Lidl y BM ponen precio por tienda; este no es el de la del CP.
+  const reference = !!cp && (store === 'lidl' || store === 'bm') && (outOfAssortment || !src.fallback);
+  return valid(detail) ? { ...detail, reference } : null;
 }
 
 /** Variantes del mismo EAN tal como lo guardan las cadenas (con o sin ceros). */
@@ -322,4 +347,35 @@ export async function findSameEan(product, { cp = null, stores, lang = 'es', sig
       .sort((a, b) => a.price - b.price)[0] ?? null;
   }));
   return settled.filter((r) => r.status === 'fulfilled' && r.value).map((r) => r.value).sort((a, b) => a.price - b.price);
+}
+
+/**
+ * Último cambio de precio que guardan los syncs (lib/bajadas.js), para la
+ * ficha que se pinta en el navegador: { known, change } (change: { was, at } o
+ * null). `known` es false si la cadena no guarda historial o no se pudo leer:
+ * entonces la ficha no dice «sin cambios».
+ */
+export async function fetchPriceChange(store, id, { signal } = {}) {
+  if (!hasDrops(store)) return { known: false, change: null };
+  // BM: historial por ubicación, en la de referencia (la de la ficha sin CP).
+  if (store === 'bm') {
+    try {
+      const location = await resolveBmLocation(REFERENCE_CP.bm, signal);
+      if (!location) return { known: false, change: null };
+      const c = (await lastLocationChanges('bm', location, { productId: id, signal })).get(String(id));
+      return { known: true, change: c ?? null };
+    } catch {
+      return { known: false, change: null };
+    }
+  }
+  const table = store === 'lidl' ? 'lidl_products' : store === 'bm' ? 'bm_products' : `${TABLES[store]}_products`;
+  try {
+    const rows = await rest(`${table}?select=unit_price,${DROP_COLS}&id=eq.${encodeURIComponent(id)}&limit=1`, { signal });
+    const r = rows?.[0];
+    if (!r) return { known: false, change: null };
+    const was = Number(r.prev_unit_price);
+    return { known: true, change: was > 0 && r.price_changed_at ? { was, at: String(r.price_changed_at), now: Number(r.unit_price) } : null };
+  } catch {
+    return { known: false, change: null };
+  }
 }

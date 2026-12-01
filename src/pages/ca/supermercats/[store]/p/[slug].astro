@@ -1,0 +1,74 @@
+---
+import Layout from '../../../../../layouts/Layout.astro';
+import ZoneCompare from '../../../../../components/comparador/ZoneCompare.jsx';
+import Ficha from '../../../../../components/ficha/Ficha.jsx';
+import { AdTop, AdWide } from '../../../../../components/comparador/AdInFeed.jsx';
+import { CATALAN_PRODUCTS } from '../../../../../lib/comparadorApi.js';
+import { devFichas, loadCatalanDetails, loadGeneratedIds, loadOwnBrandPages, loadProductPages, relatedPages } from '../../../../../lib/productoSeo.js';
+import { fichaSlug, generatedKeys } from '../../../../../lib/fichas.js';
+import { productCrumbs } from '../../../../../lib/migas.js';
+import { categoryOfProduct } from '../../../../../lib/categoriasSeo.js';
+import { productPath } from '../../../../../lib/productoApi.js';
+import { fichaSeo, uniqueProductNames } from '../../../../../lib/fichaSeo.js';
+import '../../../../../styles/comparador.css';
+import '../../../../../styles/producto.css';
+import '../../../../../styles/ficha.css';
+
+// Fitxes de producte en català: /ca/supermercats/<cadena>/p/<slug>/, parella de
+// /supermercados/<cadena>/p/<slug>/ (mateix slug, de la taula web_slugs). Només
+// les cadenes que publiquen els productes en català (CATALAN_PRODUCTS): nom,
+// ingredients… en català quan la cadena els publica (lib/productoSeo.js →
+// loadCatalanDetails). Mateix disseny que en castellà (components/ficha/Ficha.jsx,
+// textos a lib/fichaTextos.js) i mateix SEO (lib/fichaSeo.js).
+
+export async function getStaticPaths() {
+  if (!devFichas()) return [];
+  const [{ pages: eanPages, updated }, ownLoaded, caDetails] = await Promise.all([
+    loadProductPages(), loadOwnBrandPages(), loadCatalanDetails(),
+  ]);
+  await loadGeneratedIds();
+  const taken = new Set(eanPages.map((p) => `${p.store}:${p.id}`));
+  const ownPages = ownLoaded.filter((p) => !taken.has(`${p.store}:${p.id}`));
+  const pages = [...eanPages, ...ownPages]
+    .filter((p) => CATALAN_PRODUCTS.has(p.store) && fichaSlug(p.store, p.id) && caDetails.has(`${p.store}:${p.id}`))
+    // Fitxa en català; l'historial de preu és el mateix que en castellà.
+    .map((page) => ({ ...page, detail: { ...caDetails.get(`${page.store}:${page.id}`), change: page.detail.change ?? null } }));
+  const names = uniqueProductNames(pages);
+  return pages.map((page, i) => ({
+    params: { store: page.store === 'esclat' ? 'bonpreu' : page.store, slug: fichaSlug(page.store, page.id) },
+    props: { ...page, name: names[i], updated, related: relatedPages(page.kind ? ownPages : eanPages, page, 6) },
+  }));
+}
+
+const page = Astro.props;
+const { store, id, detail: d, same = [], similar = [], related = [], updated, name } = page;
+await loadGeneratedIds();
+const url = new URL(productPath(store, id, 'ca'), Astro.site).href;
+const category = await categoryOfProduct(store, id, 'ca');
+const crumbs = productCrumbs({ store, label: name, own: page.kind === 'own', category, lang: 'ca' });
+const seo = fichaSeo({ page, name, updated, crumbs, url, site: Astro.site, lang: 'ca' });
+const generated = generatedKeys([{ store, id }, ...same, ...similar, ...related]);
+const { info, nutritionIndex, ...light } = d;
+---
+
+<Layout
+  title={seo.title}
+  description={seo.description}
+  lang="ca"
+  alternates={{ es: productPath(store, id, 'es'), ca: productPath(store, id, 'ca') }}
+  jsonld={seo.schemas}
+  ogType="product"
+  ogMeta={seo.ogMeta}
+  {...(seo.image ? { image: seo.image, imageAlt: seo.imageAlt, twitterCard: 'summary' } : {})}
+>
+  <Ficha page={page} name={name} updated={updated} category={category} crumbs={crumbs} lang="ca">
+    <AdWide slot="adWide" client:load />
+    <AdTop slot="adTop" client:load className="pd-ad pf-ad-top" />
+    <ZoneCompare slot="zone" client:idle product={light} page={{ kind: page.kind, ownBrand: page.ownBrand }} name={name} generated={generated} lang="ca" />
+  </Ficha>
+
+  <script>
+    import { watchBlocks } from '../../../../../components/ficha/Ficha.jsx';
+    watchBlocks();
+  </script>
+</Layout>

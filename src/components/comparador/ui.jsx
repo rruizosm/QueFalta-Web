@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 import { useT } from './i18n.jsx';
 import { productLink } from '../../lib/productoApi.js';
+import { useGeneratedIds } from '../../lib/fichas.js';
 
 // Piezas visuales compartidas por la home del comparador y la vista de súper.
 
@@ -71,6 +72,8 @@ export const ppuText = (p) => (p.ppu != null ? `${fmt(p.ppu)}/${UNIT_LABEL[p.uni
 
 export function ProductCard({ product, isBest, index }) {
   const t = useT();
+  // Dirección limpia de la ficha en cuanto se sabe que está generada.
+  useGeneratedIds([product.store]);
   const store = STORE_BY_KEY[product.store];
   return (
     <article className="cmp-card" style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}>

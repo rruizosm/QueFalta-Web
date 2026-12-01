@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { STORE_BY_KEY, regionFromPostalCode } from '../../data/comparadorZonas.js';
 import { categoryIds, countDrops, countOffers, fetchCategoryTree, fetchStoreProducts, lidlStoreFor, searchStore } from '../../lib/comparadorApi.js';
 import { CATALOG_OFFERS, offersPagePath } from '../../lib/ofertas.js';
@@ -28,7 +28,7 @@ function findNode(tree, id) {
   return null;
 }
 
-function CategoryNav({ tree, status, selected, expanded, onToggle, onSelect, onRetry, storeName }) {
+function CategoryNav({ tree, status, selected, expanded, onToggle, onSelect, onRetry, storeName, pages }) {
   const t = useT();
   if (status === 'error') {
     return (
@@ -56,28 +56,37 @@ function CategoryNav({ tree, status, selected, expanded, onToggle, onSelect, onR
           const hasChildren = root.children.length > 0;
           return (
             <li key={root.id}>
-              <button
-                type="button"
-                className={`cmp-side-root${selected === root.id ? ' is-on' : ''}`}
-                aria-expanded={hasChildren ? open : undefined}
-                aria-current={selected === root.id ? 'true' : undefined}
-                onClick={() => { onToggle(open ? null : root.id); if (!open) onSelect(root.id, hasChildren); }}
-              >
-                <span>{root.name}</span>
-                {hasChildren && <Chevron open={open} />}
-              </button>
+              {/* Con página propia (/supermercados/<súper>/<categoría>/), un enlace normal. */}
+              {pages?.[root.id] ? (
+                <a className="cmp-side-root" href={pages[root.id]}>
+                  <span>{root.name}</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className={`cmp-side-root${selected === root.id ? ' is-on' : ''}`}
+                  aria-expanded={hasChildren ? open : undefined}
+                  aria-current={selected === root.id ? 'true' : undefined}
+                  onClick={() => { onToggle(open ? null : root.id); if (!open) onSelect(root.id, hasChildren); }}
+                >
+                  <span>{root.name}</span>
+                  {hasChildren && <Chevron open={open} />}
+                </button>
+              )}
               {open && hasChildren && (
                 <ul className="cmp-side-sub">
                   {root.children.map((c) => (
                     <li key={c.id}>
-                      <button
-                        type="button"
-                        className={selected === c.id ? 'is-on' : ''}
-                        aria-current={selected === c.id ? 'true' : undefined}
-                        onClick={() => onSelect(c.id)}
-                      >
-                        {c.name}
-                      </button>
+                      {pages?.[c.id] ? <a href={pages[c.id]}>{c.name}</a> : (
+                        <button
+                          type="button"
+                          className={selected === c.id ? 'is-on' : ''}
+                          aria-current={selected === c.id ? 'true' : undefined}
+                          onClick={() => onSelect(c.id)}
+                        >
+                          {c.name}
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -136,7 +145,7 @@ function DropsBanner({ storeKey, count, className = '' }) {
   );
 }
 
-export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly = false, cp, referenceZone = false, onBack, onCategory, onEditZone }) {
+export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly = false, cp, referenceZone = false, onBack, onCategory, onEditZone, categoryPages = null, initialItems = null, initialTotal = null, initialTitle = null, hideTitle = false }) {
   const t = useT();
   const [gridCols, gridRef] = useGridColumns();
   const navSlot = useNavSlot();
@@ -149,10 +158,13 @@ export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly
   const [order, setOrder] = useState('name');
   const [query, setQuery] = useState('');
   const [searched, setSearched] = useState('');
-  const [items, setItems] = useState([]);
-  const [total, setTotal] = useState(null);
+  // Productos iniciales (página de categoría): ya en el HTML, con los precios de
+  // referencia; se sustituyen por los de la zona del usuario sin pasar por el esqueleto.
+  const [items, setItems] = useState(initialItems ?? []);
+  const [total, setTotal] = useState(initialItems ? initialTotal : null);
   const [hasMore, setHasMore] = useState(false);
-  const [status, setStatus] = useState('loading');
+  const [status, setStatus] = useState(initialItems ? 'done' : 'loading');
+  const keepInitial = useRef(!!initialItems);
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [lidlLabel, setLidlLabel] = useState(null);
@@ -202,10 +214,14 @@ export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly
   useEffect(() => {
     if (!cp || treeStatus === 'loading') return undefined;
     const ctrl = new AbortController();
-    setStatus('loading');
-    setItems([]);
-    setTotal(null);
-    setHasMore(false);
+    if (keepInitial.current) {
+      keepInitial.current = false;
+    } else {
+      setStatus('loading');
+      setItems([]);
+      setTotal(null);
+      setHasMore(false);
+    }
     const load = searched
       ? searchStore(storeKey, searched, cp, { limit: PAGE, signal: ctrl.signal, lang: t.lang }).then((products) => ({ products, rowCount: 0, total: products.length }))
       : fetchStoreProducts({ store: storeKey, cp, ids, order, limit: PAGE, signal: ctrl.signal, lang: t.lang, offersOnly: showOffers });
@@ -266,7 +282,7 @@ export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly
     onCategory(categoryId, !showOffers);
   };
 
-  const baseTitle = found?.node.name ?? t.allProducts;
+  const baseTitle = found?.node.name ?? (categoryId ? initialTitle : null) ?? t.allProducts;
   const title = searched ? t.resultsForShort(searched) : showOffers ? t.offersIn(found ? baseTitle : null) : baseTitle;
   const nav = (
     <CategoryNav
@@ -278,6 +294,7 @@ export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly
       onSelect={select}
       onRetry={() => setTreeAttempt((n) => n + 1)}
       storeName={store.name}
+      pages={categoryPages}
     />
   );
 
@@ -323,6 +340,10 @@ export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly
 
       <div className="cmp-store-layout">
         <aside className="cmp-side">
+          <div className="cmp-side-head">
+            <p>{t.categoriesLabel}</p>
+            {tree.length > 0 && <span>{tree.length}</span>}
+          </div>
           <DropsBanner storeKey={storeKey} count={dropCount} />
           {!searched && <OffersMini storeKey={storeKey} count={offerCount} active={showOffers} onToggle={toggleOffers} />}
           {nav}
@@ -333,8 +354,13 @@ export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly
 
           <div className="cmp-results-head">
             <div>
-              {found && !searched && <span className="cmp-eyebrow">{found.root.id === found.node.id ? store.name : found.root.name}</span>}
-              <h2 aria-live="polite">{title}</h2>
+              {/* En las páginas de categoría su nombre ya es el h1 de arriba. */}
+              {!(hideTitle && !searched && !showOffers) && (
+                <>
+                  {found && !searched && <span className="cmp-eyebrow">{found.root.id === found.node.id ? store.name : found.root.name}</span>}
+                  <h2 aria-live="polite">{title}</h2>
+                </>
+              )}
               {total != null && status === 'done' && <p className="cmp-store-count">{t.products(total)}</p>}
             </div>
             <div className="cmp-store-tools">

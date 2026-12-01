@@ -206,7 +206,7 @@ const HERO_TRUST = ['Gratis y sin anuncios', 'iPhone y Android', 'Sincronizada e
 // sea continuo (la segunda copia es decorativa y no se anuncia ni se tabula).
 function HeroStores() {
   return (
-    <Reveal className="qf-hero-stores" delay={220}>
+    <div className="qf-hero-stores">
       <p className="qf-hero-stores-label">
         Catálogos de <strong>{SUPERS.length} supermercados</strong> con imágenes y precios de referencia
       </p>
@@ -223,42 +223,44 @@ function HeroStores() {
           )))}
         </div>
       </div>
-    </Reveal>
+    </div>
   );
 }
 
+// La cabecera va sin <Reveal>: nacería con opacity 0 y no se vería hasta que
+// React hidratara, lo que retrasaba el LCP a más de 4 s en móvil.
 function Hero() {
   return (
     <header className="qf-hero" id="top">
       <div className="qf-hero-bg" aria-hidden="true" />
       <div className="qf-hero-grid">
         <div className="qf-hero-copy">
-          <Reveal>
+          <div>
             <span className="qf-pill"><span className="qf-dot" />Disponible en España para iPhone y Android</span>
-          </Reveal>
-          <Reveal as="h1" className="qf-display qf-hero-title" delay={60}>
+          </div>
+          <h1 className="qf-display qf-hero-title">
             Tu lista de la compra, <span className="qf-em">compartida</span>.
-          </Reveal>
-          <Reveal as="p" className="qf-lead qf-hero-lead" delay={120}>
+          </h1>
+          <p className="qf-lead qf-hero-lead">
             QuéFalta es la app de lista de la compra compartida para tu pareja, familia o compañeros de piso.
             Añadid productos y marcad lo comprado en tiempo real, desde iPhone o Android.
-          </Reveal>
-          <Reveal delay={170}>
+          </p>
+          <div>
             <div className="qf-hero-actions">
               <AppleBadge />
               <GooglePlayBadge />
             </div>
-          </Reveal>
-          <Reveal as="ul" className="qf-hero-trust" delay={210}>
+          </div>
+          <ul className="qf-hero-trust">
             {HERO_TRUST.map((t) => (
               <li key={t}><Icon name="check" size={15} color="var(--ok)" stroke={2.6} />{t}</li>
             ))}
-          </Reveal>
-          <Reveal as="p" className="qf-hero-sub" delay={240}>
+          </ul>
+          <p className="qf-hero-sub">
             QuéFalta Plus es opcional; <a href="/supermercados/lidl/">el catálogo de Lidl requiere Plus</a>.
-          </Reveal>
+          </p>
         </div>
-        <Reveal className="qf-hero-visual" delay={140}>
+        <div className="qf-hero-visual">
           <div className="qf-hero-phone"><PhoneRender f={{ tab: 'home', Screen: HomeScreen, img: '/mock/home.png', alt: 'Pantalla de inicio de QuéFalta con el carrito activo y los grupos', eager: true }} /></div>
           {/* Tarjetas flotantes ilustrativas: dan contexto de uso compartido. */}
           <div className="qf-float qf-float-a" aria-hidden="true">
@@ -279,7 +281,7 @@ function Hero() {
             </span>
             <span className="qf-float-bar"><span style={{ width: '68%' }} /></span>
           </div>
-        </Reveal>
+        </div>
       </div>
       <HeroStores />
     </header>
@@ -741,31 +743,6 @@ function DownloadCTA() {
   );
 }
 
-function Footer() {
-  return (
-    <footer className="qf-footer">
-      <div className="qf-footer-inner">
-        <a href="#top" className="qf-footer-brand">
-          <img src="/quefalta-logo-blue.png" alt="" className="qf-footer-logo" width="24" height="24" />
-          <span className="qf-footer-word">Qué<span>Falta</span></span>
-        </a>
-        <nav className="qf-footer-links">
-          <a href="/precios/">Precios</a>
-          <a href="/novedades/">Novedades</a>
-          <a href="/supermercados/">Supermercados</a>
-          <a href="/preguntas/">Preguntas</a>
-          <a href="/apoyar/">Apoyar</a>
-          <a href="/privacidad/">Privacidad</a>
-          <a href="/condiciones/">Condiciones</a>
-          <a href="/cookies/">Cookies</a>
-          <a href="mailto:contacto@quefalta.es">Contacto</a>
-        </nav>
-        <p className="qf-footer-copy">© {new Date().getFullYear()} QuéFalta · Hecho en España</p>
-      </div>
-    </footer>
-  );
-}
-
 export default function Landing() {
   return (
     <ThemeCtx.Provider value={PHONE_THEME}>
@@ -779,7 +756,6 @@ export default function Landing() {
         <Extras />
         <SharedListQuestions />
         <DownloadCTA />
-        <Footer />
       </div>
     </ThemeCtx.Provider>
   );

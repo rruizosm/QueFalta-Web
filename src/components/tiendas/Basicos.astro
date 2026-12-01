@@ -1,0 +1,36 @@
+---
+// Precios de básicos de la cadena (CP de referencia).
+import { claveCadena, loadBasicos } from '../../lib/tiendas.js';
+import { dropsPagePath, hasDrops } from '../../lib/bajadas.js';
+
+const { chain } = Astro.props;
+const basics = await loadBasicos(chain.id);
+const key = claveCadena(chain.id);
+const euro = (n) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+const UNIT = { kg: 'kg', l: 'l', ud: 'ud.' };
+---
+{basics.length > 0 && (
+  <section class="qt-panel">
+    <div class="qt-panel-head">
+      <p class="qt-kicker">Precios</p>
+      <h2 class="qt-h2">Cuánto cuesta la compra básica en {chain.name}</h2>
+      <p class="qt-panel-lead">
+        El producto más barato por kilo, litro o unidad de cada básico {chain.priceNote}. Son precios
+        de referencia: pueden variar según la zona y la tienda.
+      </p>
+    </div>
+    <ul class="qt-rows">
+      {basics.map(({ config, item }) => (
+        <li>
+          <span><a href={`/precios/${config.slug}/`}>{config.name}</a></span>
+          <span>{item.label} · {euro(item.price)} · {euro(item.ppu)}/{UNIT[item.unit]}</span>
+        </li>
+      ))}
+    </ul>
+    <div class="qt-actions">
+      <a class="qt-btn qt-btn-hot" href="/precios/">Comparar con otros súper</a>
+      <a class="qt-btn" href={`/supermercados/${chain.id}/`}>Catálogo de {chain.name}</a>
+      {hasDrops(key) && <a class="qt-btn" href={dropsPagePath(key)}>Bajadas de precio</a>}
+    </div>
+  </section>
+)}

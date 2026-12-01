@@ -1,0 +1,100 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
+import { categoryPath } from '../../lib/categoriasSeo.js';
+import { catalogPath } from '../../lib/rutas.js';
+import '../../styles/precios.css';
+import '../../styles/productos.css';
+
+// Categoría padre de una cadena («Frescos de Carrefour»), en castellano o en
+// catalán: agrupa las páginas de sus subcategorías, que son las que llevan los
+// productos. Solo existe en las cadenas cuyas categorías de primer nivel son
+// demasiado amplias (ver lib/categoriasSeo.js, DEEP_AVERAGE).
+
+const { store, hub: raw, hubs, updated, lang = 'es', hasCa = false } = Astro.props;
+const ca = lang === 'ca';
+const loc = (h) => (ca
+  ? { ...h, name: h.nameCa, slug: h.slugCa, children: (h.children ?? []).map((c) => ({ ...c, name: c.nameCa, slug: c.slugCa })) }
+  : h);
+const hub = loc(raw);
+const storeName = STORE_BY_KEY[store].name;
+const locale = ca ? 'ca-ES' : 'es-ES';
+const n = (v) => v.toLocaleString(ca ? 'ca-ES' : 'de-DE');
+const date = (iso) => new Date(`${iso}T12:00:00`);
+const longDate = (iso) => date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+const monthYear = (iso) => date(iso).toLocaleDateString(locale, { month: 'long', year: 'numeric' }).replace(/^de /, '').replace(' de ', ' ');
+const path = (slug) => categoryPath(store, slug, 1, lang);
+const de = (name) => (ca && /^(h?[aeiouàèéíòóú])/i.test(name) ? `d'${name}` : `de ${name}`);
+const url = path(hub.slug);
+const children = [...hub.children].sort((a, b) => b.count - a.count);
+const top = children.slice(0, 3).map((c) => c.name.toLowerCase());
+const rest = hub.children.length - top.length;
+
+const T = ca ? {
+  home: 'Inici', homeUrl: '/ca/comparador/', stores: 'Supermercats', storesUrl: '/ca/supermercats/', crumbs: 'Ruta de navegació',
+  title: `${hub.name} ${de(storeName)}: ${n(hub.count)} productes en ${hub.children.length} seccions (${monthYear(updated)}) | QuéFalta`,
+  desc: `${hub.name} ${de(storeName)} per seccions: ${top.join(', ')}${rest > 0 ? ` i ${rest} més` : ''}. ${n(hub.count)} productes amb el preu i el preu per quilo o litre.`,
+  eyebrow: 'catàleg', products: 'productes',
+  answer: ` de ${hub.name.toLowerCase()} a ${storeName}, repartits en ${hub.children.length} seccions. Tria'n una per veure tots els productes amb el preu i el preu per quilo, litre o unitat.`,
+  updated: 'Actualitzat el', reference: 'preus de referència.', zone: `Mira els preus de la teva zona al catàleg ${de(storeName)} →`,
+  more: `Més categories ${de(storeName)}`, cats: `Categories ${de(storeName)}`,
+} : {
+  home: 'Inicio', homeUrl: '/', stores: 'Supermercados', storesUrl: '/supermercados/', crumbs: 'Ruta de navegación',
+  title: `${hub.name} de ${storeName}: ${n(hub.count)} productos en ${hub.children.length} secciones (${monthYear(updated)}) | QuéFalta`,
+  desc: `${hub.name} de ${storeName} por secciones: ${top.join(', ')}${rest > 0 ? ` y ${rest} más` : ''}. ${n(hub.count)} productos con su precio y precio por kilo o litro.`,
+  eyebrow: 'catálogo', products: 'productos',
+  answer: ` de ${hub.name.toLowerCase()} en ${storeName}, repartidos en ${hub.children.length} secciones. Elige una para ver todos sus productos con su precio y su precio por kilo, litro o unidad.`,
+  updated: 'Actualizado el', reference: 'precios de referencia.', zone: `Ver los precios de tu zona en el catálogo de ${storeName} →`,
+  more: `Más categorías de ${storeName}`, cats: `Categorías de ${storeName}`,
+};
+
+const crumbs = [
+  { name: T.home, url: T.homeUrl },
+  { name: T.stores, url: T.storesUrl },
+  { name: storeName, url: catalogPath(store, lang) },
+  { name: hub.name, url },
+];
+const schemas = [{
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.url, Astro.site).href })),
+}];
+const alternates = hasCa ? { es: categoryPath(store, raw.slug, 1, 'es'), ca: categoryPath(store, raw.slugCa, 1, 'ca') } : undefined;
+---
+
+<Layout title={T.title} description={T.desc} jsonld={schemas} lang={lang} alternates={alternates}>
+  <div class="pr container">
+    <nav class="pr-crumbs" aria-label={T.crumbs}>
+      <ol>
+        {crumbs.map((c, i) => (
+          <li>{i === crumbs.length - 1 ? <span aria-current="page">{c.name}</span> : <a href={c.url}>{c.name}</a>}</li>
+        ))}
+      </ol>
+    </nav>
+
+    <header class="pr-head">
+      <span class="pr-eyebrow">{storeName} · {T.eyebrow}</span>
+      <h1>{hub.name} {de(storeName)}</h1>
+      <p class="pr-answer"><strong>{n(hub.count)} {T.products}</strong>{T.answer}</p>
+      <p class="pr-updated">
+        {T.updated} <time datetime={updated}>{longDate(updated)}</time> · {T.reference}
+        <a href={catalogPath(store, lang)}>{T.zone}</a>
+      </p>
+    </header>
+
+    <ul class="pdir-picks">
+      {children.map((c) => (
+        <li><a href={path(c.slug)}>{c.name}<small>{n(c.count)} {T.products}</small></a></li>
+      ))}
+    </ul>
+
+    <section class="pdir-section">
+      <h2>{T.more}</h2>
+      <nav class="pdir-sections" aria-label={T.cats}>
+        {hubs.map(loc).map((h) => (h.slug === hub.slug
+          ? <span class="pcat-current" aria-current="page">{h.name}<span>{n(h.count)}</span></span>
+          : <a href={path(h.slug)}>{h.name}<span>{n(h.count)}</span></a>))}
+      </nav>
+    </section>
+  </div>
+</Layout>

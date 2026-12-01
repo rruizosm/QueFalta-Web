@@ -34,10 +34,12 @@ export const OFFER_FILTER = 'or=(promo_name.not.is.null,promo_text.not.is.null,p
    Banner «Ofertas de la semana», filtro «Ver solo ofertas» y precio rebajado en
    las tarjetas. Más cadenas que las que tienen página /ofertas/: cada una
    guarda sus promos a su manera, así que aquí van sus columnas (con alias a
-   los nombres comunes) y su filtro PostgREST. Fuera, a propósito: Dia (ofertas
-   por región, mal casadas con el producto), Alcampo y Gadis (etiquetas de
-   campaña sin precio). Mercadona y bonÀrea no publican ofertas.
-   `zone`: cadenas cuyas ofertas valen solo en parte de sus zonas. */
+   los nombres comunes) y su filtro PostgREST. Mismas cadenas que la pantalla
+   de ofertas de la app salvo Alcampo (etiquetas de campaña sin precio);
+   Mercadona no publica ofertas.
+   `zone`: cadenas cuyas ofertas valen solo en parte de sus zonas.
+   `filter` puede ser una función del CP (Dia: oferta por comunidad).
+   Dia y bonÀrea se adaptan a las columnas comunes en comparadorApi (promoRowOf). */
 const STD_COLS = 'promo_name,promo_text,promo_price,promo_base_price';
 const STD_FILTER = 'or=(promo_name.not.is.null,promo_text.not.is.null,promo_price.not.is.null,promo_base_price.not.is.null)';
 const STD = { cols: STD_COLS, filter: STD_FILTER };
@@ -60,6 +62,21 @@ export const CATALOG_OFFERS = {
   },
   aldi: { cols: 'promo_name,promo_base_price', filter: 'or=(promo_name.not.is.null,promo_base_price.not.is.null)' },
   hiperdino: { cols: 'promo_base_price', filter: 'promo_base_price=not.is.null' },
+  // Dia: la oferta (y su precio) cambia por comunidad. `regional_offers` guarda
+  // la de cada una; `offer_regions` null = en todas (sync-dia.mjs).
+  dia: {
+    cols: 'promo_name,promo_text,promo_base_price,offer_regions,regional_offers',
+    filter: (community) => (community
+      ? `and=${encodeURIComponent(`(promo_name.not.is.null,or(offer_regions.is.null,offer_regions.cs.{${JSON.stringify(community)}}))`)}`
+      : 'promo_name=not.is.null'),
+  },
+  // bonÀrea solo marca «Baixada preu» (BAIXADA_PREU), sin precio anterior: como en la app.
+  bonarea: {
+    cols: 'offer_characteristics:raw->caracteristiques',
+    filter: `raw=cs.${encodeURIComponent(JSON.stringify({ caracteristiques: [{ descripcio: 'BAIXADA_PREU' }] }))}`,
+  },
+  // Gadis: ofertas públicas (2ª unidad, 2x1, TBO…); los cupones de fidelización no.
+  gadis: { cols: 'promo_name,promo_text', filter: 'promo_name=not.is.null&promo_is_coupon=is.false' },
   consum: { cols: 'promo_base_price,offer_zones', filter: 'promo_base_price=not.is.null', zone: 'offer_zones' },
   plusfresc: {
     cols: 'promo_name,promo_name_ca,promo_price:promo_offer_price,promo_base_price,offer_centers',
@@ -194,11 +211,17 @@ function badgeFromName(name, kind, lang) {
   let m = n.match(/(\d+)\s*x\s*([\d.,]+)\s*€/i);
   if (m) return lang === 'ca' ? `${m[1]} per ${euro.format(num(m[2]))}` : `${m[1]} por ${euro.format(num(m[2]))}`;
   m = n.match(/\b(\d+)\s*x\s*(\d+)\b/i);
-  if (m) return `${m[1]}x${m[2]}`;
+  if (m) return Number(m[2]) < Number(m[1]) ? `${m[1]}x${m[2]}` : null;
   if (kind === 'segunda') {
     m = n.match(/(\d+)\s*%/);
-    if (m) return lang === 'ca' ? `2a unitat −${m[1]} %` : `2ª ud. −${m[1]} %`;
+    const pct = m?.[1] ?? (/mitad/i.test(n) ? '50' : null);
+    if (pct) return lang === 'ca' ? `2a unitat −${pct} %` : `2ª ud. −${pct} %`;
   }
+  // Un número suelto («0,15» de Gadis) no dice qué oferta es.
+  if (/^[\d.,\s€]+$/.test(n)) return null;
+  // «TBO ROJO (tienes buen ojo)» (Gadis) → «TBO ROJO».
+  const short = n.replace(/\s*\([^)]*\)$/, '');
+  if (short !== n && short.length <= 24) return short;
   m = n.match(/^-\s*(\d+)\s*%$/);
   if (m) return `−${m[1]} %`;
   return n.length <= 24 ? n.replace(/^!/, '¡') : null;
@@ -207,9 +230,11 @@ function badgeFromName(name, kind, lang) {
 /** Tipo de promo por su nombre o texto, para las cadenas sin KIND_BY_NAME. */
 function kindFromText(text) {
   const t = text.toLowerCase();
-  if (/(^|[^\d])2\s*[ªa]\s*(u\b|ud\b|unidad|al\b)|segunda (unidad|al)/.test(t)) return 'segunda';
+  if (/(^|[^\d])2\s*(ª|a|da)\s*(u\b|ud\b|unidad|al\b)|segunda (unidad|al)/.test(t)) return 'segunda';
   if (/\b\d+\s*x\s*[\d.,]+\s*€|\blote|\bpack\b/.test(t)) return 'lote';
-  if (/\b\d+\s*(x|por)\s*\d+\b(?!\s*[.,€])/.test(t)) return 'regalo';
+  // «3x2» sí; «12x33» o «6x200» (Dia) son el formato del pack, no un regalo.
+  const nxm = t.match(/\b(\d+)\s*(?:x|por)\s*(\d+)\b(?!\s*[.,€])/);
+  if (nxm && Number(nxm[2]) < Number(nxm[1])) return 'regalo';
   if (/tarjeta|\bclub\b|lidl plus|cup[oó]n/.test(t)) return 'bonificacion';
   if (/descuento|rebaj|bajada|reducido|^-\s*\d+\s*%|\boferta\b/.test(t)) return 'rebaja';
   return null;

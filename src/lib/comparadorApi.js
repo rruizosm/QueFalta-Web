@@ -9,7 +9,7 @@ import {
 } from '../data/comparadorZonas.js';
 import { catalanToSpanish } from '../data/glosarioCatala.js';
 import { CATALOG_OFFERS, OFFER_STORES, parseOffer } from './ofertas.js';
-import { dropFilters, dropsSince, hasDrops } from './bajadas.js';
+import { DROP_COLS, dropFilters, dropsSince, hasDrops } from './bajadas.js';
 
 const URL_BASE = import.meta.env.PUBLIC_SUPABASE_URL;
 const ANON_KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
@@ -40,11 +40,14 @@ export const rest = async (path, options) => (await restResponse(path, options))
 const BASE_COLS = 'id,display_name,thumbnail,unit_price,price_per_unit,price_per_unit_unit';
 // `packaging` y `price_format` no existen en todas las tablas.
 const WITH_PACKAGING = new Set(['ahorramas', 'alcampo', 'aldi', 'ametller', 'bm', 'esclat', 'condis', 'consum', 'eljamon', 'gadis', 'hiperdino', 'lidl', 'mercadona', 'sorli']);
-const EXTRA_COLS = { carrefour: 'regional_prices', consum: 'regional_prices', plusfresc: 'center_prices' };
+const EXTRA_COLS = { mercadona: 'regional_prices', carrefour: 'regional_prices', consum: 'regional_prices', plusfresc: 'center_prices' };
 
 // Cadenas con catálogo propio en catalán: el resto solo tiene el castellano.
 export const CATALAN_PRODUCTS = new Set(['mercadona', 'esclat', 'bonarea', 'sorli', 'condis', 'ametller', 'plusfresc']);
 const CATALAN_CATEGORIES = new Set(['esclat', 'bonarea', 'sorli', 'condis', 'ametller', 'plusfresc']);
+
+/** Cadenas cuyo precio cambia con el código postal en nuestros datos. */
+export const REGIONAL_STORES = new Set(['mercadona', 'carrefour', 'consum', 'plusfresc', 'lidl', 'bm']);
 
 export function columnsFor(store, lang) {
   const cols = [BASE_COLS];
@@ -145,18 +148,61 @@ function offerInZone(store, r, cp) {
   return zone != null && r[col].map(String).includes(zone);
 }
 
+/** Comunidad autónoma del CP con el nombre que usan los catálogos (o null). */
+const communityOf = (cp) => (cp ? REGION_CATALOG_NAME[regionFromPostalCode(cp)] ?? null : null);
+
+/** Oferta de Dia en la comunidad del CP, como mapDia de la app: con comunidad
+ *  manda su snapshot de `regional_offers`; sin snapshots (filas anteriores al
+ *  sync regional), la oferta base si `offer_regions` la incluye. */
+function diaOfferAt(r, cp) {
+  const community = communityOf(cp);
+  const snapshots = r.regional_offers && typeof r.regional_offers === 'object' ? r.regional_offers : {};
+  const regional = community ? snapshots[community] ?? null : null;
+  const regions = Array.isArray(r.offer_regions) ? r.offer_regions : null;
+  const baseApplies = r.promo_name != null && (!community || regions == null || regions.includes(community));
+  const active = regional != null || (!community && r.promo_name != null)
+    || (Object.keys(snapshots).length === 0 && baseApplies);
+  return { regional, active };
+}
+
+const BONAREA_DROP = 'BAIXADA_PREU';
+
+/** Fila → columnas promo_* comunes que entiende parseOffer (Dia y bonÀrea las
+ *  guardan a su manera; el resto ya las trae). */
+function promoRowOf(store, r, cp) {
+  if (store === 'dia') {
+    const { regional, active } = diaOfferAt(r, cp);
+    if (!active) return { ...r, promo_name: null, promo_text: null, promo_base_price: null };
+    return {
+      ...r,
+      promo_name: regional?.n ?? r.promo_name,
+      promo_text: regional?.t ?? r.promo_text,
+      promo_base_price: regional?.bp ?? r.promo_base_price,
+    };
+  }
+  if (store === 'bonarea') {
+    const badges = r.offer_characteristics;
+    const drop = Array.isArray(badges) && badges.some((b) => b?.descripcio === BONAREA_DROP);
+    return drop ? { ...r, promo_name: 'Bajada precio', promo_name_ca: 'Baixada preu' } : { ...r, promo_name: null };
+  }
+  return r;
+}
+
 /** Fila de cualquier súper → producto común del comparador. */
 export function toProduct(store, r, cp, lang) {
-  // Precio regional: Carrefour por comunidad, Consum por zona, Plusfresc por centro.
+  // Precio regional: Mercadona por provincia, Carrefour por comunidad, Consum por
+  // zona, Plusfresc por centro, Dia (solo los productos en oferta) por comunidad.
   let regional = null;
-  if (store === 'carrefour') regional = r.regional_prices?.[REGION_CATALOG_NAME[regionFromPostalCode(cp)]];
+  if (store === 'mercadona') regional = r.regional_prices?.[String(cp ?? '').slice(0, 2)];
+  else if (store === 'carrefour') regional = r.regional_prices?.[communityOf(cp)];
   else if (store === 'consum') regional = r.regional_prices?.[consumZone(cp)];
   else if (store === 'plusfresc') regional = r.center_prices?.[plusfrescCenter(cp)];
+  else if (store === 'dia') regional = diaOfferAt(r, cp).regional;
 
   // Oferta (cadenas de CATALOG_OFFERS): se muestra el precio que se paga. En
   // Consum y Plusfresc solo si vale en la zona o el centro del CP.
   const current = Number(regional?.p ?? r.unit_price);
-  const offer = CATALOG_OFFERS[store] && offerInZone(store, r, cp) ? parseOffer(r, lang, current) : null;
+  const offer = CATALOG_OFFERS[store] && offerInZone(store, r, cp) ? parseOffer(promoRowOf(store, r, cp), lang, current) : null;
   const price = offer?.price ?? current;
   const ppuRaw = regional?.ppu ?? r.price_per_unit;
   const unit = regional?.ppuu ?? r.price_per_unit_unit;
@@ -424,6 +470,65 @@ export async function fetchCategoryTree(store, cp, signal, lang = 'es') {
 /** Ids a consultar para un nodo: sus subcategorías o, si no tiene, él mismo. */
 export const categoryIds = (node) => (node.children.length ? node.children.map((c) => c.id) : [node.id]);
 
+/** Último cambio de precio por producto en una ubicación (BM), del historial
+ *  por zona: id → { was, now, at }. Con `productId`, solo el de ese producto. */
+export async function lastLocationChanges(store, location, { productId = null, signal } = {}) {
+  const path = 'catalog_location_price_changes?select=product_id,prev_unit_price,new_unit_price,changed_at'
+    + `&store=eq.${store}&location_id=eq.${encodeURIComponent(location)}`
+    + (productId != null ? `&product_id=eq.${encodeURIComponent(productId)}` : '')
+    + '&order=changed_at.desc,id.desc';
+  const rows = productId != null ? await rest(`${path}&limit=1`, { signal }) : await restAll(path, signal);
+  const latest = new Map();
+  for (const r of rows) {
+    const id = String(r.product_id);
+    const was = Number(r.prev_unit_price);
+    if (latest.has(id) || !(was > 0)) continue;
+    latest.set(id, { was, now: Number(r.new_unit_price), at: String(r.changed_at) });
+  }
+  return latest;
+}
+
+const locationDropsCache = new Map();
+
+/** Bajadas de precio de una ubicación (BM) desde `since`, leídas del historial
+ *  por zona (catalog_location_price_changes, el mismo que usa la app): id →
+ *  columnas de DROP_COLS. Precio anterior = el de antes del primer cambio de la
+ *  ventana; solo entra si el último precio es más bajo que ese. */
+function fetchLocationDrops(store, location, since, signal) {
+  const key = `${store}:${location}:${since}`;
+  if (!locationDropsCache.has(key)) {
+    const p = (async () => {
+      const base = `catalog_location_price_changes?select=product_id,prev_unit_price,new_unit_price,changed_at`
+        + `&store=eq.${store}&location_id=eq.${encodeURIComponent(location)}&changed_at=gte.${encodeURIComponent(since)}`
+        + '&order=changed_at.asc,id.asc';
+      const changes = [];
+      for (let offset = 0; ; offset += 1000) {
+        const page = await rest(`${base}&limit=1000&offset=${offset}`, { signal });
+        changes.push(...page);
+        if (page.length < 1000) break;
+      }
+      const byProduct = new Map();
+      for (const c of changes) {
+        const id = String(c.product_id);
+        const first = byProduct.get(id);
+        byProduct.set(id, { prev: first?.prev ?? Number(c.prev_unit_price), now: Number(c.new_unit_price), at: c.changed_at });
+      }
+      const drops = new Map();
+      for (const [id, { prev, now, at }] of byProduct) {
+        if (!(prev > 0) || !(now < prev)) continue;
+        drops.set(id, {
+          prev_unit_price: prev,
+          price_delta_pct: Math.round(((now - prev) / prev) * 1000) / 10,
+          price_changed_at: at,
+        });
+      }
+      return drops;
+    })().catch((e) => { locationDropsCache.delete(key); throw e; });
+    locationDropsCache.set(key, p);
+  }
+  return locationDropsCache.get(key);
+}
+
 /** Una página de productos de un súper (entero o de unas categorías).
  *  `extraCols` añade columnas a la consulta; las filas tal cual van en `rows`
  *  (las usa ofertasSeo para leer category_ids y ambos idiomas). */
@@ -431,12 +536,14 @@ export async function fetchStoreProducts({ store, cp, ids, order = 'name', offse
   const filters = ['published=eq.true'];
   const offers = CATALOG_OFFERS[store];
   if (offersOnly && offers) {
-    filters.push(offers.filter);
+    filters.push(typeof offers.filter === 'function' ? offers.filter(communityOf(cp)) : offers.filter);
     const zone = offers.zone && offerZoneOf(store, cp);
     if (offers.zone) filters.push(zone ? `${offers.zone}=cs.${encodeURIComponent(`{${zone}}`)}` : 'id=is.null');
   }
-  // Bajadas de precio desde `dropsFrom` (ISO): ver src/lib/bajadas.js.
-  if (dropsFrom && hasDrops(store)) filters.push(...dropFilters(dropsFrom));
+  // Bajadas de precio desde `dropsFrom` (ISO): ver src/lib/bajadas.js. BM las
+  // guarda por ubicación en otra tabla: se filtra por sus ids más abajo.
+  let bmDrops = null;
+  if (dropsFrom && hasDrops(store) && store !== 'bm') filters.push(...dropFilters(dropsFrom));
   const catalanNames = lang === 'ca' && CATALAN_PRODUCTS.has(store);
   const sorting = order === 'name' && catalanNames ? 'display_name_ca_norm.asc.nullslast,id.asc' : ORDERS[order];
   let source = `${TABLES[store]}_products`;
@@ -451,6 +558,11 @@ export async function fetchStoreProducts({ store, cp, ids, order = 'name', offse
     if (!location) return { products: [], total: 0 };
     source = 'bm_product_locations';
     filters.push(`location_id=eq.${encodeURIComponent(location)}`, 'available=eq.true');
+    if (dropsFrom) {
+      bmDrops = await fetchLocationDrops('bm', location, dropsFrom, signal);
+      if (!bmDrops.size) return { products: [], total: 0, rowCount: 0, rows: [] };
+      filters.push(`id=in.${encodeURIComponent(`(${[...bmDrops.keys()].map((id) => JSON.stringify(id)).join(',')})`)}`);
+    }
   } else if (['mercadona', 'carrefour', 'dia', 'consum'].includes(store)) {
     const region = REGION_CATALOG_NAME[regionFromPostalCode(cp)];
     if (region) filters.push(`or=${encodeURIComponent(`(regions.is.null,regions.eq.{},regions.cs.{${JSON.stringify(region)}})`)}`);
@@ -463,12 +575,15 @@ export async function fetchStoreProducts({ store, cp, ids, order = 'name', offse
     else filters.push(`category_ids=ov.${encodeURIComponent(`{${ids.map((id) => JSON.stringify(id)).join(',')}}`)}`);
   }
 
+  // En BM el historial no son columnas de la fila: se añade tras la consulta.
+  const cols = bmDrops ? extraCols.split(',').filter((c) => c && !DROP_COLS.split(',').includes(c)).join(',') : extraCols;
   const res = await restResponse(
-    `${source}?select=${columnsFor(store, lang)}${extraCols ? `,${extraCols}` : ''}&${filters.join('&')}&order=${sorting}&limit=${limit}&offset=${offset}`,
+    `${source}?select=${columnsFor(store, lang)}${cols ? `,${cols}` : ''}&${filters.join('&')}&order=${sorting}&limit=${limit}&offset=${offset}`,
     { signal, headers: ids?.length || offersOnly || dropsFrom ? { Prefer: 'count=exact' } : undefined },
   );
   const total = Number(res.headers.get('content-range')?.split('/')[1]);
-  const rows = await res.json();
+  let rows = await res.json();
+  if (bmDrops) rows = rows.map((r) => ({ ...r, ...bmDrops.get(String(r.id)) }));
   return {
     products: rows.map((r, i) => ({ ...toProduct(store, r, cp, lang), rank: offset + i })).filter(valid),
     rowCount: rows.length,

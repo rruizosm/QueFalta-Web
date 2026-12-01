@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import SiteNav from '../../components/SiteNav.astro';
 import Landing from '../../components/Landing.jsx';
+import SiteFooter from '../../components/SiteFooter.astro';
 import '../../styles/landing.css';
 
 const APP_STORE_URL = 'https://apps.apple.com/es/app/id6777720373';
@@ -39,7 +40,8 @@ const appSchema = {
   <!-- El mockup del hero es el elemento LCP de la página: se descarga desde el
        primer byte de HTML en vez de esperar al render de la isla React. -->
   <link slot="head" rel="preload" as="image" href="/mock/home.png" fetchpriority="high" />
-  <link slot="head" rel="preload" as="image" href="/devices/iphone-17-black-portrait.png" fetchpriority="high" />
+  <link slot="head" rel="preload" as="image" href="/devices/iphone-17-black-portrait.webp" fetchpriority="high" />
   <SiteNav alternates={{ es: '/como-funciona/', ca: '/ca/' }} />
   <Landing client:load />
+  <SiteFooter />
 </Layout>

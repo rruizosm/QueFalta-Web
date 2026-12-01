@@ -6,7 +6,7 @@ import { fechaLarga } from '../../lib/preciosFormato.js';
 import '../../styles/precios.css';
 import '../../styles/productos.css';
 
-// Directorio de las fichas de producto indexables (/producto/<súper>/<id>/).
+// Directorio de las fichas de producto indexables (/supermercados/<cadena>/p/<slug>/).
 // Su función es de enlazado: que Google llegue a cada ficha por un enlace
 // normal y no solo por el sitemap. Una página por letra (ver [letra].astro).
 
@@ -17,7 +17,7 @@ const schemas = [{
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Comparador', item: new URL('/', Astro.site).href },
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: new URL('/', Astro.site).href },
     { '@type': 'ListItem', position: 2, name: 'Productos', item: new URL('/productos/', Astro.site).href },
   ],
 }];
@@ -31,7 +31,7 @@ const schemas = [{
   <div class="pr container">
     <nav class="pr-crumbs" aria-label="Ruta de navegación">
       <ol>
-        <li><a href="/">Comparador</a></li>
+        <li><a href="/">Inicio</a></li>
         <li><span aria-current="page">Productos</span></li>
       </ol>
     </nav>

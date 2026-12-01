@@ -1,0 +1,14 @@
+---
+import CategoryPage from '../../../../../components/categorias/CategoryPage.astro';
+import CategoryHub from '../../../../../components/categorias/CategoryHub.astro';
+import { categoryStaticPaths } from '../../../../../lib/categoriasSeo.js';
+
+// Categories de cada cadena en català: /ca/supermercats/<súper>/<categoria>/ (+ /2/, /3/…).
+// Només les cadenes que publiquen els productes en català (CA_STORES a
+// lib/categoriasSeo.js). Mateixes plantilles que la versió en castellà.
+
+export const getStaticPaths = () => categoryStaticPaths('ca');
+
+---
+
+{Astro.props.hub ? <CategoryHub {...Astro.props} /> : <CategoryPage {...Astro.props} />}

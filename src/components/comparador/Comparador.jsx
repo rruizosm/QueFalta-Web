@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { REFERENCE_CP, STORES, STORE_BY_KEY, regionFromPostalCode, storesForPostalCode } from '../../data/comparadorZonas.js';
+import { REFERENCE_CP, STORES, STORE_BY_KEY, storesForPostalCode } from '../../data/comparadorZonas.js';
 import { apiConfigured, norm, searchAllStores } from '../../lib/comparadorApi.js';
 import { storeIntent } from '../../lib/storeIntent.js';
 import { catalogPath, searchPath } from '../../lib/rutas.js';
@@ -8,7 +8,7 @@ import { Icon, ProductCard, SkeletonCard } from './ui.jsx';
 import StoreBrowser from './StoreBrowser.jsx';
 import KitchenPicks from './KitchenPicks.jsx';
 import { withAds, useGridColumns, AdWide } from './AdInFeed.jsx';
-import PostalModal, { readCp, saveCp } from './PostalModal.jsx';
+import PostalModal, { readCp, saveCp, useCpChange } from './PostalModal.jsx';
 import { LangProvider, useT } from './i18n.jsx';
 
 // Comparador de precios entre supermercados (isla React de / y /ca/comparador/).
@@ -59,6 +59,7 @@ function ComparadorPage({ mode }) {
   const searchRef = useRef(null);
   const compareRef = useRef(null);
   const resultsRef = useRef(null);
+  useCpChange((value) => { setCp(value); setStoreFilter(null); });
 
   useEffect(() => {
     // Enlace antiguo a un súper en la portada → su página de catálogo.
@@ -110,7 +111,6 @@ function ComparadorPage({ mode }) {
   // Sin CP no se puede buscar en todos los súper de la zona: se pide aquí.
   const needsCp = ready && !cp && !!submitted;
   const showModal = ready && (editingCp || needsCp);
-  const region = cp ? regionFromPostalCode(cp) : null;
   const zoneStores = useMemo(() => (cp ? storesForPostalCode(cp) : []), [cp]);
   const zoneKeys = useMemo(() => new Set(zoneStores.map((s) => s.key)), [zoneStores]);
   const activeKeys = storeFilter ?? zoneKeys;
@@ -268,8 +268,58 @@ function ComparadorPage({ mode }) {
     if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
   };
 
+  const searchForm = (
+    <form className={`cmp-search${focused ? ' is-focused' : ''}`} role="search" onSubmit={(e) => { e.preventDefault(); compareRef.current?.click(); }}>
+      <Icon.search width="22" height="22" className="cmp-search-icon" />
+      <input
+        ref={searchRef}
+        type="search"
+        value={query}
+        placeholder={t.searchPlaceholder}
+        aria-label={t.searchLabel}
+        autoComplete="off"
+        enterKeyHint="search"
+        maxLength={80}
+        onChange={(e) => setQuery(e.target.value)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setTimeout(() => setFocused(false), 120)}
+      />
+      <a
+        ref={compareRef}
+        href={compareHref}
+        className="cmp-btn cmp-btn-primary cmp-search-btn"
+        aria-disabled={!compareHref}
+        onClick={onCompareClick}
+      >
+        <span>{t.compare}</span>
+        <Icon.arrow width="18" height="18" />
+      </a>
+      {focused && (intent || suggestions.length > 0) && (
+        <ul className="cmp-suggest" role="listbox">
+          {intent && (
+            <li>
+              <button type="button" role="option" aria-selected="true" className="cmp-suggest-store" onMouseDown={(e) => e.preventDefault()} onClick={() => openStore(intent)}>
+                <img src={STORE_BY_KEY[intent.store].logo} alt="" width="22" height="22" />
+                {intent.offers ? t.goOffers(STORE_BY_KEY[intent.store].name) : t.goCatalog(STORE_BY_KEY[intent.store].name)}
+                <Icon.arrow width="15" height="15" className="cmp-suggest-go" />
+              </button>
+            </li>
+          )}
+          {suggestions.map((s) => (
+            <li key={s}>
+              <button type="button" role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => runSearch(s)}>
+                <Icon.search width="15" height="15" />
+                {s}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </form>
+  );
+
   return (
-    <div className="cmp">
+    <div className={`cmp${isSearchPage ? ' cmp-find' : ''}`}>
       {storeKey ? (
         <StoreBrowser
           key={storeKey}
@@ -284,96 +334,24 @@ function ComparadorPage({ mode }) {
         />
       ) : (
       <>
-      {/* ───────── Hero + buscador ───────── */}
-      <section className={`cmp-hero${isSearchPage ? ' cmp-hero-compact' : ''}`}>
+      {/* ───────── Hero + buscador (solo portada) ───────── */}
+      {!isSearchPage && (
+      <section className="cmp-hero">
         <div className="cmp-hero-bg" aria-hidden="true">
           <span className="cmp-orb cmp-orb-1" />
           <span className="cmp-orb cmp-orb-2" />
           <span className="cmp-grid" />
         </div>
         <div className="cmp-hero-inner">
-          {!isSearchPage && (
-          <button type="button" className={`cmp-zone-chip${cp ? '' : ' is-empty'}`} onClick={() => setEditingCp(true)}>
-            <Icon.pin width="15" height="15" />
-            {cp ? (
-              <>
-                <strong>{cp}</strong>
-                <span className="cmp-zone-chip-sep" />
-                {t.region(region)}
-                <span className="cmp-zone-chip-sep" />
-                {t.stores(zoneStores.length)}
-                <span className="cmp-zone-chip-edit">{t.change}</span>
-              </>
-            ) : (
-              t.chooseZone
-            )}
-          </button>
-          )}
+          <h1 className="cmp-kicker">{t.kicker}</h1>
+          <p className="cmp-title">
+            {t.titleA}<br />
+            <span>{t.titleB}</span>{t.titleC}
+          </p>
+          <p className="cmp-lead">{t.lead}</p>
 
-          {isSearchPage ? (
-            // Solo el buscador a la vista; el H1 queda para lectores de pantalla.
-            <h1 className="cmp-sr-only">{t.searchKicker}</h1>
-          ) : (
-            <>
-              <h1 className="cmp-kicker">{t.kicker}</h1>
-              <p className="cmp-title">
-                {t.titleA}<br />
-                <span>{t.titleB}</span>{t.titleC}
-              </p>
-              <p className="cmp-lead">{t.lead}</p>
-            </>
-          )}
+          {searchForm}
 
-          <form className={`cmp-search${focused ? ' is-focused' : ''}`} role="search" onSubmit={(e) => { e.preventDefault(); compareRef.current?.click(); }}>
-            <Icon.search width="22" height="22" className="cmp-search-icon" />
-            <input
-              ref={searchRef}
-              type="search"
-              value={query}
-              placeholder={t.searchPlaceholder}
-              aria-label={t.searchLabel}
-              autoComplete="off"
-              enterKeyHint="search"
-              maxLength={80}
-              onChange={(e) => setQuery(e.target.value)}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setTimeout(() => setFocused(false), 120)}
-            />
-            <a
-              ref={compareRef}
-              href={compareHref}
-              className="cmp-btn cmp-btn-primary cmp-search-btn"
-              aria-disabled={!compareHref}
-              onClick={onCompareClick}
-            >
-              <span>{t.compare}</span>
-              <Icon.arrow width="18" height="18" />
-            </a>
-            {focused && (intent || suggestions.length > 0) && (
-              <ul className="cmp-suggest" role="listbox">
-                {intent && (
-                  <li>
-                    <button type="button" role="option" aria-selected="true" className="cmp-suggest-store" onMouseDown={(e) => e.preventDefault()} onClick={() => openStore(intent)}>
-                      <img src={STORE_BY_KEY[intent.store].logo} alt="" width="22" height="22" />
-                      {intent.offers ? t.goOffers(STORE_BY_KEY[intent.store].name) : t.goCatalog(STORE_BY_KEY[intent.store].name)}
-                      <Icon.arrow width="15" height="15" className="cmp-suggest-go" />
-                    </button>
-                  </li>
-                )}
-                {suggestions.map((s) => (
-                  <li key={s}>
-                    <button type="button" role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => runSearch(s)}>
-                      <Icon.search width="15" height="15" />
-                      {s}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </form>
-
-          {!isSearchPage && (
-          <>
           <div className="cmp-popular">
             <span>{t.popular}</span>
             {t.popularItems.map((p) => (
@@ -381,37 +359,44 @@ function ComparadorPage({ mode }) {
             ))}
           </div>
 
-          <div className="cmp-picker">
-            <h2 className="cmp-picker-title"><span>{t.picker}</span></h2>
-            {outOfZone && <p className="cmp-picker-note" role="status">{t.notInZone(outOfZone)}</p>}
-            <div className="cmp-picks">
+          <div className="qh-picker">
+            <h2 className="qh-picker-title">{t.picker}</h2>
+            {outOfZone && <p className="qh-picker-note" role="status">{t.notInZone(outOfZone)}</p>}
+            <div className="qh-cats">
               {(cp ? zoneStores : STORES).map((s) => (
                 // Enlace de verdad (lo siguen los buscadores) a la página del catálogo.
-                <a key={s.key} className="cmp-pick" href={catalogPath(s.key, t.lang)}>
-                  <span className="cmp-pick-logo"><img src={s.logo} alt="" width="52" height="52" /></span>
-                  <span className="cmp-pick-name">{s.name}</span>
-                  <Icon.arrow width="17" height="17" className="cmp-pick-go" />
+                <a key={s.key} className="qh-cat" href={catalogPath(s.key, t.lang)}>
+                  <span className="qh-cat-emoji"><img src={s.logo} alt="" width="36" height="36" /></span>
+                  <span className="qh-cat-label">{s.name}</span>
+                  <span className="qh-arrow" aria-hidden="true"><Icon.arrow width="13" height="13" /></span>
                 </a>
               ))}
             </div>
           </div>
-          </>
-          )}
         </div>
       </section>
+      )}
 
       {/* ───────── Resultados o portada ───────── */}
       <div ref={resultsRef} className="cmp-body">
-        {/* Página de búsqueda: franja de anuncio entre el buscador y los resultados,
-            la misma unidad que la cabecera del catálogo de cada súper. */}
+        {/* Página de búsqueda: franja de anuncio (la misma unidad que la cabecera
+            del catálogo de cada súper) y, debajo, el buscador. */}
         {isSearchPage && <AdWide className="cmp-ad-wide cmp-ad-search" always />}
+        {isSearchPage && (
+          <div className="cmp-find-bar">
+            {/* El H1 queda solo para lectores de pantalla. */}
+            <h1 className="cmp-sr-only">{t.searchKicker}</h1>
+            {searchForm}
+          </div>
+        )}
         {submitted && cp && !apiConfigured ? (
           <div className="cmp-empty cmp-results">
             <h3>{t.unavailableTitle}</h3>
             <p>{t.unavailableText}</p>
           </div>
         ) : submitted && cp ? (
-          <section className="cmp-results">
+          <section className="cmp-results cmp-find-layout">
+            <div className="cmp-find-head">
             <div className="cmp-results-head">
               <div>
                 <span className="cmp-eyebrow">{loading ? t.searchingCount(answered, zoneStores.length) : t.results}</span>
@@ -435,6 +420,13 @@ function ComparadorPage({ mode }) {
               <span style={{ width: `${(answered / Math.max(1, zoneStores.length)) * 100}%` }} />
             </div>
 
+            </div>
+
+            <aside className="cmp-find-side">
+            <div className="cmp-find-side-head" aria-hidden="true">
+              <p>{t.filterStores}</p>
+              <span>{zoneStores.length}</span>
+            </div>
             <div className="cmp-filter" role="group" aria-label={t.filterLabel}>
               <button type="button" className={`cmp-filter-all${storeFilter ? '' : ' is-on'}`} onClick={() => { setStoreFilter(null); setVisible(PAGE); }}>
                 {t.filterAll}
@@ -460,7 +452,9 @@ function ComparadorPage({ mode }) {
                 );
               })}
             </div>
+            </aside>
 
+            <div className="cmp-find-main">
             {results.length > 0 ? (
               <>
                 <div className="cmp-grid-cards" ref={gridRef}>
@@ -499,6 +493,7 @@ function ComparadorPage({ mode }) {
             {!loading && failed.length > 0 && failed.length < zoneStores.length && (
               <p className="cmp-note cmp-note-center">{t.couldNot(failed.map((k) => STORE_BY_KEY[k].name).join(', '))}</p>
             )}
+            </div>
           </section>
         ) : isSearchPage ? (
           <div className="cmp-empty cmp-results">
@@ -513,33 +508,33 @@ function ComparadorPage({ mode }) {
           <>
             <KitchenPicks lang={t.lang} limit={4} />
 
-            <section className="cmp-section">
-              <div className="cmp-section-head">
-                <h2>{t.exploreTitle}</h2>
+            <section className="qh-section">
+              <div className="qh-head">
+                <p className="qh-kicker">{t.exploreEyebrow}</p>
+                <h2 className="qh-title">{t.exploreTitle}</h2>
               </div>
-              <div className="cmp-cats">
-                {t.categories.map((c, i) => (
-                  <button type="button" key={c.label} className="cmp-cat qf-rv qf-spot" style={{ '--i': i % 4 }} onClick={() => runSearch(c.query)}>
-                    <span className="cmp-cat-emoji" aria-hidden="true"><span>{c.emoji}</span></span>
-                    <span className="cmp-cat-label">{c.label}</span>
-                    <Icon.arrow width="16" height="16" className="cmp-cat-go" />
+              <div className="qh-cats">
+                {t.categories.map((c) => (
+                  <button type="button" key={c.label} className="qh-cat" onClick={() => runSearch(c.query)}>
+                    <span className="qh-cat-emoji" aria-hidden="true">{c.emoji}</span>
+                    <span className="qh-cat-label">{c.label}</span>
+                    <span className="qh-arrow" aria-hidden="true"><Icon.arrow width="13" height="13" /></span>
                   </button>
                 ))}
               </div>
             </section>
 
-            <section className="cmp-section">
-              <div className="cmp-section-head">
-                <h2>{t.howTitle}</h2>
+            <section className="qh-section">
+              <div className="qh-head">
+                <p className="qh-kicker">{t.howEyebrow}</p>
+                <h2 className="qh-title">{t.howTitle}</h2>
               </div>
-              <ol className="cmp-steps">
+              <ol className="qh-steps">
                 {t.steps.map(([head, text], i) => (
-                  <li key={head} className="qf-rv" style={{ '--i': i }}>
-                    <span className="cmp-step-n">{i + 1}</span>
-                    <div className="cmp-step-card">
-                      <h3>{head}</h3>
-                      <p>{text}</p>
-                    </div>
+                  <li key={head}>
+                    <span className="qh-step-n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                    <h3>{head}</h3>
+                    <p>{text}</p>
                   </li>
                 ))}
               </ol>

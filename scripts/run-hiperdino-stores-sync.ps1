@@ -1,0 +1,20 @@
+param([switch]$DryRun)
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+$candidates = @((Join-Path $repo '.env.local'), (Join-Path (Split-Path -Parent $repo) 'MercaAppMobile/.env.local'))
+$envFile = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $envFile) { throw 'No se encuentra .env.local para el sync de tiendas' }
+$logDir = Join-Path $PSScriptRoot 'logs'
+New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+$log = Join-Path $logDir ('hiperdino-stores-{0}.log' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$previousDryRun = $env:DRY_RUN
+Push-Location $repo
+try {
+    if ($DryRun) { $env:DRY_RUN = '1' }
+    & node "--env-file=$envFile" scripts/sync-hiperdino-stores.mjs 2>&1 | Tee-Object -FilePath $log
+    $code = $LASTEXITCODE
+} finally {
+    $env:DRY_RUN = $previousDryRun
+    Pop-Location
+}
+exit $code

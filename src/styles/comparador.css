@@ -196,119 +196,6 @@ html.cmp-locked, html.cmp-locked body { overflow: hidden; }
 }
 .qf-spot:hover::after { opacity: 1; }
 
-/* ─────────────── Categorías ─────────────── */
-.cmp-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.cmp-cat {
-  display: flex; align-items: center; gap: 14px; cursor: pointer; text-align: left;
-  padding: 16px 18px 16px 16px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface);
-  box-shadow: var(--cmp-shadow);
-  transition: border-color 0.25s var(--ease), box-shadow 0.3s var(--ease);
-}
-.cmp-cat:hover {
-  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
-  box-shadow: 0 1px 2px rgba(17, 17, 20, 0.05), 0 14px 30px -18px color-mix(in srgb, var(--accent) 55%, transparent);
-}
-.cmp-cat-emoji {
-  width: 48px; height: 48px; flex: 0 0 auto; border-radius: 14px; font-size: 25px;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--paper-2);
-  transition: background 0.3s var(--ease);
-}
-.cmp-cat-emoji > span { display: block; line-height: 1; }
-.cmp-cat:hover .cmp-cat-emoji { background: color-mix(in srgb, var(--accent) 12%, var(--paper-2)); }
-.cmp-cat:hover .cmp-cat-emoji > span { animation: qf-hop 0.55s var(--qf-out); }
-@keyframes qf-hop {
-  0% { transform: none; }
-  35% { transform: translateY(-6px) rotate(-8deg) scale(1.1); }
-  65% { transform: translateY(1px) rotate(3deg) scale(0.98); }
-  100% { transform: none; }
-}
-.cmp-cat-label { flex: 1; font: 700 15px/1.25 var(--geo); color: var(--ink); }
-.cmp-cat-go { color: var(--ink-faint); transition: transform 0.3s var(--qf-out), color 0.2s; }
-.cmp-cat:hover .cmp-cat-go { color: var(--accent); transform: translateX(4px); }
-.cmp-cat:active .cmp-cat-emoji > span { transform: scale(0.92); }
-
-/* ─────────────── Cómo funciona: 1 ── 2 ── 3 ───────────────
-   La línea se dibuja con el scroll y va encendiendo los números en orden: el
-   recorrido buscar → comparar → llevar a la lista. Todo cuelga de una línea
-   de tiempo con nombre (--qf-steps) que sigue a la lista entera. */
-.cmp-steps {
-  --dot: 44px; --gap: 18px;
-  position: relative; list-style: none;
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap);
-  view-timeline: --qf-steps block;
-}
-.cmp-steps::before, .cmp-steps::after {
-  content: ''; position: absolute; z-index: 0; height: 2px; border-radius: 2px;
-  top: calc(var(--dot) / 2 - 1px);
-  left: calc(var(--dot) / 2);
-  right: calc((100% - 2 * var(--gap)) / 3 - var(--dot) / 2);
-}
-.cmp-steps::before { background: var(--border); }
-.cmp-steps::after {
-  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #5ec2ff));
-  transform-origin: left center;
-}
-.cmp-steps li { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 18px; }
-.cmp-step-n {
-  display: inline-flex; width: var(--dot); height: var(--dot); align-items: center; justify-content: center;
-  border-radius: 50%; font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums;
-  background: var(--accent); color: #fff;
-  box-shadow: 0 0 0 6px var(--paper), 0 8px 18px -8px color-mix(in srgb, var(--accent) 80%, transparent);
-}
-.cmp-step-card {
-  flex: 1; padding: 22px 24px 24px; border-radius: var(--cmp-radius);
-  background: var(--paper-2); border: 1px solid var(--border);
-}
-.cmp-steps h3 { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
-.cmp-steps p { margin-top: 6px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.55; }
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .cmp-steps::after {
-      animation: qf-line linear both;
-      animation-timeline: --qf-steps;
-      animation-range: entry 60% cover 40%;
-    }
-    .cmp-steps li .cmp-step-n {
-      animation: linear both;
-      animation-timeline: --qf-steps;
-      animation-range: entry 60% cover 40%;
-    }
-    .cmp-steps li:nth-child(1) .cmp-step-n { animation-name: qf-dot-1; }
-    .cmp-steps li:nth-child(2) .cmp-step-n { animation-name: qf-dot-2; }
-    .cmp-steps li:nth-child(3) .cmp-step-n { animation-name: qf-dot-3; }
-  }
-}
-@keyframes qf-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-/* Número apagado (contorno) → encendido (acento) cuando la línea le llega. */
-@keyframes qf-dot-1 {
-  0% { background: var(--surface); color: var(--ink-faint); transform: scale(0.85); }
-  6%, 100% { background: var(--accent); color: #fff; transform: none; }
-}
-@keyframes qf-dot-2 {
-  0%, 44% { background: var(--surface); color: var(--ink-faint); transform: scale(0.85); }
-  52%, 100% { background: var(--accent); color: #fff; transform: none; }
-}
-@keyframes qf-dot-3 {
-  0%, 90% { background: var(--surface); color: var(--ink-faint); transform: scale(0.85); }
-  98%, 100% { background: var(--accent); color: #fff; transform: none; }
-}
-
-@media (max-width: 720px) {
-  /* En vertical: un tramo de línea por paso, del número al siguiente. */
-  .cmp-steps { grid-template-columns: 1fr; --gap: 14px; }
-  .cmp-steps::before, .cmp-steps::after { display: none; }
-  .cmp-steps li { flex-direction: row; align-items: flex-start; gap: 14px; }
-  .cmp-steps li:not(:last-child)::before {
-    content: ''; position: absolute; z-index: -1; width: 2px; border-radius: 2px;
-    left: calc(var(--dot) / 2 - 1px); top: var(--dot); bottom: calc(-1 * var(--gap));
-    background: color-mix(in srgb, var(--accent) 35%, var(--border));
-  }
-  .cmp-step-n { flex: 0 0 auto; }
-  .cmp-step-card { padding: 16px 18px 18px; }
-}
-
 /* ─────────────── Resultados ─────────────── */
 .cmp-results { padding-top: 44px; animation: cmp-fade 0.3s var(--ease); }
 .cmp-results-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -557,11 +444,6 @@ html.cmp-locked, html.cmp-locked body { overflow: hidden; }
 }
 
 /* ─────────────── Responsive ─────────────── */
-@media (max-width: 900px) {
-  .cmp-cats { grid-template-columns: repeat(2, 1fr); }
-  .cmp-steps { grid-template-columns: 1fr; }
-}
-
 @media (max-width: 640px) {
   .cmp-hero { padding: 36px 16px 44px; }
   .cmp-body { padding: 0 16px; }
@@ -570,9 +452,6 @@ html.cmp-locked, html.cmp-locked body { overflow: hidden; }
   .cmp-search input { font-size: 16px; }
   .cmp-search-btn { padding: 13px 14px; }
   .cmp-search-btn span { display: none; }
-  .cmp-cats { gap: 10px; }
-  .cmp-cat { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; }
-  .cmp-cat-go { position: absolute; top: 16px; right: 14px; }
   .cmp-grid-cards { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .cmp-card { border-radius: 16px; }
   .cmp-card-media { padding: 12px; }
@@ -654,32 +533,6 @@ html.cmp-locked, html.cmp-locked body { overflow: hidden; }
 }
 
 /* ─────────────── Selector de supermercado (home) ─────────────── */
-.cmp-picker { margin-top: 44px; }
-.cmp-picker-title {
-  display: flex; align-items: center; gap: 16px;
-  font-size: clamp(18px, 2.2vw, 22px); font-weight: 700; letter-spacing: -0.02em; color: var(--ink);
-}
-.cmp-picker-title::before, .cmp-picker-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-.cmp-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; margin-top: 22px; }
-.cmp-pick {
-  display: flex; align-items: center; gap: 13px; min-width: 0; cursor: pointer; text-align: left;
-  padding: 11px 14px 11px 11px; border-radius: 18px; border: 1px solid var(--border);
-  background: var(--surface); box-shadow: var(--cmp-shadow);
-  transition: transform 0.2s var(--ease), border-color 0.2s, box-shadow 0.2s;
-}
-.cmp-pick:hover {
-  transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  box-shadow: 0 18px 36px -20px rgba(17, 17, 20, 0.35);
-}
-.cmp-pick-logo {
-  width: 60px; height: 60px; flex: 0 0 auto; border-radius: 15px; background: var(--cmp-logo-bg);
-  display: inline-flex; align-items: center; justify-content: center;
-  box-shadow: 0 0 0 1px rgba(17, 17, 20, 0.07);
-}
-.cmp-pick-logo img { width: 46px; height: 46px; object-fit: contain; }
-.cmp-pick-name { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 700; line-height: 1.2; letter-spacing: -0.015em; color: var(--ink); }
-.cmp-pick-go { flex: 0 0 auto; color: var(--ink-faint); transition: transform 0.2s var(--ease), color 0.2s; }
-.cmp-pick:hover .cmp-pick-go { color: var(--accent); transform: translateX(3px); }
 
 /* ─────────────── Vista de supermercado ─────────────── */
 .cmp-store-head { border-bottom: 1px solid var(--border); background: var(--paper-2); }
@@ -723,19 +576,19 @@ html.cmp-locked, html.cmp-locked body { overflow: hidden; }
 .cmp-side-state { display: flex; flex-direction: column; gap: 14px; padding: 12px; font-size: 14px; color: var(--ink-soft); align-items: flex-start; }
 .cmp-side-list, .cmp-side-sub { list-style: none; }
 .cmp-side button { font-family: var(--geo); }
-.cmp-side-all, .cmp-side-root, .cmp-side-sub button, .cmp-drawer .cmp-side-all, .cmp-drawer .cmp-side-root {
+.cmp-side-all, .cmp-side-root, .cmp-side-sub button, .cmp-side-sub a, .cmp-drawer .cmp-side-all, .cmp-drawer .cmp-side-root {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  border: 0; background: none; cursor: pointer; text-align: left; color: var(--ink);
+  border: 0; background: none; cursor: pointer; text-align: left; color: var(--ink); text-decoration: none;
   transition: background 0.14s, color 0.14s;
 }
 .cmp-side-all, .cmp-side-root { min-height: 42px; padding: 9px 11px; border-radius: 11px; font: 600 14.5px/1.25 var(--geo); }
 .cmp-side-all { margin-bottom: 4px; font-weight: 700; }
-.cmp-side-root:hover, .cmp-side-all:hover, .cmp-side-sub button:hover { background: var(--paper-2); }
+.cmp-side-root:hover, .cmp-side-all:hover, .cmp-side-sub button:hover, .cmp-side-sub a:hover { background: var(--paper-2); }
 .cmp-side-all.is-on, .cmp-side-root.is-on { color: var(--accent); background: var(--accent-light); }
 .cmp-side-chev { flex: 0 0 auto; color: var(--ink-faint); transition: transform 0.2s var(--ease); }
 .cmp-side-chev.is-open { transform: rotate(90deg); }
 .cmp-side-sub { margin: 2px 0 8px 12px; padding-left: 8px; border-left: 2px solid var(--border); animation: cmp-pop 0.18s var(--ease); }
-.cmp-side-sub button { min-height: 36px; padding: 7px 10px; border-radius: 9px; font: 500 13.5px/1.3 var(--geo); color: var(--ink-soft); }
+.cmp-side-sub button, .cmp-side-sub a { min-height: 36px; padding: 7px 10px; border-radius: 9px; font: 500 13.5px/1.3 var(--geo); color: var(--ink-soft); }
 .cmp-side-sub button.is-on { color: var(--accent); font-weight: 700; background: var(--accent-light); }
 
 .cmp-store-main { min-width: 0; padding-top: 26px; }
@@ -906,14 +759,6 @@ html.cmp-locked, html.cmp-locked body { overflow: hidden; }
 }
 
 @media (max-width: 640px) {
-  .cmp-picker { margin-top: 34px; }
-  .cmp-picker-title { gap: 10px; font-size: 16.5px; }
-  .cmp-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 16px; }
-  .cmp-pick { gap: 9px; padding: 9px; border-radius: 15px; }
-  .cmp-pick-logo { width: 46px; height: 46px; border-radius: 12px; }
-  .cmp-pick-logo img { width: 36px; height: 36px; }
-  .cmp-pick-name { font-size: 14px; }
-  .cmp-pick-go { display: none; }
   .cmp-store-head-inner { grid-template-columns: minmax(0, 1fr); padding: 14px 16px 16px; }
   .cmp-store-layout { padding: 0 16px; }
   .cmp-store-main .cmp-grid-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -925,10 +770,6 @@ html.cmp-locked, html.cmp-locked body { overflow: hidden; }
 
 /* Sin código postal: la zona es una invitación, no un dato. */
 .cmp-zone-chip.is-empty { padding: 9px 15px 9px 12px; font-weight: 700; color: var(--accent); }
-.cmp-picker-note {
-  margin: 16px auto 0; max-width: 620px; padding: 10px 14px; border-radius: 12px;
-  background: var(--accent-light); font-size: 14px; font-weight: 600; color: var(--ink);
-}
 
 /* El botón del banner también es enlace (a la página /ofertas/<slug>/). */
 a.cmp-promo-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -1027,19 +868,6 @@ a.cmp-promo-btn { display: inline-flex; align-items: center; justify-content: ce
 }
 .kh-title { font-size: clamp(28px, 3.6vw, 42px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.02; color: #fff; }
 .kh-lead { max-width: 440px; font-size: 15px; line-height: 1.55; color: rgba(255,255,255,.86); }
-.kh-banner-cta {
-  align-self: flex-start; margin-top: 6px; display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
-  padding: 11px 18px; border-radius: 12px; background: #fff; color: #1f4fa8; font: 700 14px/1 var(--geo);
-  transition: transform .2s var(--ease);
-}
-.kh-banner-cta {
-  box-shadow: 0 1px 2px rgba(10, 30, 70, 0.2), 0 10px 22px -12px rgba(10, 30, 70, 0.55);
-  transition: transform .3s var(--qf-out), box-shadow .3s var(--ease);
-}
-.kh-banner-cta svg { transition: transform .3s var(--qf-out); }
-.kh-banner-cta:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgba(10, 30, 70, 0.2), 0 16px 28px -14px rgba(10, 30, 70, 0.7); }
-.kh-banner-cta:hover svg { transform: translateX(4px); }
-.kh-banner-cta:active { transform: translateY(0) scale(0.97); }
 .kh-art { position: relative; z-index: 1; width: 100%; height: 100%; align-self: end; display: block; }
 
 /* Banner vivo: luz que barre el azul, parallax de la ilustración (el fondo se
@@ -1132,15 +960,6 @@ a.cmp-promo-btn { display: inline-flex; align-items: center; justify-content: ce
 .kh-card:hover .kh-cta svg { transform: translateX(4px); }
 .kh-cta svg { transition: transform .3s var(--qf-out); }
 
-.kh-more { margin-top: 22px; text-align: center; }
-.kh-more a {
-  display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 999px;
-  font: 700 14.5px/1 var(--geo); color: var(--accent); text-decoration: none;
-  background: var(--accent-light); transition: background .25s var(--ease);
-}
-.kh-more a svg { transition: transform .3s var(--qf-out); }
-.kh-more a:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
-.kh-more a:hover svg { transform: translateX(4px); }
 .kh-disclosure { margin-top: 14px; font-size: 12px; color: var(--ink-faint); text-align: center; }
 
 @media (max-width: 900px) {
@@ -1237,6 +1056,8 @@ a.cmp-promo-btn { display: inline-flex; align-items: center; justify-content: ce
 .cmp-navzone-text strong { color: var(--ink); font-weight: 700; letter-spacing: 0.03em; }
 .cmp-navzone .cmp-zone-chip-edit { flex: 0 0 auto; padding: 4px 9px; font-size: 12px; }
 .cmp-navzone:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Con esta pastilla en el hueco, sobra el botón general de SiteNav. */
+.qf-nav-slot:has(.cmp-navzone) .qf-cp { display: none; }
 /* Si no cabe entero: solo el código postal (y el botón de cambiar). */
 @container qfslot (max-width: 250px) { .cmp-navzone-pre, .cmp-navzone-region { display: none; } }
 @container qfslot (max-width: 140px) { .cmp-navzone svg { display: none; } .cmp-navzone { padding-left: 8px; } }
@@ -1378,15 +1199,6 @@ button.cmp-drops { width: 100%; font: inherit; text-align: left; cursor: pointer
 @media (max-width: 640px) {
   .cmp-store-head-inner { grid-template-columns: minmax(0, 1fr); }
 }
-
-/* Página de búsqueda (/buscar/, /ca/cercar/): cabecera compacta con zona,
-   título y buscador; los resultados quedan a la vista sin bajar. */
-.cmp-hero.cmp-hero-compact { padding: 28px 24px 32px; }
-.cmp-hero-compact .cmp-kicker { margin-top: 14px; }
-.cmp-hero-compact .cmp-search { margin-top: 18px; }
-.cmp-hero-compact .cmp-search { margin-top: 0; }
-.cmp-ad-search { padding-top: 24px; }
-.cmp-ad-search + .cmp-results, .cmp-ad-search + .cmp-empty { padding-top: 24px; }
 
 /* «Comparar» es un enlace (viñetas de AdSense): sin subrayado y apagado sin texto. */
 a.cmp-btn { text-decoration: none; }

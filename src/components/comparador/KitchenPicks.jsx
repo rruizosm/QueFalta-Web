@@ -91,6 +91,57 @@ function KitchenArt() {
   );
 }
 
+// Versión de la portada (DESIGN.md): cabecera azul recta y tarjetas rectas.
+function HomePicks({ t, lang, items, heading: H }) {
+  return (
+    <section className="qh-section">
+      <div className="qh-banner">
+        <div className="qh-banner-text">
+          <span className="qh-pill">{t.badge}</span>
+          <H className="qh-title">{t.eyebrow}</H>
+          <p className="qh-banner-lead">{t.lead}</p>
+          <a className="qh-btn qh-btn-light" href={t.href}>
+            {t.count(COCINA.length)} <Icon.arrow width="14" height="14" />
+          </a>
+        </div>
+        <KitchenArt />
+      </div>
+
+      <div className="qh-cards">
+        {items.map((it) => {
+          const [name, desc] = it[lang] ?? it.es;
+          const c = CATEGORIAS[it.cat];
+          return (
+            <a key={it.asin} className="qh-card" href={amazonUrl(it)} target="_blank" rel="sponsored nofollow noopener">
+              <span className="qh-card-media">
+                <span className="qh-card-obj">
+                  {it.img
+                    ? <img src={it.img} alt="" width="64" height="64" loading="lazy" />
+                    : <span aria-hidden="true">{it.emoji}</span>}
+                </span>
+                {c && <span className="qh-pill qh-card-cat">{c[lang] ?? c.es}</span>}
+              </span>
+              <span className="qh-card-body">
+                <span className="qh-card-name"><span>{name}</span></span>
+                <span className="qh-card-desc">{desc}</span>
+                <span className="qh-card-foot">
+                  {t.cta}
+                  <span className="qh-arrow" aria-hidden="true"><Icon.arrow width="13" height="13" /></span>
+                </span>
+              </span>
+            </a>
+          );
+        })}
+      </div>
+
+      <div className="qh-actions">
+        <a className="qh-btn" href={t.href}>{t.all} <Icon.arrow width="14" height="14" /></a>
+      </div>
+      <p className="qh-note">{t.disclosure}</p>
+    </section>
+  );
+}
+
 export default function KitchenPicks({ lang = 'es', limit, heading = 'h2' }) {
   const t = COCINA_TEXT[lang] ?? COCINA_TEXT.es;
   const [cat, setCat] = useState(null);
@@ -100,34 +151,29 @@ export default function KitchenPicks({ lang = 'es', limit, heading = 'h2' }) {
   const cats = Object.keys(CATEGORIAS).filter((c) => COCINA.some((it) => it.cat === c));
   const H = heading;
 
+  if (!full) return <HomePicks t={t} lang={lang} items={items} heading={H} />;
+
   return (
-    <section className={`cmp-section kh${full ? ' kh-full' : ''}`}>
+    <section className="cmp-section kh kh-full">
       <div className="kh-banner">
         <div className="kh-banner-text">
           <span className="kh-badge">{t.badge}</span>
           <H className="kh-title">{t.eyebrow}</H>
           <p className="kh-lead">{t.lead}</p>
-          {!full && (
-            <a className="kh-banner-cta" href={t.href}>
-              {t.count(COCINA.length)} <Icon.arrow width="15" height="15" />
-            </a>
-          )}
         </div>
         <KitchenArt />
       </div>
 
-      {full && (
-        <div className="kh-filters" role="group">
-          <button type="button" className={`kh-chip${cat ? '' : ' is-on'}`} onClick={() => setCat(null)}>
-            {t.allShort} <em>{COCINA.length}</em>
+      <div className="kh-filters" role="group">
+        <button type="button" className={`kh-chip${cat ? '' : ' is-on'}`} onClick={() => setCat(null)}>
+          {t.allShort} <em>{COCINA.length}</em>
+        </button>
+        {cats.map((c) => (
+          <button type="button" key={c} className={`kh-chip${cat === c ? ' is-on' : ''}`} onClick={() => setCat(cat === c ? null : c)}>
+            {CATEGORIAS[c][lang] ?? CATEGORIAS[c].es} <em>{COCINA.filter((it) => it.cat === c).length}</em>
           </button>
-          {cats.map((c) => (
-            <button type="button" key={c} className={`kh-chip${cat === c ? ' is-on' : ''}`} onClick={() => setCat(cat === c ? null : c)}>
-              {CATEGORIAS[c][lang] ?? CATEGORIAS[c].es} <em>{COCINA.filter((it) => it.cat === c).length}</em>
-            </button>
-          ))}
-        </div>
-      )}
+        ))}
+      </div>
 
       <div className="kh-grid">
         {items.map((it, i) => {
@@ -151,9 +197,6 @@ export default function KitchenPicks({ lang = 'es', limit, heading = 'h2' }) {
         })}
       </div>
 
-      {!full && (
-        <p className="kh-more"><a href={t.href}>{t.all} <Icon.arrow width="15" height="15" /></a></p>
-      )}
       <p className="kh-disclosure">{t.disclosure}</p>
     </section>
   );

@@ -1,7 +1,7 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
-import { loadProductPages, productDirectory } from '../../lib/productoSeo.js';
+import { loadGeneratedIds, loadProductPages, productDirectory } from '../../lib/productoSeo.js';
 import { productPath } from '../../lib/productoApi.js';
 import { euro } from '../../lib/preciosFormato.js';
 import '../../styles/precios.css';
@@ -16,6 +16,8 @@ export async function getStaticPaths() {
 }
 
 const { group, letters } = Astro.props;
+// URLs con nombre de las fichas (lib/fichas.js).
+await loadGeneratedIds();
 const shown = group.letter === '0-9' ? '0-9' : group.letter.toUpperCase();
 
 const schemas = [
@@ -23,7 +25,7 @@ const schemas = [
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Comparador', item: new URL('/', Astro.site).href },
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: new URL('/', Astro.site).href },
       { '@type': 'ListItem', position: 2, name: 'Productos', item: new URL('/productos/', Astro.site).href },
       { '@type': 'ListItem', position: 3, name: shown, item: new URL(`/productos/${group.letter}/`, Astro.site).href },
     ],
@@ -39,7 +41,7 @@ const schemas = [
   <div class="pr container">
     <nav class="pr-crumbs" aria-label="Ruta de navegación">
       <ol>
-        <li><a href="/">Comparador</a></li>
+        <li><a href="/">Inicio</a></li>
         <li><a href="/productos/">Productos</a></li>
         <li><span aria-current="page">{shown}</span></li>
       </ol>

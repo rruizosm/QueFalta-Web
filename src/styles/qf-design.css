@@ -1,0 +1,18 @@
+/* Tokens del lenguaje visual (ver DESIGN.md). Los carga Layout.astro en todas
+   las páginas; la tipografía Outfit va en su <link> de fuentes. */
+:root {
+  --qf-ink: #0b0d10;
+  --qf-ink-blue: #8fb6e6; /* azul sobre tinta: el de la web pierde contraste */
+  --qf-beige: #f4f2ee;
+  --qf-beige-2: #ece9e3;
+  --qf-muted: #5b606a;
+  --qf-line: rgba(11, 13, 16, 0.12);
+  --qf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --qf-font: 'Outfit', 'Space Grotesk', system-ui, sans-serif;
+}
+[data-theme="dark"] {
+  --qf-beige: #1b1b23;
+  --qf-beige-2: #23232c;
+  --qf-muted: #a3a3ad;
+  --qf-line: rgba(255, 255, 255, 0.14);
+}

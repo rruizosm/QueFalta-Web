@@ -17,8 +17,22 @@ export function readCp() {
   }
 }
 
+// Aviso a todas las islas de la página (y al botón del navbar) de que el CP ha
+// cambiado, venga el cambio de donde venga.
+const CP_EVENT = 'qf-cp';
+
 export function saveCp(cp) {
   try { localStorage.setItem(CP_KEY, cp); } catch {}
+  window.dispatchEvent(new CustomEvent(CP_EVENT, { detail: cp }));
+}
+
+/** Llama a `onChange(cp)` cuando se guarda un CP en esta página. */
+export function useCpChange(onChange) {
+  useEffect(() => {
+    const on = (e) => onChange(e.detail);
+    window.addEventListener(CP_EVENT, on);
+    return () => window.removeEventListener(CP_EVENT, on);
+  }, []);
 }
 
 /* ───────────────────── Modal de código postal ───────────────────── */

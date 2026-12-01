@@ -1,0 +1,85 @@
+---
+// Lo que ha cambiado esta semana en una cadena, escrito en el HTML: va bajo el
+// catálogo y bajo las páginas de ofertas y bajadas (lib/resumenCadena.js).
+//  · catálogo: las dos listas (ofertas y bajadas) con enlace a cada página.
+//  · ofertas o bajadas: su lista, sus secciones y el enlace a la otra.
+import { count, de, longDate, onDate } from '../../lib/resumenCadena.js';
+import { euro } from '../../lib/preciosFormato.js';
+import '../../styles/productos.css';
+
+interface Props { name: string; lang: 'es' | 'ca'; page: 'catalogo' | 'ofertas' | 'bajadas'; resumen: any }
+const { name, lang, page, resumen } = Astro.props;
+const ca = lang === 'ca';
+const { offers, drops, updated } = resumen;
+const n = (x: number) => count(x, lang);
+const of = de(name, lang);
+const when = longDate(updated, lang);
+const upTo = (s: any) => (s.maxPct ? (ca ? `, fins a un −${s.maxPct} %` : `, hasta un −${s.maxPct} %`) : '');
+
+const blocks = [
+  offers && page !== 'bajadas' && {
+    key: 'ofertas', side: offers,
+    title: page === 'catalogo'
+      ? (ca ? `Ofertes ${of} aquesta setmana` : `Ofertas ${of} esta semana`)
+      : (ca ? `Les millors ofertes ${of} aquesta setmana` : `Las mejores ofertas ${of} esta semana`),
+    intro: ca
+      ? `${n(offers.total)} productes en oferta a ${name}, actualitzat ${onDate(updated, lang)}${upTo(offers)}.`
+      : `${n(offers.total)} productos en oferta en ${name} a ${when}${upTo(offers)}.`,
+    more: ca ? `Veure les ${n(offers.total)} ofertes ${of}` : `Ver las ${n(offers.total)} ofertas ${of}`,
+    sections: ca ? `Seccions amb més ofertes` : `Secciones con más ofertas`,
+  },
+  drops && page !== 'ofertas' && {
+    key: 'bajadas', side: drops,
+    title: page === 'catalogo'
+      ? (ca ? `Baixades de preu a ${name}` : `Bajadas de precio en ${name}`)
+      : (ca ? `Les baixades de preu més grans ${of}` : `Las mayores bajadas de precio ${of}`),
+    intro: ca
+      ? `${n(drops.total)} productes ${of} costen menys que fa una setmana (${when})${upTo(drops)}.`
+      : `${n(drops.total)} productos ${of} cuestan menos que hace una semana (${when})${upTo(drops)}.`,
+    more: ca ? `Veure les ${n(drops.total)} baixades de preu` : `Ver las ${n(drops.total)} bajadas de precio`,
+    sections: ca ? `Seccions amb més baixades` : `Secciones con más bajadas`,
+  },
+].filter(Boolean) as any[];
+
+// En ofertas se invita a ver las bajadas, y al revés.
+const other = page === 'ofertas' && drops
+  ? { href: drops.href, text: ca ? `${n(drops.total)} productes ${of} han baixat de preu aquesta setmana` : `${n(drops.total)} productos ${of} han bajado de precio esta semana` }
+  : page === 'bajadas' && offers
+    ? { href: offers.href, text: ca ? `${n(offers.total)} productes ${of} estan en oferta aquesta setmana` : `${n(offers.total)} productos ${of} están en oferta esta semana` }
+    : null;
+---
+
+{blocks.map((b) => (
+  <section class="cat-block" id={`semana-${b.key}`}>
+    <h2 class="cat-h2">{b.title}</h2>
+    <p class="cat-copy">{b.intro}</p>
+    <ol class="pdir-picks">
+      {b.side.items.map((item: any) => {
+        const Tag = item.href ? 'a' : 'span';
+        return (
+          <li>
+            <Tag href={item.href}>
+              {item.label}
+              <small>
+                <strong>{euro(item.price)}</strong>
+                {item.was && <> · {ca ? 'abans' : 'antes'} <s>{euro(item.was)}</s></>}
+                {item.badge && <> · {item.badge}</>}
+                {item.format && <> · {item.format}</>}
+              </small>
+            </Tag>
+          </li>
+        );
+      })}
+    </ol>
+    {page !== 'catalogo' && b.side.sections.length > 0 && (
+      <>
+        <h3 class="cat-h3">{b.sections}</h3>
+        <nav class="pdir-sections" aria-label={b.sections}>
+          {b.side.sections.map((s: any) => <a href={s.href}>{s.name}<span>{n(s.count)}</span></a>)}
+        </nav>
+      </>
+    )}
+    {page === 'catalogo' && <div class="cat-actions"><a class="cat-btn" href={b.side.href}>{b.more}</a></div>}
+  </section>
+))}
+{other && <p class="cat-note"><a href={other.href}>{other.text} →</a></p>}

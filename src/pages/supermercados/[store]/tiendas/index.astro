@@ -1,0 +1,109 @@
+---
+// «<Cadena> cerca de ti»: tiendas por comunidad autónoma y provincia.
+import TiendasShell from '../../../../components/tiendas/TiendasShell.astro';
+import Basicos from '../../../../components/tiendas/Basicos.astro';
+import { loadTiendas } from '../../../../lib/tiendas.js';
+import { TIENDA_IDS } from '../../../../data/tiendasCadenas.js';
+import { fechaDia, franja, lista, tiendas } from '../../../../lib/tiendasFormato.js';
+
+export function getStaticPaths() {
+  return TIENDA_IDS.map((store) => ({ params: { store } }));
+}
+
+const data = await loadTiendas(Astro.params.store);
+const { chain } = data;
+const { name, base: BASE } = chain;
+const total = data.stores.length;
+const nf = (n) => n.toLocaleString('es-ES');
+const area = chain.area ?? 'España';
+const provincias = chain.area ? 'provincias' : 'provincias y ciudades autónomas';
+const top = [...data.provinces].sort((a, b) => b.stores.length - a.stores.length).slice(0, 8);
+const { top: usual, domingo, conHorario } = data.hours;
+const horario = usual && !chain.partialHours ? franja([null, 'o', usual.abre, usual.cierra, null, usual.abre2, usual.cierra2]) : null;
+const sunday = fechaDia(domingo.fecha).toLowerCase();
+const sundaySummary = !domingo.total
+  ? `Todavía no hay horario publicado para el ${sunday}.`
+  : domingo.abren === 0
+  ? `El ${sunday} no abre ninguna tienda.`
+  : `El ${sunday} ${domingo.abren === 1 ? 'abre 1 tienda' : `abren ${nf(domingo.abren)} tiendas`} de ${nf(domingo.total)}.`;
+const sundayText = chain.weeklyOnly && domingo.total
+  ? `${nf(domingo.abren)} tiendas indican apertura el ${sunday} según ${chain.hoursBasis ?? 'su horario habitual'}.${domingo.total < total ? ' Del resto no hay horario publicado para ese día.' : ''}`
+  : sundaySummary;
+
+const faqs = [
+  { q: `¿Cuántas tiendas de ${name} hay en ${area}?`, a: `El localizador oficial de ${name} recoge ${nf(total)} tiendas${chain.countNote ?? ''} en ${area}, repartidas en ${data.provinces.length} ${provincias} y ${nf(data.cities.length)} localidades.` },
+  { q: `¿En qué provincia hay más ${name}?`, a: `${lista(top.slice(0, 3).map((p) => `${p.name} (${tiendas(p.stores.length)})`))} son las provincias con más tiendas.` },
+  ...(horario ? [{ q: `¿Qué horario tiene ${name}?`, a: `El horario más repetido es ${horario}: lo siguen ${nf(usual.tiendas)} de las ${nf(conHorario)} tiendas. ${sundayText} ${chain.sinFestivos ? `${name} no publica el horario de los festivos: confírmalo antes de ir.` : 'Los festivos cambian el horario; consulta la ficha de tu tienda.'}` }] : []),
+  { q: `¿Cómo sé cuál es el ${name} más cercano?`, a: 'Elige tu comunidad y tu provincia, y después tu municipio: verás la dirección, el código postal y el horario de cada tienda. En la ficha de una tienda se indican también las que tiene más cerca.' },
+];
+const jsonld = [{
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `Tiendas ${name} por provincia`,
+  numberOfItems: data.provinces.length,
+  itemListElement: data.regions.flatMap((r) => r.provinces).map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: `${name} en ${p.name}`, url: `https://quefalta.es${p.url}` })),
+}];
+---
+<TiendasShell
+  chain={chain}
+  rootClass="qt-zonas"
+  title={`${name} cerca de ti: tiendas y horarios en ${area} | QuéFalta`}
+  description={chain.weeklyOnly ? `Las ${nf(total)} tiendas ${name} de ${area}: dirección, ${chain.hoursLabel ?? 'horario habitual'} y cómo llegar, por comunidad autónoma, provincia y municipio.` : `Las ${nf(total)} tiendas ${name} de ${area} con dirección, horario de hoy, ${chain.sinFestivos ? 'domingo' : 'festivos'} y servicios, por comunidad autónoma, provincia y municipio.`}
+  heading={`${name} cerca de ti`}
+  lead={`${nf(total)} tiendas ${name} en ${area} con dirección y horario. Encuentra la tuya por comunidad autónoma, provincia y municipio.`}
+  checked={data.checked}
+  crumbs={[{ name: 'Tiendas', url: BASE }]}
+  side={{ title: 'Comunidades', count: data.regions.length, items: data.regions.map((r) => ({ href: `#${r.slug}`, label: r.name, count: r.count })) }}
+  faqs={faqs}
+  faqTitle={`Preguntas sobre ${name}`}
+  jsonld={jsonld}
+>
+  {data.regions.map((region) => (
+    <section class="qt-panel" id={region.slug}>
+      <div class="qt-panel-head">
+        <p class="qt-kicker">{tiendas(region.count)}</p>
+        <h2 class="qt-h2">{name} en {region.name}</h2>
+      </div>
+      <div class="qt-grid qt-grid-sm">
+        {region.provinces.map((p) => (
+          <article class="qt-card qt-card-link qt-tile">
+            <div>
+              <h3 class="qt-card-title"><a href={p.url}>{p.name}</a></h3>
+              <p class="qt-card-meta">{tiendas(p.stores.length)}</p>
+            </div>
+            <span class="qt-arrow" aria-hidden="true">↗</span>
+          </article>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  <section class="qt-panel">
+    <div class="qt-panel-head">
+      <p class="qt-kicker">En cifras</p>
+      <h2 class="qt-h2">{name} en {area}: tiendas, horarios y precios</h2>
+      <p class="qt-panel-lead">
+        {nf(total)} tiendas en {data.provinces.length} {provincias}, en {nf(data.cities.length)} localidades.
+        {horario && ` El horario más repetido es ${horario}.`} {sundayText}
+      </p>
+    </div>
+    <div class="qt-cols">
+      <div>
+        <h3 class="qt-card-title">Dónde está más presente</h3>
+        <ul class="qt-rows" style="margin-top: 14px">
+          {top.map((p) => <li><span><a href={p.url}>{p.name}</a></span><span>{tiendas(p.stores.length)}</span></li>)}
+        </ul>
+      </div>
+      <div>
+        <h3 class="qt-card-title">Comparado con {lista(data.others.map((o) => o.chain.name))}</h3>
+        <ul class="qt-rows" style="margin-top: 14px">
+          <li><span>{name}</span><span>{tiendas(total)}</span></li>
+          {data.others.map((o) => <li><span><a href={o.chain.base}>{o.chain.name}</a></span><span>{tiendas(o.stores.length)}</span></li>)}
+        </ul>
+        <p class="qt-text">En cada ficha indicamos qué tiendas de {lista(data.others.map((o) => o.chain.name))} hay cerca.</p>
+      </div>
+    </div>
+  </section>
+
+  <Basicos chain={chain} />
+</TiendasShell>

@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { parseConfig, identity, parseHours, buildDirectory, assertDirectory, isHoliday } from './lib/condis-stores.mjs';
+import { textoDia, fraseDia } from '../src/lib/tiendasFormato.js';
+
+const config = { src: 'https://www.condis.es/wp-content/uploads/condis/stores-finder-es.json', sections: ['Carnicería'], services: ['Parking gratuito', 'CityPaq'] };
+const row = [0, 0, 0, 0, '08001', 'C/ Test, 1', ['09:00 - 14:00 · 17:00 - 21:00', '09:00 - 21:00', '09:00 - 21:00', '09:00 - 21:00', '09:00 - 21:00', '09:00 - 24:00', 'Cerrado todo el dia'], 'Condis Test', '931234567', 1, 3, 41.38, 2.17];
+const source = (rows) => ({ stores: rows, places: ['BARCELONA'], brands: ['condis', 'condisline'], zones: ['bcn'] });
+const options = { today: '2026-11-28', syncedAt: '2026-11-28T12:00:00Z', days: 42 };
+assert.equal(parseConfig(`data-stores-finder data-config="${JSON.stringify(config).replaceAll('"', '&quot;')}"`).src, config.src);
+assert.throws(() => parseConfig(`data-stores-finder data-config="${JSON.stringify({ ...config, src: 'https://example.com/test.json' }).replaceAll('"', '&quot;')}"`));
+assert.throws(() => parseConfig(`data-stores-finder data-config="${JSON.stringify({ ...config, services: ['Unknown'] }).replaceAll('"', '&quot;')}"`));
+assert.equal(identity('08001', 'C/ TEST, 1'), identity('08001', 'C/ Test, 1'));
+assert.notEqual(identity('08002', row[5]), identity('08001', row[5]));
+assert.equal(parseHours('9:00 - 14:00 · Cerrado').opens, '09:00');
+assert.equal(parseHours('09:00 - 24:00').closes, '24:00');
+assert.equal(parseHours('23:00 - 02:00').closes, '02:00');
+assert.equal(parseHours('Cerrado todo el día').status, 'closed');
+assert.equal(parseHours(''), null);
+for (const value of ['09:00 - 14:00 - 21:00', '09:00 - 2100', '25:00 - 26:00', '09:00 - 14:00 · 13:00 - 21:00', '09:00 - 09:00']) assert.throws(() => parseHours(value));
+const dir = buildDirectory(source([row]), config, options);
+assertDirectory(dir, { minStores: 1 });
+assert.equal(dir.stores[0].has_parking, true);
+assert.deepEqual(dir.stores[0].services, ['carniceria', 'citypaq']);
+assert.equal(dir.hours.find((h) => h.date === '2026-11-23').opens_2, '17:00');
+assert.equal(dir.hours.find((h) => h.date === '2026-11-29').status, 'closed');
+for (const date of ['2026-12-06', '2026-12-08', '2026-12-25', '2026-12-26', '2027-01-01', '2027-01-06']) assert(!dir.hours.some((h) => h.date === date));
+assert(isHoliday('2027-03-01', '07703'));
+assert(isHoliday('2027-01-17', '07703'));
+assert(isHoliday('2028-02-03', '08001'));
+assert(!isHoliday('2026-11-28', '07703'));
+const duplicates = buildDirectory(source([row, [...row]]), config, options);
+assert.equal(duplicates.stores.length, 0);
+assert.equal(duplicates.excluded.length, 2);
+const foreign = [...row]; foreign[4] = 'AD500';
+const logistics = [...row]; logistics[2] = 1;
+assert.equal(buildDirectory(source([row, foreign, logistics]), config, options).stores.length, 1);
+const sharedPhone = [...row]; sharedPhone[8] = '900 167 167';
+assert.equal(buildDirectory(source([sharedPhone]), config, options).stores[0].phone, null);
+const malformed = [...row]; malformed[6] = [...row[6]]; malformed[6][0] = '09:00 - 2100';
+const unknown = buildDirectory(source([malformed]), config, options);
+assert(!unknown.hours.some((h) => h.date === '2026-11-23'));
+assert.equal(unknown.issues.length, 1);
+assert.throws(() => assertDirectory(dir, { minStores: 2 }));
+assert.throws(() => assertDirectory(dir, { minStores: 1, previousIds: ['removed'] }));
+const weeklyClosure = ['2026-11-29', 'c', null, null, 'WEEKLY'];
+assert.match(textoDia(weeklyClosure), /horario habitual/);
+assert.match(fraseDia(weeklyClosure), /horario habitual/);
+// Real, locally saved DRY_RUN: catch key/row collisions before database writes.
+if (process.argv.includes('--snapshot')) {
+  const snapshot = JSON.parse(await readFile('outputs/condis-directory.json', 'utf8'));
+  assertDirectory(snapshot);
+  assert.equal(snapshot.stores.length + snapshot.excluded.length, 779);
+  assert.equal(new Set(snapshot.stores.map((s) => s.province)).size, 5);
+  assert(snapshot.stores.every((s) => s.country === 'ES' && s.format !== 'condisline'));
+  assert(snapshot.hours.every((h) => h.special_code === 'WEEKLY' && !isHoliday(h.date, snapshot.stores.find((s) => s.external_id === h.external_id).postal_code)));
+}
+console.log('Condis: identidad estable, exclusiones, servicios, teléfonos, horarios ambiguos, partidos, medianoche y festivos OK.');

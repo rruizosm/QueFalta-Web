@@ -1,0 +1,16 @@
+---
+// Estado de hoy de una tienda, con su fecha también sin JavaScript.
+// Se conserva ayer por si el horario cruza medianoche.
+import { fechaDia, textoDia } from '../../lib/tiendasFormato.js';
+import { zonaTienda } from '../../lib/tiendas.js';
+
+const { store, big = false } = Astro.props;
+const tz = zonaTienda(store);
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date());
+const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+const days = store.hours.filter((d) => d[0] >= yesterday).slice(0, 10);
+const day = days.find((d) => d[0] === today);
+---
+<p class:list={['qt-now', { 'qt-now-big': big }]} data-hours={JSON.stringify(days)} data-tz={tz} data-weekly-only={store.chain.weeklyOnly ? 'true' : undefined} data-hours-basis={store.chain.hoursBasis}>
+  {day ? `${fechaDia(today)}: ${textoDia(day)}${store.chain.weeklyOnly ? ` · según ${store.chain.hoursBasis ?? 'horario habitual'}` : ''}` : 'Sin horario publicado para hoy'}
+</p>

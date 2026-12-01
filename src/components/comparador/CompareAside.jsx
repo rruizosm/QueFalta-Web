@@ -3,24 +3,64 @@ import { AdCompare } from './AdInFeed.jsx';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 import { findSimilar } from '../../lib/comparadorApi.js';
 import { productLink } from '../../lib/productoApi.js';
-import { Icon, ProductImage, StoreLogo, fmt, ppuText } from './ui.jsx';
+import { useGeneratedIds } from '../../lib/fichas.js';
+import { Icon, ProductImage, StoreLogo, UNIT_LABEL, fmt, ppuText } from './ui.jsx';
 import { useT } from './i18n.jsx';
 
-// Lateral de la ficha de producto: la comparación que antes salía en el panel
-// emergente (la opción más barata parecida de cada súper de la zona).
+// Comparación de la ficha de producto: la opción más barata parecida de cada
+// súper de la zona (izquierda) y el panel con la conclusión (derecha).
 
-function NeedZone({ onEditZone }) {
+/** Panel negro: quién sale más barato, por cuánto y las cifras de la zona. */
+function ZonePanel({ product, cp, rows, comparable, done, failed, onEditZone }) {
   const t = useT();
+  // Solo hay ganador si se puede comparar con alguien por €/kg, €/l o unidad.
+  const best = done && comparable.length > 1 ? comparable[0] : null;
+  const next = best && comparable[1];
+  const unit = best && UNIT_LABEL[best.unit];
+  const mine = best && best.uid === product.uid;
+  const saving = best && !mine && product.ppu != null ? product.ppu - best.ppu : 0;
+  let gap = null;
+  if (mine) {
+    const diff = next.ppu - best.ppu;
+    gap = diff > 0.005
+      ? t.cmpPanelNext(`${fmt(diff)}/${unit}`, STORE_BY_KEY[next.store].name)
+      : t.cmpPanelTie(STORE_BY_KEY[next.store].name);
+  } else if (saving > 0.005) {
+    gap = t.cmpPanelSave(`${fmt(saving)}/${unit}`, STORE_BY_KEY[product.store].name);
+  }
+
   return (
-    <div className="cmp-verdict is-best pd-needzone">
-      <span className="cmp-verdict-icon"><Icon.pin width="20" height="20" /></span>
-      <div>
-        <span>{t.pdNeedZoneText}</span>
-        <button type="button" className="cmp-btn cmp-btn-primary" onClick={onEditZone}>
-          {t.pdNeedZoneCta}
-          <Icon.arrow width="16" height="16" />
-        </button>
-      </div>
+    <div className="pf-zside">
+      <aside className="pf-zpanel">
+        <div aria-live="polite">
+          <p className="pf-zkicker">{t.cmpPanelBest}</p>
+          {best ? (
+            <>
+              <p className="pf-zstore">{STORE_BY_KEY[best.store].name}</p>
+              <p className="pf-zprice">{fmt(best.ppu)}<span>/{unit}</span></p>
+              {gap && <p className="pf-zgap">{gap}</p>}
+              {!mine && <a className="pf-zproduct" href={productLink(best.store, best.id, t.lang)}>{best.label}</a>}
+            </>
+          ) : (
+            <p className="pf-zgap">{!done ? (failed ? t.cmpFailed : t.cmpLoading) : t.cmpNotFound}</p>
+          )}
+        </div>
+
+        <dl className="pf-zfacts">
+          {done && rows.length > 1 && <div><dt>{t.cmpPanelStores}</dt><dd>{rows.length}</dd></div>}
+          {best && comparable.length > 2 && <div><dt>{t.cmpPanelMax}</dt><dd>{ppuText(comparable[comparable.length - 1])}</dd></div>}
+          <div>
+            <dt>{t.cmpPanelCp}</dt>
+            <dd>{cp} · <button type="button" onClick={onEditZone}>{t.cmpPanelChange}</button></dd>
+          </div>
+        </dl>
+
+        <a className="cmp-btn cmp-btn-primary" href={t.download}>
+          {t.cmpList}
+          <Icon.arrow width="18" height="18" />
+        </a>
+        <p className="pf-zsmall">{t.cmpNote}</p>
+      </aside>
     </div>
   );
 }
@@ -29,21 +69,28 @@ function NeedZone({ onEditZone }) {
 // 2026-11-26). Antes iba además uno cada 3 precios en móvil, pero Google solo
 // rellenaba el primero.
 
-export default function CompareAside({ product, cp, zoneStores, exact = [], onEditZone, onCheaper }) {
+export default function CompareAside({ product, cp, zoneStores, exact = [], onEditZone, onCheaper, onRows }) {
   const t = useT();
   const [state, setState] = useState({ status: 'loading', rows: [product], failed: [], keys: [] });
   const [attempt, setAttempt] = useState(0);
+  // Enlaces del ranking a la dirección limpia de cada ficha generada.
+  useGeneratedIds((zoneStores ?? []).map((s) => s.key));
 
   useEffect(() => {
     if (!cp || !product) return undefined;
     const ctrl = new AbortController();
     setState({ status: 'loading', rows: [product], failed: [], keys: [] });
     findSimilar(product, { cp, stores: zoneStores.map((s) => s.key), signal: ctrl.signal, lang: t.lang })
-      .then((res) => { if (res) setState({ status: 'done', ...res }); })
-      .catch(() => { if (!ctrl.signal.aborted) setState((s) => ({ ...s, status: 'error' })); });
+      .then((res) => { if (res) setState({ status: 'done', ...res, for: `${cp}:${product.uid}:${product.price}` }); })
+      .catch(() => { if (!ctrl.signal.aborted) setState((s) => ({ ...s, status: 'error', for: `${cp}:${product.uid}:${product.price}` })); });
     return () => ctrl.abort();
     // El producto cambia de objeto al refrescar su precio: basta con su uid y precio.
   }, [product?.uid, product?.price, cp, zoneStores, attempt, t.lang]);
+
+  // La ficha usa las mismas filas para su resumen, veredicto y preguntas.
+  useEffect(() => {
+    if (state.status !== 'loading' && state.for === `${cp}:${product.uid}:${product.price}`) onRows?.({ for: state.for, rows: state.rows });
+  }, [state]);
 
   // Avisa a la ficha si otra cadena tiene la opción más barata (por €/kg, €/l…),
   // para el botón «más barato en otro súper» bajo la foto.
@@ -73,7 +120,19 @@ export default function CompareAside({ product, cp, zoneStores, exact = [], onEd
   );
 
   if (!cp) {
-    return <>{head}<div className="pd-aside-body"><NeedZone onEditZone={onEditZone} /></div></>;
+    return (
+      <aside className="pf-zpanel pf-zask">
+        <div>
+          <p className="pf-zkicker">{t.cmpEyebrow}</p>
+          <h2>{t.pdNeedZoneTitle}</h2>
+          <p className="pf-zgap">{t.pdNeedZoneText}</p>
+        </div>
+        <button type="button" className="cmp-btn cmp-btn-primary" onClick={onEditZone}>
+          {t.pdNeedZoneCta}
+          <Icon.arrow width="16" height="16" />
+        </button>
+      </aside>
+    );
   }
 
   const { status, failed } = state;
@@ -100,6 +159,7 @@ export default function CompareAside({ product, cp, zoneStores, exact = [], onEd
 
   return (
     <>
+      <div className="pf-zcol">
       {head}
       <div className="pd-aside-body">
         {verdict && (
@@ -174,16 +234,10 @@ export default function CompareAside({ product, cp, zoneStores, exact = [], onEd
         {failed.length > 0 && (
           <p className="cmp-note">{t.cmpCouldNotNow(failed.map((k) => STORE_BY_KEY[k].name).join(', '))}</p>
         )}
-
-        <p className="cmp-note">{t.cmpNote}</p>
+      </div>
       </div>
 
-      <footer className="pd-aside-foot">
-        <a className="cmp-btn cmp-btn-primary" href={t.download}>
-          {t.cmpList}
-          <Icon.arrow width="18" height="18" />
-        </a>
-      </footer>
+      <ZonePanel product={product} cp={cp} rows={rows} comparable={comparable} done={done} failed={status === 'error'} onEditZone={onEditZone} />
     </>
   );
 }

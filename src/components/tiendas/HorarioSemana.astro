@@ -1,0 +1,82 @@
+---
+import { fechaDia, textoDia } from '../../lib/tiendasFormato.js';
+import { horarioSemana } from '../../lib/tiendasSemana.js';
+import { zonaTienda } from '../../lib/tiendas.js';
+
+const { store, today } = Astro.props;
+const tz = zonaTienda(store);
+---
+<ul class="qt-rows" style="margin-top: 14px" data-week-calendar={tz}
+  data-chain={store.chain.dbChain ?? store.chain.id} data-store={store.id}
+  data-status={store.status} data-week-hours={JSON.stringify(store.hours)}>
+  {horarioSemana(store.hours, today).map(({ date, day }) => (
+    <li data-date={date} class:list={{ 'is-today': date === today }}>
+      <span>{fechaDia(date)}</span><span>{day ? textoDia(day) : 'Sin horario publicado'}</span>
+    </li>
+  ))}
+</ul>
+
+<script>
+  import { rest } from '../../lib/comparadorApi.js';
+  import { diasPublicados, fechasSemana, horarioSemana } from '../../lib/tiendasSemana.js';
+  import { fechaDia, textoDia } from '../../lib/tiendasFormato.js';
+
+  for (const list of document.querySelectorAll<HTMLElement>('[data-week-calendar]')) {
+    let hours = JSON.parse(list.dataset.weekHours!);
+    let loadedDate = '';
+    let refreshedAt = 0;
+    let pending = false;
+    const localDate = () => new Intl.DateTimeFormat('en-CA', {
+      timeZone: list.dataset.weekCalendar,
+    }).format(new Date());
+    const render = (today: string) => {
+      list.replaceChildren(...horarioSemana(hours, today).map(({ date, day }) => {
+        const row = document.createElement('li');
+        row.dataset.date = date;
+        row.classList.toggle('is-today', date === today);
+        const label = document.createElement('span');
+        label.textContent = fechaDia(date);
+        const value = document.createElement('span');
+        value.textContent = day ? textoDia(day) : 'Sin horario publicado';
+        row.append(label, value);
+        return row;
+      }));
+    };
+    const update = async () => {
+      const today = localDate();
+      // También cambia de semana si la pestaña sigue abierta desde el domingo.
+      render(today);
+      if ((loadedDate === today && Date.now() - refreshedAt < 300_000) || pending) return;
+      pending = true;
+      try {
+        const dates = fechasSemana(today);
+        // El domingo anterior permite comprobar aperturas que cruzan medianoche.
+        const previous = new Date(Date.parse(`${dates[0]}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+        const query = new URLSearchParams({
+          select: 'date,status,opens,closes,opens_2,closes_2,special_code',
+          chain: `eq.${list.dataset.chain}`, external_id: `eq.${list.dataset.store}`,
+          and: `(date.gte.${previous},date.lte.${dates[6]})`, order: 'date',
+        });
+        const rows = await rest(`store_hours?${query}`, { signal: AbortSignal.timeout(10000) });
+        hours = diasPublicados(rows, list.dataset.status);
+        loadedDate = today;
+        refreshedAt = Date.now();
+        // Mantener «abierta ahora» en la ficha con los mismos datos actualizados.
+        for (const badge of list.closest('.qt-store-hours')!.querySelectorAll<HTMLElement>('[data-hours]')) {
+          badge.dataset.hours = JSON.stringify(hours);
+        }
+        render(localDate());
+        document.dispatchEvent(new Event('tiendas:hours-updated'));
+      } catch {
+        // Conservar los datos disponibles y reintentar; nunca repetir la semana anterior.
+      } finally {
+        pending = false;
+      }
+    };
+    void update();
+    setInterval(() => void update(), 60_000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) void update();
+    });
+  }
+</script>

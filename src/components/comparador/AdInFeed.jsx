@@ -231,8 +231,10 @@ export function AdWide({ className = 'pd-ad-wide', always = false, compactMobile
   }, [on]);
   // El alto se fija al pedir el anuncio: no cambia si luego se gira o redimensiona.
   const h = small ? 100 : 250;
+  // is-compact va ya en el HTML (el CSS solo la aplica en ≤640 px): si se
+  // pusiera al hidratar, el hueco bajaría de 250 a 100 px y movería la página.
   return (
-    <aside className={`${className}${small ? ' is-compact' : ''}`} aria-label="Publicidad">
+    <aside className={`${className}${compactMobile ? ' is-compact' : ''}`} aria-label="Publicidad">
       {dev && on && <span className="cmp-ad-ph" style={{ height: `${h}px` }}>Anuncio · todo el ancho × {h}</span>}
       {!dev && on && (
         <ins

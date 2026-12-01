@@ -2,14 +2,19 @@
 import Layout from '../../layouts/Layout.astro';
 import StoreCatalog from '../../components/comparador/StoreCatalog.jsx';
 import { AdWide } from '../../components/comparador/AdInFeed.jsx';
-import { STORES, UPDATED } from '../../data/supermercados.js';
-import { OWN_BRANDS, loadOwnBrandPages, loadProductPages, linkItem, ownBrandSummary } from '../../lib/productoSeo.js';
+import { STORES } from '../../data/supermercados.js';
+import { OWN_BRANDS, loadGeneratedIds, loadOwnBrandPages, loadProductPages, linkItem, ownBrandSummary } from '../../lib/productoSeo.js';
 import { productPath } from '../../lib/productoApi.js';
 import { euro } from '../../lib/preciosFormato.js';
 import { CATALOG_OFFERS } from '../../lib/ofertas.js';
 import { folletoRange, loadFolleto } from '../../lib/folleto.js';
+import { flyerPagePath } from '../../lib/folletos.js';
+import { categoryLinks, categoryPath, devCategoryStores, loadCategorias } from '../../lib/categoriasSeo.js';
+import ResumenSemana from '../../components/ofertas/ResumenSemana.astro';
+import { collectionSchema, count, loadResumen, longDate, monthYear } from '../../lib/resumenCadena.js';
 import '../../styles/productos.css';
 import '../../styles/comparador.css';
+import '../../styles/catalog.css';
 
 // Página de detalle de cada supermercado (plan AEO F2). La plantilla es común
 // pero TODO el contenido (intro, datos, FAQs, metas) es único por súper y vive
@@ -23,8 +28,9 @@ export function getStaticPaths() {
 }
 
 const { store } = Astro.props;
+// URLs con nombre de las fichas que se enlazan (lib/fichas.js).
+if (!import.meta.env.DEV) await loadGeneratedIds();
 const others = STORES.filter((s) => s.slug !== store.slug);
-const updated = store.updated ?? UPDATED;
 
 // Fichas indexables donde aparece esta cadena (enlazado interno hacia
 // /producto/). En `astro dev` se omiten: cargarlas tarda ~40 s.
@@ -45,11 +51,33 @@ const ownPicks = [...ownPages]
   .sort((a, b) => b.similarStores - a.similarStores || a.detail.label.localeCompare(b.detail.label, 'es'))
   .slice(0, 12);
 const hasOffers = !!CATALOG_OFFERS[storeKey];
+// Ofertas y bajadas de la semana: título, descripción y fecha salen de aquí.
+const resumen = await loadResumen(storeKey, 'es');
+const updated = resumen.updated;
+const flyerPage = flyerPagePath(storeKey, 'es');
+// Categorías con página propia (/supermercados/<súper>/<categoría>/): enlaces
+// HTML normales, así cada producto queda a dos clics de aquí.
+const categoryData = import.meta.env.DEV && !devCategoryStores()?.has(storeKey) ? null : await loadCategorias(storeKey);
+const categories = categoryData?.categories ?? [];
+// Para el catálogo interactivo: id de categoría de la cadena → su página.
+const categoryPages = categoryData ? categoryLinks(categoryData) : null;
+// Si las páginas son subcategorías, agrupadas bajo su categoría («Frescos»…).
+const categoryGroups = [...categories.reduce((m, c) => m.set(c.parent ?? '', [...(m.get(c.parent ?? '') ?? []), c]), new Map())];
 // Bonpreu: la consulta más vista es «catálogo/folleto Bonpreu Esclat»; con las
 // fechas del folleto vigente el resultado se ve actual. «Folleto» queda para
 // /ofertas/, que es donde está el banner con el enlace al visor oficial.
 const bonpreuRange = storeKey === 'esclat' ? folletoRange((await loadFolleto()).validity, 'es') : null;
-const pageTitle = bonpreuRange ? `Catálogo Bonpreu Esclat con precios y ofertas (${bonpreuRange}) | QuéFalta` : store.title;
+// El resto lleva el mes, como se busca («catálogo Carrefour diciembre 2026»).
+const pageTitle = bonpreuRange
+  ? `Catálogo Bonpreu Esclat con precios y ofertas (${bonpreuRange}) | QuéFalta`
+  : `Catálogo ${storeKey === 'esclat' ? 'Bonpreu Esclat' : store.name} ${monthYear(updated)}: ${resumen.offers ? 'precios y ofertas' : 'productos y precios'} | QuéFalta`;
+const weekFigures = [
+  resumen.offers && `${count(resumen.offers.total)} ofertas`,
+  resumen.drops && `${count(resumen.drops.total)} bajadas de precio`,
+].filter(Boolean).join(' y ');
+const pageDescription = weekFigures
+  ? `Catálogo de ${store.name} con precios a ${longDate(updated)}: ${weekFigures} esta semana. Por secciones y con buscador, gratis y sin registro.`
+  : store.description;
 const catalogHeading = store.catalogHeading ?? `Catálogo${hasOffers ? ' y ofertas' : ''} de ${store.name}`;
 // Pregunta «¿dónde veo el catálogo?» (la que hace quien llega desde Google),
 // salvo que la cadena ya tenga la suya en supermercados.js.
@@ -85,6 +113,11 @@ const faqSchema = {
   })),
 };
 
+const pageSchema = collectionSchema({
+  site: Astro.site, url: `/supermercados/${store.slug}/`, name: pageTitle, description: pageDescription,
+  updated, lang: 'es', items: (resumen.offers ?? resumen.drops)?.items,
+});
+
 // Acciones compartidas; una guía propia sustituye este bloque cuando existe.
 const ACCIONES = [
   'Buscar en todo el catálogo y añadir productos a la lista con un toque.',
@@ -94,24 +127,17 @@ const ACCIONES = [
   'Elegir qué supermercados ves en tu catálogo: solo este, o combinado con los demás.',
 ];
 
-// Fecha legible en español (ej. "12 de julio de 2026").
-const fmt = (iso) => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('es-ES', {
-    day: 'numeric', month: 'long', year: 'numeric',
-  });
-};
 ---
 
 <Layout
   title={pageTitle}
-  description={store.description}
+  description={pageDescription}
   alternates={{ es: `/supermercados/${store.slug}/`, ca: `/ca/supermercats/${store.slug}/` }}
-  jsonld={[faqSchema, breadcrumbSchema]}
+  jsonld={[pageSchema, faqSchema, breadcrumbSchema]}
 >
   <!-- Franja de anuncio: todo el ancho × 250 (100 en móvil), siempre aquí. -->
   <div class="cmp-ad-band"><AdWide client:load className="cmp-ad-wide" always compactMobile /></div>
-  <nav class="st-breadcrumbs st-breadcrumbs-top" aria-label="Ruta de navegación">
+  <nav class="cat-crumbs" aria-label="Ruta de navegación">
     <ol>
       {breadcrumbs.map((crumb, i) => (
         <li>{i === breadcrumbs.length - 1
@@ -120,69 +146,94 @@ const fmt = (iso) => {
       ))}
     </ol>
   </nav>
-  <StoreCatalog client:load storeKey={storeKey} heading={catalogHeading} />
+  <StoreCatalog client:load storeKey={storeKey} heading={catalogHeading} categoryPages={categoryPages} />
 
-  <section class="st container">
-    <header class="st-head">
-      <img class="st-logo" src={store.logo} alt="" width="44" height="44" />
-      <span class="st-eyebrow">Supermercados</span>
-      <h2 class="st-title">{store.heading ?? `${store.name} en QuéFalta`}</h2>
-      <p class="st-lead">{store.intro}</p>
+  <section class="cat-below">
+    <ResumenSemana name={store.name} lang="es" page="catalogo" resumen={resumen} />
+
+    <header class="cat-head">
+      <span class="cat-eyebrow">Supermercados</span>
+      <h2 class="cat-title">{store.heading ?? `${store.name} en QuéFalta`}</h2>
+      <p class="cat-lead">{store.intro}</p>
+      {flyerPage && (
+        <div class="cat-actions">
+          <a class="cat-btn" href={flyerPage}>Folleto {store.name} de esta semana</a>
+        </div>
+      )}
       {store.links && (
-        <div class="st-cta-actions st-links">
+        <div class="cat-actions">
           {store.links.map((l) => (
-            <a class={l.primary ? 'st-cta-btn st-link-hot' : 'st-cta-btn st-link-soft'} href={l.href}>{l.label}</a>
+            <a class={l.primary ? 'cat-btn' : 'cat-btn cat-btn-soft'} href={l.href}>{l.label}</a>
           ))}
         </div>
       )}
       {store.notice && (
         <>
-          <p class="st-notice">{store.notice}</p>
-          <div class="st-cta-actions">
-            <a class="st-cta-btn" href="https://apps.apple.com/es/app/id6777720373">Descargar para iPhone</a>
-            <a class="st-cta-btn" href="https://play.google.com/store/apps/details?id=com.quefalta.app&pcampaignid=web_share&pli=1">Descargar para Android</a>
+          <p class="cat-note">{store.notice}</p>
+          <div class="cat-actions">
+            <a class="cat-btn" href="https://apps.apple.com/es/app/id6777720373">Descargar para iPhone</a>
+            <a class="cat-btn" href="https://play.google.com/store/apps/details?id=com.quefalta.app&pcampaignid=web_share&pli=1">Descargar para Android</a>
           </div>
         </>
       )}
-      <p class="st-updated">
-        Actualizado el <time datetime={updated}>{fmt(updated)}</time>
+      <p class="cat-updated">
+        Actualizado el <time datetime={updated}>{longDate(updated)}</time>
       </p>
     </header>
 
-    <section class="st-block">
-      <h2 class="st-h2">Qué encuentras de {store.name} en QuéFalta</h2>
-      <ul class="st-list">
+    {categories.length > 0 && (
+      <section class="cat-block">
+        <h2 class="cat-h2">Categorías de {store.name}</h2>
+        <p class="cat-copy">
+          Todos los productos de {store.name} por sección, con su precio y su precio por kilo, litro o unidad.
+        </p>
+        {categoryGroups.map(([parent, list]) => (
+          <>
+            {parent && <h3 class="cat-h3"><a href={categoryPath(storeKey, list[0].parentSlug)}>{parent}</a></h3>}
+            <nav class="pdir-sections" aria-label={parent ? `${parent} de ${store.name}` : `Categorías de ${store.name}`}>
+              {list.map((c) => (
+                <a href={categoryPath(storeKey, c.slug)}>{c.name}<span>{c.count.toLocaleString('es-ES')}</span></a>
+              ))}
+            </nav>
+          </>
+        ))}
+      </section>
+    )}
+
+    <section class="cat-block">
+      <h2 class="cat-h2">Qué encuentras de {store.name} en QuéFalta</h2>
+      <ul class="cat-list">
         {store.datos.map((d) => <li>{d}</li>)}
       </ul>
     </section>
 
     {store.guide ? (
-      <section class="st-block">
-        <h2 class="st-h2">{store.guide.title}</h2>
-        <ol class="st-guide">
+      <section class="cat-block">
+        <h2 class="cat-h2">{store.guide.title}</h2>
+        <ol class="cat-guide">
           {store.guide.steps.map((step) => (
             <li><h3>{step.title}</h3><p set:html={step.text} /></li>
           ))}
         </ol>
       </section>
-    ) : <section class="st-block">
-      <h2 class="st-h2">Qué puedes hacer</h2>
-      <ul class="st-list">
+    ) : <section class="cat-block">
+      <h2 class="cat-h2">Qué puedes hacer</h2>
+      <ul class="cat-list">
         {ACCIONES.map((a) => <li>{a}</li>)}
       </ul>
     </section>}
 
     {store.pricing && (
-      <section class="st-block">
-        <h2 class="st-h2">{store.pricing.title}</h2>
-        {store.pricing.paragraphs.map((paragraph) => <p class="st-copy">{paragraph}</p>)}
+      <section class="cat-block">
+        <h2 class="cat-h2">{store.pricing.title}</h2>
+        {store.pricing.paragraphs.map((paragraph) => <p class="cat-copy">{paragraph}</p>)}
       </section>
     )}
 
     {compared.length > 0 && (
-      <section class="st-block">
-        <h2 class="st-h2">Productos de {store.name} con precio comparado</h2>
-        <p class="st-copy">
+      <section class="cat-block">
+        <h2 class="cat-h2">Productos de {store.name} con precio comparado</h2>
+        <p class="cat-copy">
           {comparedTotal.toLocaleString('es-ES')} productos de {store.name} se venden también en otras cadenas con el
           mismo código de barras. Estos son algunos; en cada ficha ves dónde sale más barato.
         </p>
@@ -196,14 +247,14 @@ const fmt = (iso) => {
             </li>
           ))}
         </ul>
-        <p class="st-copy"><a href="/productos/">Ver todos los productos comparados</a></p>
+        <p class="cat-copy"><a href="/productos/">Ver todos los productos comparados</a></p>
       </section>
     )}
 
     {ownPages.length > 0 && (
-      <section class="st-block">
-        <h2 class="st-h2">Marca blanca de {store.name}</h2>
-        <p class="st-copy">
+      <section class="cat-block">
+        <h2 class="cat-h2">Marca blanca de {store.name}</h2>
+        <p class="cat-copy">
           {ownPages.length.toLocaleString('es-ES')} productos {ownBrandNames} comparados por precio por kilo o
           litro con productos parecidos de otras cadenas. Estos son algunos:
         </p>
@@ -217,36 +268,38 @@ const fmt = (iso) => {
             </li>
           ))}
         </ul>
-        <p class="st-copy"><a href={`/supermercados/${store.slug}/marca-blanca/`}>Ver toda la marca blanca de {store.name}</a></p>
+        <p class="cat-copy"><a href={`/supermercados/${store.slug}/marca-blanca/`}>Ver toda la marca blanca de {store.name}</a></p>
       </section>
     )}
 
-    <section class="st-block">
-      <h2 class="st-h2">Preguntas sobre {store.name}</h2>
-      <div class="st-faqs">
-        {faqs.map((f) => (
-          <article class="st-faq">
-            <h3 class="st-q">{f.q}</h3>
-            <p class="st-a" set:html={f.a} />
-          </article>
-        ))}
+    <section class="cat-block cat-faq-block">
+      <h2 class="cat-h2">Preguntas sobre {store.name}</h2>
+      <div>
+        <div class="cat-faqs">
+          {faqs.map((f, i) => (
+            <details open={i === 0}>
+              <summary><h3>{f.q}</h3><span class="cat-faq-ico" aria-hidden="true"></span></summary>
+              <p set:html={f.a} />
+            </details>
+          ))}
+        </div>
+        <p class="cat-note">
+          Más respuestas en las <a href="/preguntas/">preguntas frecuentes</a>.
+        </p>
       </div>
-      <p class="st-morefaq">
-        Más respuestas en las <a href="/preguntas/">preguntas frecuentes</a>.
-      </p>
     </section>
 
-    <p class="st-disclaimer">
+    <p class="cat-disclaimer">
       Los precios y datos de {store.name} mostrados en QuéFalta proceden de su
       web pública, son orientativos y pueden variar. QuéFalta no está afiliada,
       asociada ni patrocinada por {store.name}.
     </p>
 
-    <section class="st-others">
-      <h2 class="st-h2">También en QuéFalta</h2>
-      <div class="st-chips">
+    <section class="cat-block">
+      <h2 class="cat-h2">También en QuéFalta</h2>
+      <div class="cat-chips">
         {others.map((s) => (
-          <a class="st-chip" href={`/supermercados/${s.slug}/`}>
+          <a class="cat-chip" href={`/supermercados/${s.slug}/`}>
             <img src={s.logo} alt="" width="22" height="22" loading="lazy" />
             {s.name}
           </a>
@@ -254,125 +307,18 @@ const fmt = (iso) => {
       </div>
     </section>
 
-    <p class="st-compare">
+    <p class="cat-note">
       ¿Sale más barato en {store.name}? Mira la <a href="/precios/">comparativa de precios
       por producto</a> o usa el <a href="/">comparador de supermercados</a> con tu código postal.
     </p>
 
-    <aside class="st-cta">
-      <p>Gratis, sin anuncios y con la lista compartida en tiempo real.</p>
-      <div class="st-cta-actions">
-        <a class="st-cta-btn" href="https://apps.apple.com/es/app/id6777720373">Descárgala en el App Store</a>
-        <a class="st-cta-btn st-cta-btn-play" href="https://play.google.com/store/apps/details?id=com.quefalta.app&pcampaignid=web_share&pli=1">Descárgala en Google Play</a>
+    <aside class="cat-cta">
+      <p>La app es gratis, sin anuncios y con la lista compartida en tiempo real.</p>
+      <div class="cat-actions">
+        <a class="cat-btn" href="https://apps.apple.com/es/app/id6777720373">Descárgala en el App Store</a>
+        <a class="cat-btn" href="https://play.google.com/store/apps/details?id=com.quefalta.app&pcampaignid=web_share&pli=1">Descárgala en Google Play</a>
       </div>
     </aside>
   </section>
 
-  <style>
-    .st-compare { margin-top: 32px; font-size: 15.5px; line-height: 1.6; color: var(--ink-soft); }
-    .st-compare a { color: var(--accent); font-weight: 600; }
-
-    .st { max-width: 760px; padding-top: 24px; border-top: 1px solid var(--border); margin-top: 56px; }
-    .st-breadcrumbs-top { background: var(--paper-2); padding: 18px 24px 0; }
-    .st-breadcrumbs-top ol { max-width: 1272px; margin: 0 auto; }
-    .st-breadcrumbs-top + :global(.cmp) :global(.cmp-store-head-inner) { padding-top: 10px; }
-    /* Las migas ya llevan a los demás súper. */
-    :global(.cmp-embedded .cmp-store-back) { display: none; }
-    .st-breadcrumbs ol { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; font-size: 13px; color: var(--ink-soft); }
-    .st-breadcrumbs li + li::before { content: '/'; margin-right: 8px; color: var(--ink-faint); }
-    .st-breadcrumbs a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-    @media (max-width: 640px) {
-      .st-breadcrumbs-top { padding: 10px 16px 0; }
-      .st-breadcrumbs-top ol { font-size: 12px; gap: 6px; }
-      .st-breadcrumbs-top li + li::before { margin-right: 6px; }
-    }
-    .st-notice { margin-top: 16px; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
-    .st-guide { padding-left: 24px; margin-top: 20px; display: grid; gap: 22px; }
-    .st-guide li::marker { color: var(--accent); font-weight: 700; }
-    .st-guide h3 { font-size: 17px; line-height: 1.4; }
-    .st-guide p, .st-copy { margin-top: 10px; font-size: 15.5px; line-height: 1.65; color: var(--ink-soft); }
-
-    .st-head { text-align: center; max-width: 640px; margin: 48px auto 0; }
-    .st-logo { width: 44px; height: 44px; object-fit: contain; margin-bottom: 14px; }
-    :global([data-theme="dark"]) .st-logo {
-      background: #fff; border-radius: 9px; padding: 4px; box-sizing: content-box;
-    }
-    .st-eyebrow {
-      display: block; font-size: 12.5px; font-weight: 700;
-      letter-spacing: 0.02em; color: var(--accent);
-    }
-    .st-title {
-      font-family: var(--geo); font-weight: 800; letter-spacing: -0.035em;
-      line-height: 1.04; font-size: clamp(28px, 4.6vw, 44px);
-      margin-top: 12px; color: var(--ink);
-    }
-    .st-lead {
-      color: var(--ink-soft); font-size: clamp(16px, 1.6vw, 18px);
-      line-height: 1.55; margin: 16px auto 0;
-    }
-    .st-updated { margin-top: 14px; font-size: 13px; color: var(--ink-faint); }
-
-    .st-block { margin-top: 44px; }
-    .st-h2 {
-      font-family: var(--geo); font-weight: 700; font-size: 21px;
-      letter-spacing: -0.02em; color: var(--ink);
-    }
-    .st-list { margin: 14px 0 0 0; padding-left: 22px; display: grid; gap: 8px; }
-    .st-list li { color: var(--ink-soft); font-size: 15.5px; line-height: 1.55; }
-
-    .st-faqs { margin-top: 14px; display: grid; gap: 12px; }
-    .st-faq {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 18px; padding: 20px 22px;
-      box-shadow: 0 1px 2px rgba(17, 17, 20, 0.04), 0 4px 16px rgba(17, 17, 20, 0.05);
-    }
-    .st-q {
-      font-family: var(--geo); font-weight: 700; font-size: 16.5px;
-      letter-spacing: -0.015em; line-height: 1.3; color: var(--ink);
-    }
-    .st-a { color: var(--ink-soft); font-size: 15px; line-height: 1.6; margin-top: 8px; }
-    .st-a :global(a) { color: var(--accent); font-weight: 600; }
-    .st-a :global(a:hover) { text-decoration: underline; }
-    .st-morefaq { margin-top: 14px; font-size: 14.5px; color: var(--ink-soft); }
-    .st-morefaq a { color: var(--accent); font-weight: 600; }
-
-    .st-disclaimer {
-      font-size: 13px; color: var(--ink-faint);
-      margin-top: 36px; line-height: 1.5;
-    }
-
-    .st-others { margin-top: 40px; }
-    .st-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-    .st-chip {
-      display: inline-flex; align-items: center; gap: 8px;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 980px; padding: 9px 16px 9px 11px;
-      font-size: 14px; font-weight: 600; color: var(--ink);
-      transition: transform 0.18s cubic-bezier(0.22, 0.61, 0.36, 1);
-    }
-    .st-chip:hover { transform: translateY(-2px); }
-    .st-chip img { width: 22px; height: 22px; object-fit: contain; }
-    :global([data-theme="dark"]) .st-chip img {
-      background: #fff; border-radius: 5px; padding: 2px; box-sizing: content-box;
-    }
-
-    .st-cta {
-      margin-top: 44px; text-align: center;
-      background: var(--paper-2); border: 1px solid var(--border);
-      border-radius: 20px; padding: 28px 26px;
-    }
-    .st-cta p { color: var(--ink-soft); font-size: 15.5px; line-height: 1.6; }
-    .st-cta-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
-    .st-cta-btn {
-      display: inline-block;
-      background: var(--accent); color: #fff !important; font-weight: 700;
-      font-size: 15px; padding: 12px 22px; border-radius: 12px;
-      transition: opacity 0.15s;
-    }
-    .st-cta-btn:hover { opacity: 0.9; }
-    .st-links { margin-top: 22px; }
-    .st-link-hot { background: #e0412f; }
-    .st-link-soft { background: var(--surface); color: var(--ink) !important; border: 1px solid var(--border); }
-    .st-guide p :global(a) { color: var(--accent); font-weight: 600; }
-  </style>
 </Layout>

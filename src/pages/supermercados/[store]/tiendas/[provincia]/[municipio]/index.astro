@@ -1,0 +1,132 @@
+---
+// Una cadena en un municipio: cada tienda con su dirección y horario de hoy.
+import TiendasShell from '../../../../../../components/tiendas/TiendasShell.astro';
+import HoyAbre from '../../../../../../components/tiendas/HoyAbre.astro';
+import DomingoFestivos from '../../../../../../components/tiendas/DomingoFestivos.astro';
+import { cerca, distancia, domingoYFestivos, loadTiendas, zonaTienda } from '../../../../../../lib/tiendas.js';
+import { TIENDA_IDS } from '../../../../../../data/tiendasCadenas.js';
+import { avisoEstado, fechaCorta, fechaDia, fechaLarga, fraseDia, lista, tiendas } from '../../../../../../lib/tiendasFormato.js';
+
+export async function getStaticPaths() {
+  const all = await Promise.all(TIENDA_IDS.map((id) => loadTiendas(id)));
+  return all.flatMap((data) => data.cities.map((city) => ({
+    params: { store: data.chain.id, provincia: city.province.slug, municipio: city.slug }, props: { city },
+  })));
+}
+
+const { city } = Astro.props;
+const data = await loadTiendas(Astro.params.store);
+const { chain } = data;
+const { name, base: BASE } = chain;
+const { province, stores } = city;
+const others = city.others.filter((o) => o.stores.length);
+const n = stores.length;
+const sunday = province.hours.domingo.fecha;
+// Una tienda sin fila ese día no está cerrada: no hay dato.
+const sundayDays = stores.map((s) => s.hours.find((d) => d[0] === sunday)).filter(Boolean);
+const onSunday = sundayDays.filter((d) => d[1] === 'o').length;
+const sundayName = fechaDia(sunday).toLowerCase();
+const sundaySummary = !sundayDays.length
+  ? `No hay horario publicado para el ${sundayName} en ${city.name}.`
+  : onSunday > 0
+    ? `El ${sundayName} ${onSunday === 1 ? 'abre 1 tienda' : `abren ${onSunday} tiendas`}.`
+    : sundayDays.length === n
+      ? `El ${sundayName} no abre ninguna tienda de ${city.name}.`
+      : `El ${sundayName} no abre ninguna de las tiendas de ${city.name} con horario publicado.`;
+const sundayText = chain.weeklyOnly && sundayDays.length ? `Según ${chain.hoursBasis ?? 'el horario habitual'}, ${sundaySummary.charAt(0).toLowerCase()}${sundaySummary.slice(1)}` : sundaySummary;
+// Tiendas de localidades vecinas, medidas desde la primera del municipio.
+const around = cerca(stores[0], data.stores.filter((s) => s.cityRef !== city), 10, 5);
+
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: zonaTienda(stores[0]) }).format(new Date());
+const openToday = stores.filter((s) => s.hours.some((d) => d[0] === today && d[1] === 'o'));
+const knownToday = stores.some((s) => s.hours.some((d) => d[0] === today));
+const todayText = !knownToday
+  ? `No hay horario publicado para hoy, ${fechaDia(today).toLowerCase()}, en ${city.name}.`
+  : openToday.length === 0
+  ? `Hoy, ${fechaDia(today).toLowerCase()}, no abre ninguna tienda de ${name} en ${city.name}.`
+  : n === 1
+    ? `Hoy, ${fechaDia(today).toLowerCase()}, la tienda de ${stores[0].address} ${fraseDia(openToday[0].hours.find((d) => d[0] === today))}.`
+    : `Hoy, ${fechaDia(today).toLowerCase()}, abren ${openToday.length} de las ${n} tiendas de ${city.name}. El horario de cada una está en su ficha.`;
+const festivos = domingoYFestivos(stores, today).filter((f) => f.festivo).slice(0, 2);
+const festivoText = (f) => {
+  const open = f.days.filter((d) => d.day?.[1] === 'o').length;
+  const known = f.days.filter((d) => d.day).length;
+  if (!known) return `${name} aún no ha publicado el horario del ${fechaDia(f.date).toLowerCase()}.`;
+  if (n === 1) return `${open ? 'Sí' : 'No'}, el ${fechaDia(f.date).toLowerCase()} la tienda de ${stores[0].address} ${fraseDia(f.days[0].day)}.`;
+  if (open) return `Sí, el ${fechaDia(f.date).toLowerCase()} abren ${open} de ${n}.`;
+  return known === n
+    ? `No, el ${fechaDia(f.date).toLowerCase()} cierran las tiendas de ${city.name}.`
+    : `El ${fechaDia(f.date).toLowerCase()} cierran ${known} de las ${n} tiendas; del resto no hay horario publicado.`;
+};
+
+const faqs = [
+  { q: `¿Abre hoy ${name} en ${city.name}?`, a: chain.weeklyOnly && knownToday ? `Según ${chain.hoursBasis ?? 'el horario habitual'}: ${todayText} Los festivos locales pueden cambiar este horario.` : todayText },
+  { q: `¿Cuántos ${name} hay en ${city.name}?`, a: `Hay ${tiendas(n)} de ${name} en ${city.name} (${province.name}): ${lista(stores.slice(0, 5).map((s) => s.address))}${n > 5 ? ', entre otras' : ''}.` },
+  { q: `¿Abre ${name} el domingo en ${city.name}?`, a: `${sundayText} La ficha de cada tienda muestra los horarios disponibles de la semana actual.${chain.sinFestivos ? ` Las aperturas festivas quedan sin confirmar.` : ''}` },
+  ...festivos.map((f) => ({ q: `¿Abre ${name} en ${city.name} el ${fechaLarga(f.date).replace(/ de \d{4}$/, '')}?`, a: festivoText(f) })),
+];
+---
+<TiendasShell
+  chain={chain}
+  rootClass="qt-local"
+  title={`${name} ${city.name}: ${tiendas(n)}, ${chain.weeklyOnly ? (chain.hoursLabel ?? 'horario habitual') : `horario hoy (${fechaCorta(today)})`} y ${chain.sinFestivos ? 'domingo' : 'festivos'} | QuéFalta`}
+  description={chain.weeklyOnly ? `${tiendas(n)} de ${name} en ${city.name} (${province.name}): ${lista(stores.slice(0, 3).map((s) => s.address))}. Consulta el ${chain.hoursLabel ?? 'horario habitual'} y cómo llegar. Confirma los festivos antes de ir.` : `${tiendas(n)} de ${name} en ${city.name} (${province.name}): ${lista(stores.slice(0, 3).map((s) => s.address))}. Horario de hoy ${fechaCorta(today)}, ${chain.sinFestivos ? 'domingos' : 'domingos y festivos'} comprobados ${chain.checkFrequency ?? 'a diario'}.`}
+  heading={`${name} en ${city.name}`}
+  lead={`${tiendas(n)} de ${name} en ${city.name}, ${province.name}. Dirección y horario de cada una.`}
+  checked={data.checked}
+  crumbs={[{ name: 'Tiendas', url: BASE }, { name: province.name, url: province.url }, { name: city.name, url: city.url }]}
+  faqs={faqs}
+  faqTitle={`${name} en ${city.name}`}
+  noindex={n === 1 && others.length === 0}
+>
+  <section class="qt-panel">
+    <div class="qt-panel-head">
+      <p class="qt-kicker">{tiendas(n)}</p>
+      <h2 class="qt-h2">{n === 1 ? 'La tienda' : 'Las tiendas'} de {city.name}</h2>
+    </div>
+    <div class="qt-grid">
+      {stores.map((s) => (
+        <article class="qt-card qt-card-link">
+          <p class="qt-card-meta"><b>{s.cp}</b> {s.format && `· ${s.format}`} {s.parking && '· Parking'} {s.readyMeals && `· ${chain.readyMealsLabel ?? 'Listo para comer'}`}</p>
+          <h3 class="qt-card-title"><a href={s.url}>{s.address}</a></h3>
+          <HoyAbre store={s} />
+          {s.originalHours && <p class="qt-card-meta">Horario original: {s.originalHours}</p>}
+          {avisoEstado(s, today) && <p class="qt-card-meta">{avisoEstado(s, today)}</p>}
+          <p class="qt-card-desc">{chain.sinFestivos ? 'Ver horario y cómo llegar' : 'Ver horario, festivos y cómo llegar'}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <DomingoFestivos stores={stores} city={city.name} today={today} single={n === 1} />
+
+  {others.map((o) => (
+    <section class="qt-panel">
+      <div class="qt-panel-head">
+        <p class="qt-kicker">Otras cadenas</p>
+        <h2 class="qt-h2">{o.chain.name} en {city.name}</h2>
+      </div>
+      <ul class="qt-rows">
+        {o.stores.map((s) => <li><span><a href={s.url}>{s.address}</a></span><span>{s.cp}</span></li>)}
+      </ul>
+      <div class="qt-actions">
+        <a class="qt-btn qt-btn-hot" href="/">Comparar precios</a>
+        <a class="qt-btn" href={`/supermercados/${o.chain.id}/`}>Catálogo de {o.chain.name}</a>
+      </div>
+    </section>
+  ))}
+
+  {around.length > 0 && (
+    <section class="qt-panel">
+      <div class="qt-panel-head">
+        <p class="qt-kicker">Alrededor</p>
+        <h2 class="qt-h2">{name} cerca de {city.name}</h2>
+        <p class="qt-panel-lead">Distancias en línea recta desde {stores[0].address}.</p>
+      </div>
+      <ul class="qt-rows">
+        {around.map((s) => <li><span><a href={s.url}>{s.address}, {s.city}</a></span><span>{distancia(s.km)}</span></li>)}
+      </ul>
+      <div class="qt-actions"><a class="qt-btn" href={province.url}>Todos los municipios de {province.name}</a></div>
+    </section>
+  )}
+</TiendasShell>

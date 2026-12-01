@@ -1,0 +1,206 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { REFERENCE_CP, STORE_BY_KEY } from '../../data/comparadorZonas.js';
+import { FLYER_STORES, flyerPagePath, loadFlyers, longRange, shortRange } from '../../lib/folletos.js';
+import { offersPagePath, unpackOffer } from '../../lib/ofertas.js';
+import { loadOfertas } from '../../lib/ofertasSeo.js';
+import { productPath } from '../../lib/productoApi.js';
+import { loadGeneratedIds } from '../../lib/productoSeo.js';
+import { euro } from '../../lib/preciosFormato.js';
+import { catalogPath } from '../../lib/rutas.js';
+import '../../styles/comparador.css';
+import '../../styles/ofertas.css';
+import '../../styles/folletos.css';
+
+// Página del folleto semanal de un súper (/supermercados/<slug>/folleto/ y
+// /ca/supermercats/<slug>/fullet/): fechas, enlace al folleto oficial y las
+// mayores rebajas que recoge QuéFalta. Nada del folleto se copia aquí.
+
+interface Props { store: 'aldi' | 'lidl'; lang: 'es' | 'ca' }
+const { store, lang } = Astro.props;
+const ca = lang === 'ca';
+const meta = STORE_BY_KEY[store];
+const name = meta.name;
+const official = FLYER_STORES[store].url;
+
+const [flyers, offers] = await Promise.all([loadFlyers(store), loadOfertas(store)]);
+await loadGeneratedIds();
+const top = offers.top.map((row) => unpackOffer(row, store, lang));
+const current = flyers.find((f) => f.current) ?? null;
+const next = flyers.find((f) => !f.current) ?? null;
+const updated = offers.updated;
+
+const locale = ca ? 'ca-ES' : 'es-ES';
+const n = (x: number) => x.toLocaleString(locale);
+const updatedLong = new Date(`${updated}T12:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+// Lidl cambia precios según la tienda: se avisa de la zona de referencia.
+const CITY: Record<string, string> = { '28013': 'Madrid', '08006': 'Barcelona' };
+const zoneCity = store === 'lidl' ? CITY[REFERENCE_CP[store]] : null;
+const regions = store === 'aldi'
+  ? (ca ? 'Són els fullets de la Península; Balears i Canàries tenen els seus.' : 'Son los folletos de la Península; Baleares y Canarias tienen los suyos.')
+  : (ca ? 'Algunes ofertes poden variar segons la botiga: tria la teva al web de Lidl.' : 'Algunas ofertas pueden variar según la tienda: elige la tuya en la web de Lidl.');
+
+const KINDS = {
+  es: { weekly: 'Folleto semanal', food: 'Folleto de alimentación', bazaar: 'Folleto de bazar', other: 'Folleto' },
+  ca: { weekly: 'Fullet setmanal', food: "Fullet d'alimentació", bazaar: 'Fullet de basar', other: 'Fullet' },
+};
+const range = current ? shortRange(current, lang) : null;
+// «de Lidl», pero «d'Aldi» en catalán.
+const deName = /^[aeiou]/i.test(name) ? `d'${name}` : `de ${name}`;
+const validity = current
+  ? longRange(current, lang)
+  : null;
+
+const offersLink = offersPagePath(store, lang);
+const T = ca ? {
+  title: range ? `Fullet ${name} d'aquesta setmana (${range}) | QuéFalta` : `Fullet ${name} d'aquesta setmana | QuéFalta`,
+  description: `${validity ? `Fullet ${deName} vigent ${validity}` : `El fullet ${deName} d'aquesta setmana`}: enllaç al fullet oficial i les rebaixes del seu catàleg amb preu.`,
+  crumbs: ['Inici', 'Supermercats', name, 'Fullet'],
+  h1: `Fullet ${name} d'aquesta setmana`,
+  lead: validity ? `Vigent <strong>${validity}</strong>` : 'Consulta les dates al web oficial',
+  open: 'Obrir el fullet oficial', all: `Tots els fullets al web ${deName}`,
+  now: 'Vigent', soon: 'Properament',
+  external: `Els fullets s'obren al web ${deName}.`,
+  topTitle: 'Rebaixes destacades al catàleg',
+  topLead: `Recollides per QuéFalta el ${updatedLong}${zoneCity ? ` (preus de referència de ${zoneCity})` : ''}. No són el fullet: poden no coincidir-hi.`,
+  more: `Veure les ${n(offers.total)} ofertes ${deName}`,
+  catalog: 'Veure tot el catàleg',
+  faqTitle: 'Preguntes freqüents',
+  faqs: [
+    { q: `On és el fullet ${deName} d'aquesta setmana?`, a: `Al <a href="${official}" target="_blank" rel="noopener">web oficial ${deName}</a>${validity ? `; el vigent és vàlid ${validity}` : ''}. QuéFalta no el copia ni el modifica.` },
+    ...(next ? [{ q: 'Ja es pot veure el fullet següent?', a: `Sí: ${name} ja té publicat el fullet ${longRange(next, 'ca')}.` }] : []),
+    { q: 'Val igual a tot arreu?', a: regions },
+  ],
+  disclaimer: `QuéFalta és una app independent, no afiliada a ${name}. El fullet i les marques són dels seus propietaris. Preus orientatius.`,
+} : {
+  title: range ? `Folleto ${name} esta semana (${range}) | QuéFalta` : `Folleto ${name} de esta semana | QuéFalta`,
+  description: `${validity ? `Folleto de ${name} vigente ${validity}` : `El folleto de ${name} de esta semana`}: enlace al folleto oficial y las rebajas de su catálogo con precio.`,
+  crumbs: ['Inicio', 'Supermercados', name, 'Folleto'],
+  h1: `Folleto ${name} de esta semana`,
+  lead: validity ? `Vigente <strong>${validity}</strong>` : 'Consulta las fechas en la web oficial',
+  open: 'Abrir el folleto oficial', all: `Todos los folletos en la web de ${name}`,
+  now: 'Vigente', soon: 'Próximamente',
+  external: `Los folletos se abren en la web de ${name}.`,
+  topTitle: 'Rebajas destacadas del catálogo',
+  topLead: `Recogidas por QuéFalta el ${updatedLong}${zoneCity ? ` (precios de referencia de ${zoneCity})` : ''}. No son el folleto: pueden no coincidir.`,
+  more: `Ver las ${n(offers.total)} ofertas de ${name}`,
+  catalog: 'Ver todo el catálogo',
+  faqTitle: 'Preguntas frecuentes',
+  faqs: [
+    { q: `¿Dónde está el folleto de ${name} de esta semana?`, a: `En la <a href="${official}" target="_blank" rel="noopener">web oficial de ${name}</a>${validity ? `; el vigente es válido ${validity}` : ''}. QuéFalta no lo copia ni lo modifica.` },
+    ...(next ? [{ q: '¿Ya se puede ver el próximo folleto?', a: `Sí: ${name} ya tiene publicado el folleto ${longRange(next, 'es')}.` }] : []),
+    { q: '¿Vale igual en todas partes?', a: regions },
+  ],
+  disclaimer: `QuéFalta es una app independiente, no afiliada a ${name}. El folleto y las marcas son de sus propietarios. Precios orientativos.`,
+};
+
+const crumbUrls = ca
+  ? ['/ca/comparador/', '/ca/supermercats/', `/ca/supermercats/${store}/`, flyerPagePath(store, 'ca')]
+  : ['/', '/supermercados/', `/supermercados/${store}/`, flyerPagePath(store, 'es')];
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: T.crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c, item: new URL(crumbUrls[i]!, Astro.site).href })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    inLanguage: lang,
+    dateModified: updated,
+    mainEntity: T.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a.replace(/<[^>]+>/g, '') } })),
+  },
+];
+---
+
+<Layout
+  title={T.title}
+  description={T.description}
+  lang={lang}
+  alternates={{ es: flyerPagePath(store, 'es'), ca: flyerPagePath(store, 'ca') }}
+  jsonld={schemas}
+>
+  <div class="cmp of fl">
+    <div class="of-wrap">
+      <nav class="of-crumbs" aria-label={ca ? 'Ruta de navegació' : 'Ruta de navegación'}>
+        <ol>
+          {T.crumbs.map((c, i) => (
+            <li>{i === T.crumbs.length - 1 ? <span aria-current="page">{c}</span> : <a href={crumbUrls[i]}>{c}</a>}</li>
+          ))}
+        </ol>
+      </nav>
+
+      <header class="of-head">
+        <img class="of-logo" src={meta.logo} alt="" width="48" height="48" />
+        <div>
+          <h1>{T.h1}</h1>
+          <p data-fl-until={current?.to} set:html={T.lead} />
+        </div>
+        <a class="of-catalog" href={catalogPath(store, lang)}>{T.catalog} →</a>
+      </header>
+
+      <ul class="fl-list">
+        {flyers.map((f) => (
+          <li data-fl-until={f.to}>
+            <a class:list={['fl-card', { 'is-current': f.current }]} href={f.url} target="_blank" rel="noopener">
+              <span class="fl-tag">{f.current ? T.now : T.soon}</span>
+              <strong>{KINDS[lang][f.kind as keyof typeof KINDS.es]}</strong>
+              <span class="fl-dates">{shortRange(f, lang)}</span>
+              <span class="fl-open">{T.open} ↗</span>
+            </a>
+          </li>
+        ))}
+        <li>
+          <a class="fl-card fl-all" href={official} target="_blank" rel="noopener">
+            <strong>{T.all}</strong>
+            <span class="fl-open">{T.open} ↗</span>
+          </a>
+        </li>
+      </ul>
+      <p class="fl-note">{T.external} {regions}</p>
+
+      {top.length > 0 && (
+        <section class="fl-top">
+          <h2>{T.topTitle}</h2>
+          <p>{T.topLead}</p>
+          <ul>
+            {top.map((p) => (
+              <li>
+                <a href={productPath(store, p.id)}>
+                  {p.image && <img src={p.image} alt="" width="120" height="120" loading="lazy" />}
+                  {p.offer.badge && <span class="fl-badge">{p.offer.badge}</span>}
+                  <span class="fl-name">{p.label}</span>
+                  <span class="fl-price">
+                    <strong>{euro(p.price)}</strong>
+                    {p.offer.was > p.price && <s>{euro(p.offer.was)}</s>}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <a class="fl-more" href={offersLink}>{T.more} →</a>
+        </section>
+      )}
+
+      <section class="of-faq">
+        <h2>{T.faqTitle}</h2>
+        {T.faqs.map((f, i) => (
+          <details open={i === 0}>
+            <summary>{f.q}</summary>
+            <p set:html={f.a} />
+          </details>
+        ))}
+      </section>
+      <p class="of-disclaimer">{T.disclaimer}</p>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  // La página es estática: si un folleto caduca antes de la siguiente
+  // compilación, se oculta (queda el enlace general a la web oficial).
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+  for (const el of document.querySelectorAll<HTMLElement>('[data-fl-until]')) {
+    if (el.dataset.flUntil! < today) el.hidden = true;
+  }
+</script>

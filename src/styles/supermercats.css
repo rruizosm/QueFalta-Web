@@ -67,3 +67,9 @@
   .sc-crumbs { padding: 14px 16px 0; }
   .sc-grid { grid-template-columns: 1fr; }
 }
+
+/* Categories del súper (agrupades sota la categoria pare). */
+.sc-h3 { font-family: var(--geo); font-weight: 700; font-size: 16px; letter-spacing: -0.015em; color: var(--ink); margin-top: 22px; }
+.sc-h3 + .pdir-sections { margin-top: 10px; }
+.sc-h3 a { color: inherit; text-decoration: none; }
+.sc-h3 a:hover { color: var(--accent); }

@@ -1,0 +1,127 @@
+---
+// Una cadena en una provincia: municipios, horario, otras cadenas y básicos.
+import TiendasShell from '../../../../../components/tiendas/TiendasShell.astro';
+import Basicos from '../../../../../components/tiendas/Basicos.astro';
+import { loadTiendas } from '../../../../../lib/tiendas.js';
+import { TIENDA_IDS } from '../../../../../data/tiendasCadenas.js';
+import { fechaDia, franja, lista, plural, tiendas } from '../../../../../lib/tiendasFormato.js';
+
+export async function getStaticPaths() {
+  const all = await Promise.all(TIENDA_IDS.map((id) => loadTiendas(id)));
+  return all.flatMap((data) => data.provinces.map((province) => ({
+    params: { store: data.chain.id, provincia: province.slug }, props: { province },
+  })));
+}
+
+const { province } = Astro.props;
+const data = await loadTiendas(Astro.params.store);
+const { chain } = data;
+const { name, base: BASE } = chain;
+const region = data.regions.find((r) => r.id === province.region);
+const n = province.stores.length;
+const nCities = province.cities.length;
+const topCities = [...province.cities].sort((a, b) => b.stores.length - a.stores.length);
+const first = topCities[0];
+const { top: usual, domingo, conHorario } = province.hours;
+const horario = usual && !chain.partialHours ? franja([null, 'o', usual.abre, usual.cierra, null, usual.abre2, usual.cierra2]) : null;
+const sunday = fechaDia(domingo.fecha).toLowerCase();
+const sundaySummary = !domingo.total
+  ? `Todavía no hay horario publicado para el ${sunday}.`
+  : domingo.abren === 0
+  ? `El ${sunday} no abre ninguna tienda de la provincia.`
+  : `El ${sunday} ${domingo.abren === 1 ? 'abre 1 tienda' : `abren ${domingo.abren} tiendas`} de ${domingo.total}.`;
+const sundayText = chain.weeklyOnly && domingo.total
+  ? `${domingo.abren} tiendas indican apertura el ${sunday} según ${chain.hoursBasis ?? 'su horario habitual'}.${domingo.total < n ? ' Del resto no hay horario publicado para ese día.' : ''}`
+  : sundaySummary;
+const present = province.others.filter((o) => o.province);
+const alone = province.others.map((o) => ({ ...o, alone: o.alone.slice(0, 12) })).filter((o) => o.alone.length);
+
+const faqs = [
+  { q: `¿Cuántas tiendas de ${name} hay en ${province.name}?`, a: `Hay ${tiendas(n)} de ${name} en ${province.name}, en ${plural(nCities, 'localidad', 'localidades')}.` },
+  { q: `¿Dónde hay más ${name} en ${province.name}?`, a: `En ${lista(topCities.slice(0, 3).map((c) => `${c.name} (${tiendas(c.stores.length)})`))}.` },
+  ...(horario ? [{ q: `¿Qué horario tiene ${name} en ${province.name}?`, a: `El horario más repetido es ${horario} (${usual.tiendas} de ${conHorario} tiendas). ${sundayText} ${chain.sinFestivos ? `${name} no publica el horario de los festivos: confírmalo antes de ir.` : 'Los festivos cambian el horario; consulta la ficha de cada tienda.'}` }] : []),
+  ...(present.length ? [{ q: `¿Hay otros supermercados en ${province.name}?`, a: `Sí. En la provincia figuran ${lista(present.map((o) => `${tiendas(o.province.stores.length)} de ${o.chain.name}`))}. También puedes comparar precios de otras cadenas en el comparador de QuéFalta.` }] : []),
+];
+---
+<TiendasShell
+  chain={chain}
+  rootClass="qt-zonas"
+  title={`${name} en ${province.name}: ${tiendas(n)} y horarios | QuéFalta`}
+  description={chain.weeklyOnly ? `${tiendas(n)} de ${name} en ${province.name} (${region.name}): dirección, ${chain.hoursLabel ?? 'horario habitual'} y cómo llegar, por municipio.` : `${tiendas(n)} de ${name} en ${province.name} (${region.name}), en ${plural(nCities, 'localidad', 'localidades')}: dirección, horario de hoy, ${chain.sinFestivos ? 'domingo' : 'festivos'} y servicios.`}
+  heading={`${name} en ${province.name}`}
+  lead={`${tiendas(n)} de ${name} en ${province.name}. Elige tu municipio para ver la dirección y el horario.`}
+  checked={data.checked}
+  crumbs={[{ name: 'Tiendas', url: BASE }, { name: province.name, url: province.url }]}
+  side={{
+    title: region.name,
+    count: region.count,
+    items: [
+      ...region.provinces.map((p) => ({ href: p.url, label: p.name, count: p.stores.length, current: p === province })),
+      { href: BASE, label: 'Todas las comunidades', count: '↗' },
+    ],
+  }}
+  faqs={faqs}
+  faqTitle={`${name} en ${province.name}`}
+>
+  <section class="qt-panel">
+    <div class="qt-panel-head">
+      <p class="qt-kicker">Municipios</p>
+      <h2 class="qt-h2">Tiendas por municipio</h2>
+    </div>
+    <div class="qt-grid qt-grid-sm">
+      {province.cities.map((c) => (
+        <article class="qt-card qt-card-link qt-tile">
+          <div>
+            <h3 class="qt-card-title"><a href={c.url}>{c.name}</a></h3>
+            <p class="qt-card-meta">{tiendas(c.stores.length)}</p>
+          </div>
+          <span class="qt-arrow" aria-hidden="true">↗</span>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="qt-panel">
+    <div class="qt-panel-head">
+      <p class="qt-kicker">La provincia</p>
+      <h2 class="qt-h2">A qué hora abre y dónde hay más</h2>
+      <p class="qt-panel-lead">
+        {first.name} concentra {tiendas(first.stores.length)} de las {n} de la provincia.
+        {horario && ` El horario más repetido es ${horario}.`} {sundayText}
+      </p>
+    </div>
+    <div class="qt-cols">
+      <div>
+        <h3 class="qt-card-title">Localidades con más tiendas</h3>
+        <ul class="qt-rows" style="margin-top: 14px">
+          {topCities.slice(0, 6).map((c) => <li><span><a href={c.url}>{c.name}</a></span><span>{tiendas(c.stores.length)}</span></li>)}
+        </ul>
+      </div>
+      {present.map((o) => (
+        <div>
+          <h3 class="qt-card-title">{name} y {o.chain.name}</h3>
+          <ul class="qt-rows" style="margin-top: 14px">
+            <li><span>Tiendas {name}</span><span>{n}</span></li>
+            <li><span><a href={o.province.url}>Tiendas {o.chain.name}</a></span><span>{o.province.stores.length}</span></li>
+            <li><span>Municipios con ambas</span><span>{o.shared}</span></li>
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  {alone.map((o) => (
+    <section class="qt-panel">
+      <div class="qt-panel-head">
+        <p class="qt-kicker">Sin {name} cerca</p>
+        <h2 class="qt-h2">Localidades con {o.chain.name} y sin {name}</h2>
+        <p class="qt-panel-lead">Tienen {o.chain.name} y ningún {name} a menos de 3 km en línea recta.</p>
+      </div>
+      <ul class="qt-rows">
+        {o.alone.map((c) => <li><span><a href={c.url}>{c.name}</a></span><span>{plural(c.stores.length, `tienda ${o.chain.name}`, `tiendas ${o.chain.name}`)}</span></li>)}
+      </ul>
+    </section>
+  ))}
+
+  <Basicos chain={chain} />
+</TiendasShell>

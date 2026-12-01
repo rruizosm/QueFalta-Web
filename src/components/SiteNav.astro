@@ -19,12 +19,13 @@ const LINKS = lang === 'ca'
       { href: '/novedades/', label: 'Novetats' },
     ]
   : [
+      // Lo que más se busca va primero (PLAN-ESTRUCTURA-WEB.md, fase 2).
+      // Preguntas y Apoyar siguen en el pie de todas las páginas.
       { href: '/', label: 'Comparador' },
-      { href: '/como-funciona/', label: 'Cómo funciona' },
       { href: '/supermercados/', label: 'Supermercados' },
-      { href: '/preguntas/', label: 'Preguntas' },
+      { href: '/precios/', label: 'Precios' },
+      { href: '/como-funciona/', label: 'Cómo funciona' },
       { href: '/novedades/', label: 'Novedades' },
-      { href: '/apoyar/', label: 'Apoyar' },
     ];
 const CTA = lang === 'ca'
   ? { href: '/ca/#descarrega', label: "Descarrega l'app" }
@@ -41,14 +42,14 @@ const LANGS = [
 }));
 const CURRENT = LANGS.find((l) => l.code === lang) ?? LANGS[0];
 const T = lang === 'ca'
-  ? { nav: 'Navegació principal', home: 'QuéFalta, inici', menu: 'Obrir menú', lang: 'Idioma', langBtn: 'Canviar idioma. Actual: Català' }
-  : { nav: 'Navegación principal', home: 'QuéFalta, inicio', menu: 'Abrir menú', lang: 'Idioma', langBtn: 'Cambiar idioma. Actual: Español' };
+  ? { nav: 'Navegació principal', home: 'QuéFalta, inici', menu: 'Obrir menú', lang: 'Idioma', langBtn: 'Canviar idioma. Actual: Català', cp: 'Tria la teva zona' }
+  : { nav: 'Navegación principal', home: 'QuéFalta, inicio', menu: 'Abrir menú', lang: 'Idioma', langBtn: 'Cambiar idioma. Actual: Español', cp: 'Elige tu zona' };
 ---
 
 <nav class="qf-nav" id="qf-nav" aria-label={T.nav}>
   <div class="qf-nav-inner">
     <a href={HOME} class="qf-word" aria-label={T.home}>
-      <img src="/quefalta-logo-blue.png" alt="" class="qf-logo" width="30" height="30" />
+      <img src="/quefalta-logo-blue-96.webp" alt="" class="qf-logo" width="30" height="30" />
       <span class="qf-word-txt">Qué<span>Falta</span></span>
     </a>
     <!-- Hueco para que una página meta algo junto al logo (p. ej. el código
@@ -62,6 +63,14 @@ const T = lang === 'ca'
         ))}
       </div>
       <div class="qf-nav-actions">
+        <!-- Código postal, en todas las páginas. En escritorio va aquí; con
+             hamburguesa, el script lo pasa junto al logo (#qf-nav-slot). -->
+        <div class="qf-nav-zone" id="qf-nav-zone">
+          <button type="button" class="qf-cp" id="qf-cp" data-lang={lang} title={T.cp} aria-label={T.cp}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5.2-6.1 10.2-7.4 11.2a1 1 0 0 1-1.2 0C10.1 20.2 4 15.2 4 10a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+            <span class="qf-cp-code">CP</span>
+          </button>
+        </div>
         <div class="qf-lang" id="qf-lang">
           <button
             type="button" class="qf-lang-btn" id="qf-lang-btn"
@@ -122,6 +131,42 @@ const T = lang === 'ca'
     onScroll();
 
     const desktop = window.matchMedia('(min-width: 1121px)');
+
+    // Código postal: un solo botón para todas las páginas. El modal (React) se
+    // descarga al pulsarlo; las islas se enteran del cambio por el evento qf-cp.
+    const cpBtn = document.getElementById('qf-cp');
+    if (cpBtn) {
+      const zone = document.getElementById('qf-nav-zone');
+      const slot = document.getElementById('qf-nav-slot');
+      const place = () => (desktop.matches ? zone : slot)?.prepend(cpBtn);
+      place();
+      desktop.addEventListener('change', place);
+
+      const idle = cpBtn.title;
+      const change = cpBtn.dataset.lang === 'ca' ? 'Canviar codi postal' : 'Cambiar código postal';
+      const paint = (cp) => {
+        const ok = /^[0-9]{5}$/.test(cp ?? '');
+        cpBtn.querySelector('.qf-cp-code').textContent = ok ? cp : 'CP';
+        cpBtn.title = ok ? `${cp}. ${change}` : idle;
+        cpBtn.setAttribute('aria-label', cpBtn.title);
+      };
+      try { paint(localStorage.getItem('qf-cp')); } catch {}
+      window.addEventListener('qf-cp', (e) => paint(e.detail));
+      cpBtn.addEventListener('click', async () => {
+        // Solo en `astro dev`: en una página sin islas React falta el preámbulo
+        // de recarga en caliente y los .jsx fallan al importarse.
+        if (import.meta.env.DEV && !window.__vite_plugin_react_preamble_installed__) {
+          const url = '/@react-refresh';
+          const { default: refresh } = await import(/* @vite-ignore */ url);
+          refresh.injectIntoGlobalHook(window);
+          window.$RefreshReg$ = () => {};
+          window.$RefreshSig$ = () => (type) => type;
+          window.__vite_plugin_react_preamble_installed__ = true;
+        }
+        const { openZoneModal } = await import('./comparador/navZona.jsx');
+        openZoneModal(cpBtn.dataset.lang);
+      });
+    }
 
     // Menú móvil (hamburguesa): abre/cierra el panel desplegable.
     const toggle = document.getElementById('qf-nav-toggle');
@@ -283,6 +328,18 @@ const T = lang === 'ca'
 
   .qf-nav-slot { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; margin-inline: -12px -8px; container: qfslot / inline-size; }
   .qf-nav-slot:empty { display: none; }
+  .qf-nav-zone:empty { display: none; }
+  /* Botón del código postal: icono y CP, con el aspecto del selector de idioma. */
+  .qf-cp {
+    display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; height: 40px; margin-left: auto; padding: 0 11px;
+    border: 1px solid transparent; border-radius: 10px; background: none; cursor: pointer; white-space: nowrap;
+    font: 700 13px/1 var(--geo); letter-spacing: 0.04em; color: var(--ink-soft);
+    -webkit-appearance: none; appearance: none;
+    transition: color 0.2s var(--ease), background 0.2s var(--ease), border-color 0.2s var(--ease);
+  }
+  .qf-cp svg { flex: 0 0 auto; color: var(--accent); }
+  .qf-cp:hover { color: var(--ink); background: var(--paper-2); border-color: color-mix(in srgb, var(--border) 70%, transparent); }
+  :global([data-theme="dark"]) .qf-cp { color: #fff; }
 
   .qf-nav-right { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 24px; min-width: 0; }
 
@@ -453,6 +510,7 @@ const T = lang === 'ca'
     }
     .qf-nav.open .qf-nav-right { display: flex; }
     .qf-nav-glide { display: none; }
+    .qf-nav-zone { display: none; }
     .qf-nav-links { flex-direction: column; align-items: stretch; gap: 0; }
     .qf-nav-link {
       display: block; font-size: 16px; color: var(--ink); border-radius: 0;

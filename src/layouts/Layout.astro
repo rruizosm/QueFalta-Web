@@ -2,6 +2,8 @@
 import CookieConsent from '../components/CookieConsent.astro';
 import AppStoreHelp from '../components/AppStoreHelp.astro';
 import SiteNav from '../components/SiteNav.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import '../styles/qf-design.css';
 
 interface Props {
   title?: string;
@@ -30,6 +32,10 @@ interface Props {
       cuya URL lleva un dato privado (p. ej. /join/<id de grupo>): esos scripts
       envían la URL completa a terceros. */
   thirdParty?: boolean;
+  /** og:type (por defecto `website`; las fichas de producto usan `product`). */
+  ogType?: string;
+  /** Metas Open Graph extra de la página (p. ej. product:price:amount). */
+  ogMeta?: { property: string; content: string }[];
 }
 const {
   title = 'QuéFalta — La compra compartida, sin líos',
@@ -45,6 +51,8 @@ const {
   lang = 'es',
   alternates,
   thirdParty = true,
+  ogType = 'website',
+  ogMeta = [],
 } = Astro.props;
 // Todas las páginas usan URLs de directorio. Los ficheros conservan su ruta.
 const pageUrl = (path: string) => {
@@ -63,25 +71,6 @@ const ogImageType = /\.png(\?|$)/i.test(ogImage) ? 'image/png'
   : /\.webp(\?|$)/i.test(ogImage) ? 'image/webp' : null;
 const ogLocale = lang === 'ca' ? 'ca_ES' : 'es_ES';
 const ogLocaleAlt = alternates ? (lang === 'ca' ? 'es_ES' : 'ca_ES') : null;
-
-// Textos del pie genérico en el idioma de la página. "Preguntas" es la única
-// sección con versión catalana propia; el resto enlaza a las páginas en
-// castellano (mejor un enlace cruzado que ninguno).
-const T = lang === 'ca'
-  ? {
-      precios: 'Preus', productos: 'Productes', novedades: 'Novetats', supermercados: 'Supermercats', preguntas: 'Preguntes',
-      preguntasHref: '/ca/preguntes/', apoyar: 'Donar suport', privacidad: 'Privacitat',
-      condiciones: 'Condicions', cookies: 'Cookies', cookieSettings: 'Configura les cookies',
-      contacto: 'Contacte', copy: 'Fet a Espanya', cocina: 'Productes per a la llar', cocinaHref: '/ca/cuina/',
-      amazon: "Com a Afiliat d'Amazon, QuéFalta obté ingressos per les compres adscrites que compleixen els requisits.",
-    }
-  : {
-      precios: 'Precios', productos: 'Productos', novedades: 'Novedades', supermercados: 'Supermercados', preguntas: 'Preguntas',
-      preguntasHref: '/preguntas/', apoyar: 'Apoyar', privacidad: 'Privacidad',
-      condiciones: 'Condiciones', cookies: 'Cookies', cookieSettings: 'Configurar cookies',
-      contacto: 'Contacto', copy: 'Hecho en España', cocina: 'Productos para el hogar', cocinaHref: '/cocina/',
-      amazon: 'Como Afiliado de Amazon, QuéFalta obtiene ingresos por las compras adscritas que cumplen los requisitos.',
-    };
 
 // Identidad del sitio para los buscadores, presente en todas las páginas. A esto
 // se le suma el `jsonld` que cada página aporte (p. ej. la app en la home).
@@ -141,7 +130,8 @@ const jsonLdText = (value: unknown) => JSON.stringify(value)
     <meta property="og:site_name" content="QuéFalta" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    {ogMeta.map((m) => <meta property={m.property} content={m.content} />)}
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content={ogLocale} />
     {ogLocaleAlt && <meta property="og:locale:alternate" content={ogLocaleAlt} />}
@@ -163,7 +153,7 @@ const jsonLdText = (value: unknown) => JSON.stringify(value)
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500;1,6..72,600&family=Mulish:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400;1,6..72,500;1,6..72,600&family=Mulish:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
     <title>{title}</title>
@@ -223,33 +213,7 @@ const jsonLdText = (value: unknown) => JSON.stringify(value)
       <slot />
     </main>
 
-    {!bare && (
-      <footer class="site-footer">
-        <div class="footer-inner">
-          <a href={lang === 'ca' ? '/ca/comparador/' : '/'} class="footer-brand">
-            <img src="/quefalta-logo-blue.png" alt="" class="footer-logo" width="24" height="24" />
-            <span class="footer-word">Qué<span>Falta</span></span>
-          </a>
-          <nav class="footer-links">
-            <a href="/precios/">{T.precios}</a>
-            <a href={lang === 'ca' ? '/ca/supermercats/bonpreu/ofertes/' : '/supermercados/bonpreu/ofertas/'}>{lang === 'ca' ? 'Ofertes Bonpreu' : 'Ofertas Bonpreu'}</a>
-            <a href="/productos/">{T.productos}</a>
-            <a href="/novedades/">{T.novedades}</a>
-            <a href={T.cocinaHref}>{T.cocina}</a>
-            <a href={lang === 'ca' ? '/ca/supermercats/' : '/supermercados/'}>{T.supermercados}</a>
-            <a href={T.preguntasHref}>{T.preguntas}</a>
-            <a href="/apoyar/">{T.apoyar}</a>
-            <a href="/privacidad/">{T.privacidad}</a>
-            <a href="/condiciones/">{T.condiciones}</a>
-            <a href="/cookies/">{T.cookies}</a>
-            <a href="/cookies/#configurar" data-qf-cookie-settings>{T.cookieSettings}</a>
-            <a href="mailto:contacto@quefalta.es">{T.contacto}</a>
-          </nav>
-          <p class="footer-copy">© {new Date().getFullYear()} QuéFalta · {T.copy}</p>
-          <p class="footer-copy footer-affiliate">{T.amazon}</p>
-        </div>
-      </footer>
-    )}
+    {!bare && <SiteFooter lang={lang} />}
 
     <AppStoreHelp lang={lang} />
 
@@ -376,30 +340,6 @@ const jsonLdText = (value: unknown) => JSON.stringify(value)
         border-radius: 10px;
         font-size: 14px;
         font-weight: 600;
-      }
-
-      /* Pie idéntico al de la landing (.qf-footer). */
-      .site-footer { border-top: 1px solid var(--border); margin-top: 64px; }
-      .footer-inner {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 40px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 18px;
-        flex-wrap: wrap;
-      }
-      .footer-brand { display: flex; align-items: center; gap: 9px; font-family: var(--geo); font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }
-      .footer-logo { width: 24px; height: 24px; object-fit: contain; display: block; }
-      .footer-word span { color: var(--accent); }
-      .footer-links { display: flex; gap: 24px; flex-wrap: wrap; }
-      .footer-links a { font-size: 14px; color: var(--ink-soft); transition: color 0.15s; }
-      .footer-links a:hover { color: var(--accent); }
-      .footer-copy { width: 100%; font-size: 12.5px; color: var(--ink-faint); border-top: 1px solid var(--border); padding-top: 20px; }
-
-      @media (max-width: 980px) {
-        .footer-inner { padding-left: 24px; padding-right: 24px; flex-direction: column; align-items: flex-start; }
       }
 
       .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }

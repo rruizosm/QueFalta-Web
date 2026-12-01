@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { parseProductPath } from '../../lib/productoApi.js';
-import ProductPage from './ProductPage.jsx';
+import FichaClient from '../ficha/FichaClient.jsx';
 
 // Fichas desde la página 404. Solo se generan en HTML unas 3.000 fichas; el
 // resto de /producto/<súper>/<id>/ no tiene fichero, así que el servidor
@@ -15,5 +15,6 @@ export default function ProductFallback() {
     if (parseProductPath(path)) setLang(path.startsWith('/ca/') ? 'ca' : 'es');
   }, []);
 
-  return lang ? <ProductPage lang={lang} /> : null;
+  // La misma ficha que las generadas, en castellano o catalán.
+  return lang ? <FichaClient lang={lang} /> : null;
 }

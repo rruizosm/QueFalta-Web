@@ -1,0 +1,133 @@
+---
+// Pie de todas las páginas (Layout.astro y /como-funciona/). Bloque tinta a todo
+// el ancho, según DESIGN.md. El blog tiene su propio pie en BlogLayout.astro.
+interface Props {
+  lang?: 'es' | 'ca';
+}
+const { lang = 'es' } = Astro.props;
+const ca = lang === 'ca';
+
+// "Preguntas", "cocina" y "supermercados" tienen versión catalana propia; el
+// resto enlaza a las páginas en castellano (mejor un enlace cruzado que ninguno).
+const T = ca
+  ? {
+      home: '/ca/comparador/', nav: 'Peu de pàgina', explore: 'Explora', about: 'QuéFalta', legal: 'Legal',
+      precios: 'Preus', productos: 'Productes', novedades: 'Novetats', supermercados: 'Supermercats', preguntas: 'Preguntes',
+      preguntasHref: '/ca/preguntes/', apoyar: 'Donar suport', privacidad: 'Privacitat',
+      condiciones: 'Condicions', cookies: 'Cookies', cookieSettings: 'Configura les cookies',
+      contacto: 'Contacte', copy: 'Fet a Espanya', cocina: 'Productes per a la llar', cocinaHref: '/ca/cuina/',
+      ofertas: 'Ofertes Bonpreu', ofertasHref: '/ca/supermercats/bonpreu/ofertes/', supersHref: '/ca/supermercats/',
+      amazon: "Com a Afiliat d'Amazon, QuéFalta obté ingressos per les compres adscrites que compleixen els requisits.",
+    }
+  : {
+      home: '/', nav: 'Pie de página', explore: 'Explora', about: 'QuéFalta', legal: 'Legal',
+      precios: 'Precios', productos: 'Productos', novedades: 'Novedades', supermercados: 'Supermercados', preguntas: 'Preguntas',
+      preguntasHref: '/preguntas/', apoyar: 'Apoyar', privacidad: 'Privacidad',
+      condiciones: 'Condiciones', cookies: 'Cookies', cookieSettings: 'Configurar cookies',
+      contacto: 'Contacto', copy: 'Hecho en España', cocina: 'Productos para el hogar', cocinaHref: '/cocina/',
+      ofertas: 'Ofertas Bonpreu', ofertasHref: '/supermercados/bonpreu/ofertas/', supersHref: '/supermercados/',
+      amazon: 'Como Afiliado de Amazon, QuéFalta obtiene ingresos por las compras adscritas que cumplen los requisitos.',
+    };
+
+const GROUPS = [
+  {
+    id: 'explore', title: T.explore, wide: true,
+    links: [
+      { href: '/precios/', label: T.precios },
+      { href: T.supersHref, label: T.supermercados },
+      { href: '/productos/', label: T.productos },
+      { href: T.ofertasHref, label: T.ofertas },
+      { href: '/novedades/', label: T.novedades },
+      { href: T.cocinaHref, label: T.cocina },
+    ],
+  },
+  {
+    id: 'about', title: T.about,
+    links: [
+      { href: T.preguntasHref, label: T.preguntas },
+      { href: '/apoyar/', label: T.apoyar },
+      { href: 'mailto:contacto@quefalta.es', label: T.contacto },
+    ],
+  },
+  {
+    id: 'legal', title: T.legal,
+    links: [
+      { href: '/privacidad/', label: T.privacidad },
+      { href: '/condiciones/', label: T.condiciones },
+      { href: '/cookies/', label: T.cookies },
+      { href: '/cookies/#configurar', label: T.cookieSettings, settings: true },
+    ],
+  },
+];
+---
+
+<footer class="site-footer">
+  <div class="sf-inner">
+    <div class="sf-top">
+      <a href={T.home} class="sf-brand">
+        <span class="sf-logo"><img src="/quefalta-logo-blue-96.webp" alt="" width="30" height="30" /></span>
+        <span class="sf-word">Qué<span>Falta</span></span>
+      </a>
+      <nav class="sf-nav" aria-label={T.nav}>
+        {GROUPS.map((g) => (
+          <div class={`sf-group${g.wide ? ' is-wide' : ''}`}>
+            <p class="sf-title" id={`sf-${g.id}`}>{g.title}</p>
+            <ul aria-labelledby={`sf-${g.id}`}>
+              {g.links.map((l) => (
+                <li><a href={l.href} data-qf-cookie-settings={l.settings ? '' : undefined}>{l.label}</a></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </div>
+    <div class="sf-bottom">
+      <p>© {new Date().getFullYear()} QuéFalta · {T.copy}</p>
+      <p>{T.amazon}</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: 64px; background: var(--qf-ink); color: #fff; font-family: var(--qf-font);
+    border-top: 4px solid var(--accent);
+  }
+  .sf-inner { max-width: 1160px; margin: 0 auto; padding: 52px 24px 32px; }
+  .sf-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 36px 56px; align-items: start; }
+  .sf-brand { justify-self: start; display: inline-flex; align-items: center; gap: 14px; color: #fff; }
+  .sf-logo { display: grid; place-items: center; width: 52px; height: 52px; background: #fff; }
+  .sf-logo img { width: 30px; height: 30px; object-fit: contain; display: block; }
+  .sf-word { font-weight: 900; font-size: clamp(30px, 3.2vw, 42px); line-height: 1; letter-spacing: -0.045em; text-transform: uppercase; }
+  .sf-word span { color: var(--qf-ink-blue); }
+
+  .sf-nav { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 32px 28px; }
+  .sf-group { min-width: 0; border-top: 2px solid rgba(255, 255, 255, 0.85); padding-top: 14px; }
+  .sf-title { margin-bottom: 8px; font-weight: 800; font-size: 12px; line-height: 1.2; letter-spacing: 0.2em; text-transform: uppercase; color: var(--qf-ink-blue); }
+  .sf-group ul { list-style: none; }
+  .sf-group.is-wide ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+  .sf-group a {
+    display: inline-block; padding: 6px 0; font-weight: 600; font-size: 15px; line-height: 1.35; color: #fff;
+    /* Subrayado azul que crece, también en enlaces de dos líneas. */
+  }
+  .sf-group a { background-image: linear-gradient(var(--accent), var(--accent)); background-repeat: no-repeat; background-position: 0 calc(100% - 3px); background-size: 0 2px; transition: background-size 0.45s var(--qf-ease); }
+  .sf-group a:focus-visible, .sf-brand:focus-visible { outline: 3px solid var(--qf-ink-blue); outline-offset: 2px; }
+  .sf-group a:focus-visible { background-size: 100% 2px; }
+  @media (hover: hover) {
+    .sf-group a:hover { background-size: 100% 2px; }
+  }
+
+  .sf-bottom {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 32px;
+    margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 13px; line-height: 1.55; color: rgba(255, 255, 255, 0.68);
+  }
+
+  @media (prefers-reduced-motion: reduce) { .sf-group a { transition: none; } }
+  @media (max-width: 900px) { .sf-top { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 600px) {
+    .sf-inner { padding: 40px 16px 28px; }
+    .sf-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
+    .sf-group.is-wide { grid-column: 1 / -1; }
+  }
+</style>

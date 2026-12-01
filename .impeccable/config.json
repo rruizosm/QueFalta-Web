@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "createdAt": "2026-11-26T14:11:08.287Z",
+        "reason": "Blog Editorial + Datos direction: the user picked it and approved the deck whose typography slide specifies Fraunces for headlines, then asked to build it (2026-11-26)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/components/blog/Dato.astro"
+        ],
+        "createdAt": "2026-11-26T15:48:43.935Z",
+        "reason": "Ficha «Dato QuéFalta» con filete azul a la izquierda: componente de la dirección Editorial + Datos que el usuario aprobó en la presentación (diapositiva Sistema) antes de pedir construirla (2026-11-26)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/styles/comparador.css"
+        ],
+        "createdAt": "2026-12-01T14:22:43.892Z",
+        "reason": "agent triage: L590 .cmp-side-sub is a 2px neutral tree-indent guide for subcategories (commit 86f3af0, 2026-11-04), not a card accent border"
+      }
+    ]
+  }
+}

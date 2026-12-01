@@ -1,0 +1,6 @@
+---
+import BajadasPage from '../../../../../components/ofertas/BajadasPage.astro';
+import { dropCategoryStaticPaths } from '../../../../../lib/bajadasCategoriasSeo.js';
+export const getStaticPaths = () => dropCategoryStaticPaths('ca');
+---
+<BajadasPage {...Astro.props} lang="ca" />

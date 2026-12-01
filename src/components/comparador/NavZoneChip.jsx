@@ -5,7 +5,8 @@ import { Icon } from './ui.jsx';
 // Código postal en el navbar, junto al logo (#qf-nav-slot de SiteNav), en
 // móvil y tableta (≤1120 px, cuando el navbar va con hamburguesa). Lo usan la
 // ficha de producto y el catálogo de cada súper. Si no cabe entero, el CSS
-// (container query «qfslot») deja solo el código postal y el botón.
+// (container query «qfslot») deja solo el código postal y el botón. Mientras
+// está puesto, sustituye al botón general de SiteNav (.qf-cp).
 
 /** El hueco del navbar si toca usarlo (móvil/tableta); si no, null. */
 export function useNavSlot() {

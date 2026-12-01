@@ -1,0 +1,48 @@
+---
+// «Domingo y festivos en <municipio>»: qué tiendas abren el próximo domingo y
+// en los festivos que la cadena ya ha publicado. Las fechas pasadas se ocultan
+// en el navegador (data-calendar del armazón).
+import { domingoYFestivos, zonaTienda } from '../../lib/tiendas.js';
+import { fechaDia, textoDia } from '../../lib/tiendasFormato.js';
+
+const { stores, city, today, single = false } = Astro.props;
+const dates = domingoYFestivos(stores, today);
+const { name, sinFestivos } = stores[0].chain;
+const tz = zonaTienda(stores[0]);
+
+function resumen({ days }) {
+  if (single) return days[0].day ? textoDia(days[0].day) : 'Sin horario publicado todavía';
+  const known = days.filter((d) => d.day);
+  if (!known.length) return 'Sin horario publicado todavía';
+  const open = known.filter((d) => d.day[1] === 'o');
+  if (!open.length) return known.length === days.length ? 'Cierran todas' : `Cierran ${known.length} de ${days.length}`;
+  if (open.length === days.length && open.every((d) => textoDia(d.day) === textoDia(open[0].day))) {
+    return `Abren todas · ${textoDia(open[0].day)}`;
+  }
+  return `Abren ${open.length} de ${days.length}: ${open.slice(0, 3).map((d) => `${d.store.address} (${textoDia(d.day)})`).join('; ')}${open.length > 3 ? '…' : ''}`;
+}
+---
+<section class="qt-panel">
+  <div class="qt-panel-head">
+    <p class="qt-kicker">{sinFestivos ? 'Domingo' : 'Domingo y festivos'}</p>
+    <h2 class="qt-h2">¿Abre {name} en {city} el domingo{!sinFestivos && ' y los festivos'}?</h2>
+    <p class="qt-panel-lead">
+      {stores[0].chain.datedExceptions
+        ? `El próximo domingo y las excepciones por fecha publicadas por ${name}, revisados ${stores[0].chain.checkFrequency}. Los días identificados como horario habitual pueden cambiar; los festivos sin excepción publicada quedan sin confirmar.`
+        : stores[0].chain.weeklyOnly
+        ? `El próximo domingo según ${stores[0].chain.hoursBasis ?? 'el horario habitual'} de ${single ? 'esta tienda' : `las tiendas de ${city}`}. Las aperturas en festivos quedan sin confirmar; consulta la fuente antes de ir.`
+        : sinFestivos
+        ? `El próximo domingo según el horario semanal de ${single ? 'esta tienda' : `las tiendas de ${city}`}. ${name} no publica el horario de los festivos: confírmalo antes de ir.`
+        : `El próximo domingo y los festivos que ${name} ya ha publicado para ${single ? 'esta tienda' : `sus tiendas de ${city}`}.`}
+      {!stores[0].chain.weeklyOnly && `Lo comprobamos ${stores[0].chain.checkFrequency ?? 'cada día'} en su localizador oficial.`}
+    </p>
+  </div>
+  <ul class="qt-rows" data-calendar={tz}>
+    {dates.map((d) => (
+      <li data-date={d.date}>
+        <span>{fechaDia(d.date)}{d.festivo && ' · festivo'}</span>
+        <span>{resumen(d)}</span>
+      </li>
+    ))}
+  </ul>
+</section>

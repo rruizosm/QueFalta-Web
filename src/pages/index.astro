@@ -5,7 +5,7 @@ import { STORES } from '../data/supermercados.js';
 import { loadPrecios } from '../lib/preciosSeo.js';
 import { euro } from '../lib/preciosFormato.js';
 import '../styles/comparador.css';
-import '../styles/precios.css';
+import '../styles/home.css';
 
 // Home: comparador de precios entre supermercados (catálogos reales de
 // Supabase). Casi todo lo interactivo se pinta en el navegador, así que el
@@ -83,31 +83,36 @@ const schemas = [
   </script>
   <Comparador client:load />
 
-  <div class="cmp-seo container">
-    <section class="cmp-seo-prices">
-      <h2>Precios de productos básicos</h2>
-      <p class="cmp-seo-text">
-        Mira qué cuesta lo que más se compra y en qué cadena sale más barato. Comparamos
-        el precio por kilo, litro o unidad para que un formato grande no engañe.
-      </p>
-      <div class="cmp-price-chips">
-        {destacados.map((p, i) => (
-          <a href={`/precios/${p.slug}/`} class="cmp-price-chip qf-rv" style={`--i:${i % 6}`}>
-            <span class="cmp-price-name">{p.name}</span>
-            <span class="cmp-price-val">desde <b>{euro(p.best.ppu)}</b>/{p.unit}</span>
+  <div class="cmp-seo">
+    <section class="qh-section">
+      <div class="qh-head">
+        <p class="qh-kicker">Precios</p>
+        <h2 class="qh-title">Precios de productos básicos</h2>
+        <p class="qh-lead">
+          Mira qué cuesta lo que más se compra y en qué cadena sale más barato. Comparamos
+          el precio por kilo, litro o unidad para que un formato grande no engañe.
+        </p>
+      </div>
+      <div class="qh-prices">
+        {destacados.map((p) => (
+          <a href={`/precios/${p.slug}/`} class="qh-price">
+            <span class="qh-price-name">{p.name}</span>
+            <span class="qh-price-val">desde <b>{euro(p.best.ppu)}</b>/{p.unit}</span>
+            <span class="qh-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
           </a>
         ))}
       </div>
-      <div class="cmp-seo-actions">
-        <a class="cmp-seo-more" href="/precios/">Ver los {products.length} productos<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
-        <a class="cmp-seo-more" href="/productos/">Ver todas las fichas de producto con precio comparado<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+      <div class="qh-actions">
+        <a class="qh-btn qh-btn-main" href="/precios/">Ver los {products.length} productos<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
+        <a class="qh-btn" href="/productos/">Ver todas las fichas de producto con precio comparado<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
       </div>
     </section>
 
-    <section class="cmp-seo-chains">
-      <div class="cmp-seo-chains-head">
-        <h2>Supermercados que comparamos</h2>
-        <p class="cmp-seo-text">
+    <section class="qh-section">
+      <div class="qh-head">
+        <p class="qh-kicker">Supermercados</p>
+        <h2 class="qh-title">Supermercados que comparamos</h2>
+        <p class="qh-lead">
           Reunimos el catálogo de {STORES.length} cadenas de toda España. Según tu código postal
           verás solo las que tienes cerca, con los precios de tu zona.
         </p>
@@ -120,7 +125,7 @@ const schemas = [
           <div class="cmp-seo-stores">
             {STORES.map((s) => (
               <a href={`/supermercados/${s.slug}/`}>
-                <img src={s.logo} alt="" width="24" height="24" loading="lazy" />{s.name}
+                <img src={s.logo} alt="" width="30" height="30" loading="lazy" />{s.name}
               </a>
             ))}
           </div>
@@ -128,16 +133,19 @@ const schemas = [
       </div>
     </section>
 
-    <section class="cmp-seo-faq">
-      <h2>Preguntas frecuentes sobre el comparador</h2>
-      <div class="cmp-faqs">
+    <section class="qh-section qh-faq-wrap">
+      <div class="qh-faq-head">
+        <p class="qh-kicker">Dudas</p>
+        <h2 class="qh-title">Preguntas frecuentes sobre el comparador</h2>
+      </div>
+      <div class="qh-faq">
         {FAQS.map((f, i) => (
-          <details class="cmp-faq" name="cmp-faq" open={i === 0}>
+          <details name="cmp-faq" open={i === 0}>
             <summary>
               <h3>{f.q}</h3>
-              <span class="cmp-faq-ico" aria-hidden="true"></span>
+              <span class="qh-faq-ico" aria-hidden="true"></span>
             </summary>
-            <div class="cmp-faq-a"><p>{f.a}</p></div>
+            <p>{f.a}</p>
           </details>
         ))}
       </div>

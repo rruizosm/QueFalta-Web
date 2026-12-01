@@ -54,7 +54,7 @@ export function Phone({ children, tab, noNav, image, alt = '', eager }) {
       </div>
       <img
         className="qf-phone-bezel"
-        src="/devices/iphone-17-black-portrait.png"
+        src="/devices/iphone-17-black-portrait.webp"
         alt=""
         aria-hidden="true"
         width="1350"

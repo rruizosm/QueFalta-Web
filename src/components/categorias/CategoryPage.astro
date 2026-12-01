@@ -1,0 +1,257 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
+import StoreCatalog from '../comparador/StoreCatalog.jsx';
+import { CATALOG_VIEW, MIN_INDEXABLE, PER_PAGE, categoryLinks, categoryPath, loadCategorias } from '../../lib/categoriasSeo.js';
+import { loadGeneratedIds } from '../../lib/productoSeo.js';
+import { productLink } from '../../lib/productoApi.js';
+import { isGenerated } from '../../lib/fichas.js';
+import { catalogPath } from '../../lib/rutas.js';
+import { euro } from '../../lib/preciosFormato.js';
+import '../../styles/precios.css';
+import '../../styles/productos.css';
+import '../../styles/comparador.css';
+import '../../styles/catalog.css';
+
+// Página de una categoría, en castellano (/supermercados/<súper>/<categoría>/ y
+// /2/, /3/…) o en catalán (/ca/supermercats/…, solo cadenas de CA_STORES). La
+// sirven pages/supermercados/[store]/[categoria]/[...pagina].astro y su par en
+// catalán. Todos sus productos en el HTML, por subcategoría, con precio y precio
+// por unidad, cada uno enlazado a su ficha. Datos: lib/categoriasSeo.js.
+// Precios de referencia (CP de referencia de la cadena); con el código postal
+// propio se ven en el catálogo interactivo de la página de la cadena.
+
+const { store, category: raw, siblings, page, pages, updated, lang = 'es', hasCa = false } = Astro.props;
+const ca = lang === 'ca';
+// Fichas generadas entre las que se enlazan: dirección limpia (lib/fichas.js).
+await loadGeneratedIds();
+
+// La categoría en el idioma de la página.
+const loc = (c) => (ca
+  ? { ...c, name: c.nameCa, slug: c.slugCa, parent: c.parentCa ?? null, parentSlug: c.parentSlugCa ?? null, subName: c.subNameCa ?? {} }
+  : c);
+const category = loc(raw);
+const labelOf = (item) => (ca ? item.labelCa ?? item.label : item.label);
+
+const storeName = STORE_BY_KEY[store].name;
+const locale = ca ? 'ca-ES' : 'es-ES';
+const n = (v) => v.toLocaleString(ca ? 'ca-ES' : 'de-DE');
+const date = (iso) => new Date(`${iso}T12:00:00`);
+const longDate = (iso) => date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+const monthYear = (iso) => date(iso).toLocaleDateString(locale, { month: 'long', year: 'numeric' }).replace(/^de /, '').replace(' de ', ' ');
+const path = (slug, p = 1) => categoryPath(store, slug, p, lang);
+const items = category.items.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+const url = path(category.slug, page);
+const first = path(category.slug);
+
+/** «de Mercadona», però «d'Ametller» (en castellano, siempre «de»). */
+const de = (name) => (ca && /^(h?[aeiouàèéíòóú])/i.test(name) ? `d'${name}` : `de ${name}`);
+const T = ca ? {
+  home: 'Inici', homeUrl: '/ca/comparador/', stores: 'Supermercats', storesUrl: '/ca/supermercats/',
+  unit: { kg: 'quilo', l: 'litre', ud: 'unitat' }, products: 'productes', crumbs: 'Ruta de navegació',
+  catalog: 'catàleg', page: 'pàgina', pageOf: (p, t) => `pàgina ${p} de ${t}`,
+  title: (c, s, count, m, suffix) => `${c} ${de(s)}: ${count} productes amb preu (${m})${suffix} | QuéFalta`,
+  desc: (count, c, s, u, cheap) => (cheap
+    ? `${count} productes de ${c.toLowerCase()} a ${s} amb el preu i el preu per ${u}. El més barat per ${u}: ${cheap}.`
+    : `${count} productes de ${c.toLowerCase()} a ${s} amb el preu, actualitzat cada setmana.`),
+  answerA: (c, s) => ` de ${c.toLowerCase()} a ${s}, amb el preu`, answerUnit: (u) => ` i el preu per ${u}`,
+  cheapest: (u) => `El més barat per ${u}: `, offers: (k) => `${k} estan en oferta aquesta setmana.`,
+  updated: 'Actualitzat el', reference: 'preus de referència.', zone: (s) => `Mira els preus de la teva zona al catàleg ${de(s)} →`,
+  subcats: 'Subcategories', pages: 'Pàgines', prev: '← Anterior', next: 'Següent →',
+  more: (p, s) => (p ? `Més de ${p.toLowerCase()} a ${s}` : `Més categories ${de(s)}`), cats: (s) => `Categories ${de(s)}`,
+  all: (p, s) => `Tot ${p.toLowerCase()} ${de(s)}`, allCats: (s) => `Totes les categories ${de(s)} →`,
+} : {
+  home: 'Inicio', homeUrl: '/', stores: 'Supermercados', storesUrl: '/supermercados/',
+  unit: { kg: 'kilo', l: 'litro', ud: 'unidad' }, products: 'productos', crumbs: 'Ruta de navegación',
+  catalog: 'catálogo', page: 'página', pageOf: (p, t) => `página ${p} de ${t}`,
+  title: (c, s, count, m, suffix) => `${c} de ${s}: ${count} productos con precio (${m})${suffix} | QuéFalta`,
+  desc: (count, c, s, u, cheap) => (cheap
+    ? `${count} productos de ${c.toLowerCase()} en ${s} con su precio y precio por ${u}. El más barato por ${u}: ${cheap}.`
+    : `${count} productos de ${c.toLowerCase()} en ${s} con su precio, actualizado cada semana.`),
+  answerA: (c, s) => ` de ${c.toLowerCase()} en ${s}, con su precio`, answerUnit: (u) => ` y su precio por ${u}`,
+  cheapest: (u) => `Lo más barato por ${u}: `, offers: (k) => `${k} están en oferta esta semana.`,
+  updated: 'Actualizado el', reference: 'precios de referencia.', zone: (s) => `Ver los precios de tu zona en el catálogo de ${s} →`,
+  subcats: 'Subcategorías', pages: 'Páginas', prev: '← Anterior', next: 'Siguiente →',
+  more: (p, s) => (p ? `Más de ${p.toLowerCase()} en ${s}` : `Más categorías de ${s}`), cats: (s) => `Categorías de ${s}`,
+  all: (p, s) => `Todo ${p.toLowerCase()} de ${s}`, allCats: (s) => `Todas las categorías de ${s} →`,
+};
+
+// Unidad más habitual de la categoría y lo más barato en ella.
+const units = new Map();
+for (const i of category.items) if (i.ppu != null) units.set(i.unit, (units.get(i.unit) ?? 0) + 1);
+const unit = [...units].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+const cheapest = unit ? category.items.filter((i) => i.unit === unit && i.ppu != null).sort((a, b) => a.ppu - b.ppu)[0] : null;
+const offers = category.items.filter((i) => i.offer).length;
+
+// Subcategorías de esta página (encabezados) y en qué página empieza cada una.
+const startPage = new Map();
+category.items.forEach((item, i) => {
+  if (item.sub && !startPage.has(item.sub)) startPage.set(item.sub, Math.floor(i / PER_PAGE) + 1);
+});
+const groups = [];
+for (const item of items) {
+  const name = item.sub ? category.subName[item.sub] : null;
+  if (!groups.length || groups.at(-1).sub !== item.sub) groups.push({ sub: item.sub, name, items: [] });
+  groups.at(-1).items.push(item);
+}
+const anchor = (sub) => `sub-${sub}`;
+
+const pageSuffix = page > 1 ? ` (${T.pageOf(page, pages)})` : '';
+const title = T.title(category.name, storeName, n(category.count), monthYear(updated), pageSuffix);
+const description = T.desc(n(category.count), category.name, storeName, T.unit[unit],
+  cheapest ? `${labelOf(cheapest)}, a ${euro(cheapest.ppu)}/${unit}` : null);
+
+const crumbs = [
+  { name: T.home, url: T.homeUrl },
+  { name: T.stores, url: T.storesUrl },
+  { name: storeName, url: catalogPath(store, lang) },
+  ...(category.parentSlug ? [{ name: category.parent, url: path(category.parentSlug) }] : []),
+  { name: category.name, url: first },
+];
+const schemas = [{
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((c, i) => ({
+    '@type': 'ListItem', position: i + 1, name: c.name,
+    item: new URL(i === crumbs.length - 1 ? url : c.url, Astro.site).href,
+  })),
+}];
+// ItemList solo con las fichas indexables de esta página (las demás son la página base, noindex).
+const listed = items.filter((item) => isGenerated(store, item.id) && !productLink(store, item.id, lang).includes('?p='));
+if (listed.length) {
+  schemas.push({
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `${category.name} ${de(storeName)}`,
+    itemListElement: listed.map((item, i) => ({
+      '@type': 'ListItem', position: i + 1, name: labelOf(item), url: new URL(productLink(store, item.id, lang), Astro.site).href,
+    })),
+  });
+}
+// Par en el otro idioma (hreflang), solo en las cadenas con páginas en catalán.
+const alternates = hasCa
+  ? { es: categoryPath(store, raw.slug, page, 'es'), ca: categoryPath(store, raw.slugCa, page, 'ca') }
+  : undefined;
+const ppuOf = (i) => (i.ppu != null ? `${euro(i.ppu)}/${i.unit}` : null);
+
+// Vista de catálogo (cadenas de CATALOG_VIEW, en pruebas solo Mercadona): la
+// misma que la página de la cadena, con el lateral de categorías y las tarjetas
+// con foto y precio, y esta categoría o subcategoría elegida (cada una tiene su
+// página). Las tarjetas de esta página van ya en el HTML (precios de
+// referencia); con el CP del usuario se cargan las de su zona.
+const catalogView = CATALOG_VIEW.has(store);
+const catalogPage = catalogView ? {
+  id: String(category.id),
+  ids: [String(category.id)],
+  name: category.name,
+  count: category.count,
+  catalog: catalogPath(store, lang),
+  items: items.map((i) => ({
+    uid: `${store}:${i.id}`, id: i.id, store, name: i.label, label: labelOf(i), format: i.format,
+    price: i.price, ppu: i.ppu, unit: i.unit, image: i.image, offer: i.offer ? { badge: i.offer } : null,
+  })),
+} : null;
+const catalogLinks = catalogView ? categoryLinks(await loadCategorias(store), lang) : null;
+const siblingsHere = siblings.map(loc).filter((c) => c.parent === category.parent);
+---
+
+<Layout title={title} description={description} jsonld={schemas} lang={lang} alternates={alternates} noindex={category.count < MIN_INDEXABLE}>
+  {catalogView && (
+    <>
+      <nav class="cat-crumbs" aria-label={T.crumbs}>
+        <ol>
+          {crumbs.map((c, i) => (
+            <li>{i === crumbs.length - 1 && page === 1
+              ? <span aria-current="page">{c.name}</span>
+              : <a href={c.url}>{c.name}</a>}</li>
+          ))}
+        </ol>
+      </nav>
+      <StoreCatalog client:load storeKey={store} lang={lang} heading={`${category.name} ${de(storeName)}`} categoryPages={catalogLinks} page={catalogPage} />
+    </>
+  )}
+  <div class:list={['cat-below', { 'is-list': !catalogView }]}>
+    {!catalogView && (
+    <nav class="pr-crumbs" aria-label={T.crumbs}>
+      <ol>
+        {crumbs.map((c, i) => (
+          <li>{i === crumbs.length - 1 && page === 1
+            ? <span aria-current="page">{c.name}</span>
+            : <a href={c.url}>{c.name}</a>}</li>
+        ))}
+      </ol>
+    </nav>
+    )}
+
+    <header class="pr-head">
+      {!catalogView && <span class="pr-eyebrow">{storeName} · {category.parent ?? T.catalog}</span>}
+      {catalogView
+        ? (page > 1 && <p class="pcat-page">{T.page} {page}</p>)
+        : <h1>{category.name} {de(storeName)}{page > 1 && <span class="pcat-page"> · {T.page} {page}</span>}</h1>}
+      <p class="pr-answer">
+        <strong>{n(category.count)} {T.products}</strong>{T.answerA(category.name, storeName)}{unit ? T.answerUnit(T.unit[unit]) : ''}.
+        {cheapest && <> {T.cheapest(T.unit[unit])}<strong>{labelOf(cheapest)}</strong>, a {euro(cheapest.ppu)}/{unit}. </>}
+        {offers > 0 && <>{T.offers(n(offers))}</>}
+      </p>
+      <p class="pr-updated">
+        {T.updated} <time datetime={updated}>{longDate(updated)}</time> · {T.reference}
+        <a href={catalogPath(store, lang)}>{T.zone(storeName)}</a>
+      </p>
+    </header>
+
+    {category.subs.length > 1 && (
+      <nav class="pdir-sections" aria-label={T.subcats}>
+        {category.subs.map((s) => {
+          const p = startPage.get(s.id) ?? 1;
+          // Vista de catálogo: cada subcategoría tiene su página.
+          const href = catalogView && catalogLinks[s.id] ? catalogLinks[s.id]
+            : p === page ? `#${anchor(s.id)}` : `${path(category.slug, p)}#${anchor(s.id)}`;
+          return <a href={href}>{ca ? s.nameCa ?? s.name : s.name}<span>{n(s.count)}</span></a>;
+        })}
+      </nav>
+    )}
+
+    {!catalogView && groups.map((g) => (
+      <section id={g.sub && startPage.get(g.sub) === page ? anchor(g.sub) : undefined} class="pdir-section">
+        {g.name && <h2>{g.name}</h2>}
+        <ul class="pdir-list">
+          {g.items.map((item) => (
+            <li>
+              <a href={productLink(store, item.id, lang)}>
+                <span class="pdir-name">{labelOf(item)}{item.format ? ` · ${item.format}` : ''}</span>
+                <span class="pdir-meta">
+                  <b>{euro(item.price)}</b>{ppuOf(item) ? ` · ${ppuOf(item)}` : ''}{item.offer ? ` · ${item.offer}` : ''}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    {pages > 1 && (
+      <nav class="pcat-pager" aria-label={T.pages}>
+        {page > 1 && <a rel="prev" href={path(category.slug, page - 1)}>{T.prev}</a>}
+        <ol>
+          {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
+            <li>{p === page ? <span aria-current="page">{p}</span> : <a href={path(category.slug, p)}>{p}</a>}</li>
+          ))}
+        </ol>
+        {page < pages && <a rel="next" href={path(category.slug, page + 1)}>{T.next}</a>}
+      </nav>
+    )}
+
+    <section class="pdir-section">
+      <h2>{T.more(category.parent, storeName)}</h2>
+      <nav class="pdir-sections" aria-label={T.cats(storeName)}>
+        {siblingsHere.map((c) => (c.slug === category.slug
+          ? <span class="pcat-current" aria-current="page">{c.name}<span>{n(c.count)}</span></span>
+          : <a href={path(c.slug)}>{c.name}<span>{n(c.count)}</span></a>))}
+      </nav>
+      <p class="pr-updated">
+        {category.parentSlug && <><a href={path(category.parentSlug)}>{T.all(category.parent, storeName)}</a> · </>}
+        <a href={catalogPath(store, lang)}>{T.allCats(storeName)}</a>
+      </p>
+    </section>
+  </div>
+</Layout>

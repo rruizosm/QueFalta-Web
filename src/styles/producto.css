@@ -10,6 +10,7 @@
 .pd-crumbs li + li::before { content: '›'; color: var(--ink-faint); }
 .pd-crumbs a { color: var(--ink-soft); text-decoration: none; font-weight: 600; }
 .pd-crumbs a:hover { color: var(--accent); }
+.pd-crumbs span[aria-current] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .pd-crumbs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40ch; }
 
 /* ─────────────── Rejilla ─────────────── */

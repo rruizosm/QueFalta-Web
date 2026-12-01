@@ -1,0 +1,6 @@
+---
+import OfertasPage from '../../../../../components/ofertas/OfertasPage.astro';
+import { offerCategoryStaticPaths } from '../../../../../lib/ofertasCategoriasSeo.js';
+export const getStaticPaths = () => offerCategoryStaticPaths('ca');
+---
+<OfertasPage {...Astro.props} lang="ca" />

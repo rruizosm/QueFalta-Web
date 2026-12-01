@@ -1,0 +1,285 @@
+/* Portada (/ y /ca/comparador/) desde «Productos para el hogar» hasta el pie,
+   según DESIGN.md. Las secciones del comparador las pinta React (.cmp-body) y el
+   texto para buscadores va fuera de la isla (.cmp-seo, solo en /). */
+
+.qh-section { padding-top: clamp(56px, 7vw, 96px); font-family: var(--qf-font); color: var(--ink); }
+
+/* Texto de la home: solo con la portada, no al ver un súper o unos resultados. */
+html.cmp-in-view .cmp-seo { display: none; }
+/* Mismo ancho útil que el cuerpo del comparador (.cmp-body: 1160 − 2×24). */
+.cmp-seo { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+/* ─────────────── Cabecera de sección ─────────────── */
+.qh-head { margin-bottom: 28px; padding-bottom: 22px; border-bottom: 1px solid var(--qf-line); }
+.qh-kicker {
+  margin-bottom: 12px; font: 800 12px/1 var(--qf-font); letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--accent);
+}
+.qh-section .qh-title {
+  font: 900 clamp(27px, 3.68vw, 52px)/0.95 var(--qf-font); letter-spacing: -0.045em;
+  text-transform: uppercase; text-wrap: balance; overflow-wrap: break-word;
+}
+.qh-lead { margin-top: 14px; max-width: 520px; font-size: 16px; line-height: 1.65; color: var(--qf-muted); }
+@media (min-width: 1024px) {
+  /* Dos columnas solo si hay entradilla. */
+  .qh-head:has(.qh-lead) { display: grid; grid-template-columns: minmax(0, 1fr) 28rem; column-gap: 56px; align-items: end; }
+  .qh-head > * { grid-column: 1; }
+  .qh-head > .qh-lead { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+}
+
+/* ─────────────── Flecha, pastillas y botones ─────────────── */
+/* La flecha apunta ↗ en reposo y gira 45° (→) al pasar el ratón. */
+.qh-arrow {
+  display: grid; place-items: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%;
+  background: #fff; color: var(--qf-ink);
+  transition: background 0.35s ease, color 0.35s ease, transform 0.45s var(--qf-ease);
+}
+.qh-arrow svg { rotate: -45deg; }
+.qh-pill {
+  display: inline-block; padding: 6px 10px; border-radius: 999px; background: var(--accent); color: #fff;
+  font: 800 10.5px/1 var(--qf-font); letter-spacing: 0.14em; text-transform: uppercase;
+}
+.qh-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.qh-btn {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 11px 20px;
+  border: 1.5px solid var(--qf-line); border-radius: 999px; color: var(--ink);
+  font: 800 12px/1.3 var(--qf-font); letter-spacing: 0.08em; text-transform: uppercase;
+  transition: border-color 0.3s ease, background 0.3s ease, color 0.3s ease;
+}
+.qh-btn svg { flex: 0 0 auto; transition: transform 0.45s var(--qf-ease); }
+.qh-btn-main { background: var(--qf-ink); border-color: var(--qf-ink); color: #fff; }
+[data-theme="dark"] .qh-btn-main { background: #fff; border-color: #fff; color: var(--qf-ink); }
+.qh-btn-light { background: #fff; border-color: #fff; color: var(--qf-ink); }
+.qh-note { margin-top: 16px; font-size: 12.5px; line-height: 1.55; color: var(--qf-muted); }
+
+/* ─────────────── Productos para el hogar ─────────────── */
+.qh-banner {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch;
+  overflow: hidden; min-height: 280px; background: var(--accent); color: #fff;
+}
+.qh-banner-text { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; padding: 36px 16px 36px 36px; min-width: 0; }
+.qh-banner .qh-pill { background: #fff; color: var(--accent); }
+.qh-banner .qh-title { color: #fff; font-size: clamp(27px, 3.4vw, 46px); }
+.qh-banner-lead { max-width: 440px; font-size: 15px; line-height: 1.55; }
+
+.qh-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.qh-card {
+  display: flex; flex-direction: column; min-width: 0; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--qf-line);
+  transition: transform 0.5s var(--qf-ease), box-shadow 0.5s var(--qf-ease), border-color 0.3s ease;
+}
+.qh-card-media { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; background: var(--qf-beige); }
+.qh-card-obj {
+  display: grid; place-items: center; width: 88px; height: 88px; margin-top: 16px; background: #fff; font-size: 44px; line-height: 1;
+  box-shadow: 0 12px 30px -18px rgba(11, 13, 16, 0.5); transition: transform 0.7s var(--qf-ease);
+}
+.qh-card-obj img { width: 64px; height: 64px; object-fit: contain; }
+.qh-card-cat { position: absolute; top: 12px; left: 12px; }
+.qh-card-body { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 16px 18px 18px; }
+.qh-card-name { font: 900 clamp(18px, 1.5vw, 21px)/1.2 var(--qf-font); letter-spacing: -0.025em; }
+.qh-card-name span {
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 100% / 0 3px;
+  transition: background-size 0.45s var(--qf-ease);
+}
+.qh-card-desc { flex: 1; margin-bottom: 6px; font-size: 14.5px; line-height: 1.55; color: var(--qf-muted); }
+.qh-card-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 14px;
+  border-top: 1px solid var(--qf-line); font: 800 12px/1.3 var(--qf-font); letter-spacing: 0.1em; text-transform: uppercase;
+}
+.qh-card-foot .qh-arrow { background: var(--qf-beige); color: var(--ink); }
+
+/* ─────────────── Categorías ─────────────── */
+.qh-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.qh-cat {
+  position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 76px; padding: 13px;
+  border: 1.5px solid transparent; border-radius: 0; background: var(--qf-beige); color: var(--ink);
+  text-align: left; cursor: pointer;
+  transition: transform 0.5s var(--qf-ease), box-shadow 0.5s var(--qf-ease), border-color 0.3s ease;
+}
+.qh-cat::after, .qh-price::after {
+  content: ''; position: absolute; left: 0; bottom: 0; width: 0; height: 4px; background: var(--accent);
+  transition: width 0.5s var(--qf-ease);
+}
+.qh-cat-emoji { display: grid; place-items: center; flex: 0 0 auto; width: 48px; height: 48px; background: #fff; font-size: 25px; line-height: 1; }
+.qh-cat-label { flex: 1; min-width: 0; font: 900 clamp(14px, 1.41vw, 18px)/1.05 var(--qf-font); letter-spacing: -0.03em; text-transform: uppercase; }
+.qh-cat .qh-arrow { width: 28px; height: 28px; }
+
+/* ─────────────── Cabecera: buscador, «Lo más buscado» y súpers ───────────────
+   Solo en la portada; /buscar/ (.cmp-hero-compact) no cambia. */
+.cmp-hero:not(.cmp-hero-compact) .cmp-hero-inner { max-width: 1112px; }
+/* Sin el chip de zona encima (ahora en el navbar), el título abre la cabecera. */
+.cmp-hero:not(.cmp-hero-compact) .cmp-kicker { margin-top: 0; }
+
+.cmp-hero:not(.cmp-hero-compact) .cmp-search {
+  border: 1.5px solid var(--ink); border-radius: 0; box-shadow: none; font-family: var(--qf-font);
+  transition: border-color 0.3s ease, box-shadow 0.5s var(--qf-ease);
+}
+.cmp-hero:not(.cmp-hero-compact) .cmp-search.is-focused { border-color: var(--accent); box-shadow: 0 24px 48px -28px rgba(11, 13, 16, 0.55); }
+.cmp-hero:not(.cmp-hero-compact) .cmp-search input { font-family: var(--qf-font); }
+.cmp-hero:not(.cmp-hero-compact) .cmp-search-btn {
+  min-height: 50px; border-radius: 999px; box-shadow: none;
+  font: 800 14px/1 var(--qf-font); letter-spacing: 0.08em; text-transform: uppercase;
+}
+.cmp-hero:not(.cmp-hero-compact) .cmp-search-btn[href]:hover { background: var(--qf-ink); filter: none; transform: none; }
+[data-theme="dark"] .cmp-hero:not(.cmp-hero-compact) .cmp-search-btn[href]:hover { background: #fff; color: var(--qf-ink); }
+
+.cmp-hero:not(.cmp-hero-compact) .cmp-suggest { top: calc(100% + 6px); left: -1.5px; right: -1.5px; border: 1.5px solid var(--ink); border-radius: 0; }
+.cmp-hero:not(.cmp-hero-compact) .cmp-suggest button { border-radius: 0; font: 600 15px/1.2 var(--qf-font); }
+.cmp-hero:not(.cmp-hero-compact) .cmp-suggest button:hover { background: var(--qf-beige); }
+
+.cmp-hero:not(.cmp-hero-compact) .cmp-popular > span {
+  font: 800 12px/1 var(--qf-font); letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); margin-right: 4px;
+}
+.cmp-hero:not(.cmp-hero-compact) .cmp-popular .cmp-chip {
+  min-height: 36px; padding: 8px 14px; border: 1.5px solid var(--qf-line); background: var(--surface); color: var(--ink);
+  font: 800 12px/1.2 var(--qf-font); letter-spacing: 0.08em; text-transform: uppercase;
+  transition: border-color 0.3s ease;
+}
+.cmp-hero:not(.cmp-hero-compact) .cmp-popular .cmp-chip:hover { border-color: var(--ink); transform: none; }
+
+.qh-picker { margin-top: 48px; text-align: left; font-family: var(--qf-font); }
+.qh-picker-title {
+  margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid var(--ink);
+  font: 900 clamp(21px, 2.08vw, 30px)/1 var(--qf-font); letter-spacing: -0.035em; text-transform: uppercase; text-wrap: balance;
+}
+.qh-picker-note { margin-bottom: 14px; padding: 12px 14px; background: var(--qf-beige); font-size: 14px; font-weight: 600; }
+.qh-cat-emoji img { width: 36px; height: 36px; object-fit: contain; }
+
+/* ─────────────── Cómo funciona ─────────────── */
+.qh-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 36px; list-style: none; }
+.qh-steps li { min-width: 0; padding-top: 18px; border-top: 2px solid var(--ink); }
+.qh-step-n { font: 800 13px/1 var(--qf-font); letter-spacing: 0.14em; color: var(--accent); }
+.qh-steps h3 { margin-top: 12px; font: 800 22px/1.15 var(--qf-font); letter-spacing: -0.02em; }
+.qh-steps p { margin-top: 10px; font-size: 15px; line-height: 1.65; color: var(--qf-muted); }
+
+/* Aviso de precios al final de la portada, alineado con las secciones. */
+.cmp-body .qh-section ~ .cmp-disclaimer { justify-content: flex-start; max-width: 720px; margin: 40px 0 0; text-align: left; color: var(--qf-muted); font-family: var(--qf-font); }
+
+/* ─────────────── Precios de productos básicos ─────────────── */
+.qh-prices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.qh-price {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between;
+  align-items: end; gap: 12px 10px; padding: 16px; min-width: 0; color: var(--ink);
+  background: var(--qf-beige); border: 1.5px solid transparent;
+  transition: transform 0.5s var(--qf-ease), box-shadow 0.5s var(--qf-ease), border-color 0.3s ease;
+}
+.qh-price-name { grid-column: 1 / -1; font: 900 18px/1.15 var(--qf-font); letter-spacing: -0.025em; }
+.qh-price-val { font: 700 11px/1.3 var(--qf-font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--qf-muted); }
+.qh-price-val b { margin: 0 2px 0 4px; font-size: 22px; font-weight: 900; letter-spacing: -0.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
+[data-theme="dark"] .qh-price-val b { color: var(--qf-ink-blue); }
+
+/* ─────────────── Supermercados: cinta de logos ─────────────── */
+.cmp-seo-stores { display: flex; flex-wrap: wrap; gap: 8px; }
+.cmp-seo-stores a {
+  display: inline-flex; align-items: center; gap: 12px; flex: 0 0 auto; min-height: 56px; padding: 8px 20px 8px 8px;
+  background: var(--qf-beige); border: 1.5px solid transparent; color: var(--ink);
+  font: 800 15px/1.2 var(--qf-font); letter-spacing: -0.01em;
+  transition: border-color 0.3s ease;
+}
+.cmp-seo-stores img { width: 30px; height: 30px; padding: 5px; box-sizing: content-box; object-fit: contain; background: #fff; transition: transform 0.7s var(--qf-ease); }
+
+/* Con JS: dos filas iguales seguidas que se desplazan en bucle. Se para al
+   pasar el ratón y fuera de pantalla; con el teclado dentro, vuelve a rejilla
+   para que el enlace enfocado siempre se vea. */
+.cmp-marquee.is-running { overflow: hidden; }
+.cmp-marquee.is-running .cmp-marquee-track { display: flex; width: max-content; animation: cmp-marquee 70s linear infinite; }
+.cmp-marquee.is-running .cmp-seo-stores { flex-wrap: nowrap; padding-right: 8px; }
+.cmp-marquee.is-running:hover .cmp-marquee-track,
+.cmp-marquee.is-off .cmp-marquee-track { animation-play-state: paused; }
+.cmp-marquee.is-running:focus-within { overflow: visible; }
+.cmp-marquee.is-running:focus-within .cmp-marquee-track { animation: none; width: auto; }
+.cmp-marquee.is-running:focus-within .cmp-seo-stores { flex-wrap: wrap; }
+.cmp-marquee.is-running:focus-within .cmp-seo-stores[aria-hidden] { display: none; }
+@keyframes cmp-marquee { to { transform: translateX(-50%); } }
+
+/* ─────────────── Preguntas frecuentes ─────────────── */
+.qh-faq-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.qh-faq-head { min-width: 0; }
+.qh-section.qh-faq-wrap .qh-title { font-size: clamp(26px, 2.56vw, 38px); }
+@media (min-width: 1024px) { .qh-faq-wrap { grid-template-columns: 22rem minmax(0, 1fr); column-gap: 56px; align-items: start; } }
+.qh-faq { min-width: 0; border-top: 2px solid var(--ink); }
+.qh-faq details { border-bottom: 1px solid var(--qf-line); interpolate-size: allow-keywords; }
+.qh-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 0; cursor: pointer; list-style: none; }
+.qh-faq summary::-webkit-details-marker { display: none; }
+.qh-faq h3 { font: 800 18px/1.3 var(--qf-font); letter-spacing: -0.01em; transition: color 0.2s ease; }
+.qh-faq summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.qh-faq-ico { position: relative; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--qf-beige); transition: background 0.3s ease, transform 0.45s var(--qf-ease); }
+.qh-faq-ico::before, .qh-faq-ico::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 2px; background: var(--ink); translate: -50% -50%; }
+.qh-faq-ico::after { rotate: 90deg; }
+.qh-faq details[open] .qh-faq-ico { background: var(--accent); transform: rotate(45deg); }
+.qh-faq details[open] .qh-faq-ico::before, .qh-faq details[open] .qh-faq-ico::after { background: #fff; }
+.qh-faq details p { max-width: 70ch; padding: 0 48px 22px 0; font-size: 15.5px; line-height: 1.7; color: var(--qf-muted); }
+.qh-faq details::details-content {
+  block-size: 0; overflow: clip; opacity: 0;
+  transition: block-size 0.45s var(--qf-ease), opacity 0.3s ease, content-visibility 0.45s allow-discrete;
+}
+.qh-faq details[open]::details-content { block-size: auto; opacity: 1; }
+
+/* ─────────────── Hover (solo con ratón) ─────────────── */
+.qh-cat:focus-visible, .qh-price:focus-visible, .qh-card:focus-visible, .qh-btn:focus-visible, .cmp-seo-stores a:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+@media (hover: hover) {
+  .qh-cat:hover, .qh-price:hover { transform: translateY(-4px); border-color: var(--ink); box-shadow: 0 24px 48px -28px rgba(11, 13, 16, 0.55); }
+  .qh-cat:hover::after, .qh-price:hover::after { width: 100%; }
+  .qh-card:hover { transform: translateY(-6px); border-color: var(--ink); box-shadow: 0 24px 48px -28px rgba(11, 13, 16, 0.55); }
+  .qh-card:hover .qh-card-obj { transform: scale(1.1); }
+  .qh-card:hover .qh-card-name span { background-size: 100% 3px; }
+  .qh-cat:hover .qh-arrow, .qh-price:hover .qh-arrow, .qh-card:hover .qh-arrow { background: var(--accent); color: #fff; transform: rotate(45deg); }
+  .qh-btn:hover { border-color: var(--ink); }
+  .qh-btn:hover svg { transform: translateX(4px); }
+  .qh-btn-main:hover, [data-theme="dark"] .qh-btn-main:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .qh-btn-light:hover { background: var(--qf-ink); border-color: var(--qf-ink); color: #fff; }
+  .cmp-seo-stores a:hover { border-color: var(--ink); }
+  .cmp-seo-stores a:hover img { transform: scale(1.1); }
+  .qh-faq summary:hover h3 { color: var(--accent); }
+}
+
+/* ─────────────── Responsive ─────────────── */
+@media (max-width: 1100px) {
+  .qh-cats, .qh-prices, .qh-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qh-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .qh-banner { grid-template-columns: minmax(0, 1fr); }
+  .qh-banner-text { padding: 28px 24px 12px; }
+  .qh-banner .kh-art { height: 170px; }
+}
+@media (max-width: 640px) {
+  .cmp-seo { padding: 0 16px; }
+}
+@media (max-width: 600px) {
+  .qh-head { margin-bottom: 20px; padding-bottom: 18px; }
+  .qh-banner-text { padding: 22px 16px 10px; }
+  .qh-cards { gap: 8px; margin-top: 8px; }
+  .qh-card-media { aspect-ratio: 4 / 3; }
+  .qh-card-obj { width: 64px; height: 64px; font-size: 32px; }
+  .qh-card-obj img { width: 48px; height: 48px; }
+  .qh-card-cat { top: 8px; left: 8px; padding: 5px 8px; font-size: 9.5px; letter-spacing: 0.1em; }
+  .qh-card-body { gap: 6px; padding: 12px; }
+  .qh-card-name { font-size: 15.5px; overflow-wrap: anywhere; }
+  .qh-card-desc { font-size: 12.5px; }
+  .qh-card-foot { padding-top: 10px; font-size: 11px; }
+  .qh-card-foot .qh-arrow { display: none; }
+  .qh-steps { grid-template-columns: minmax(0, 1fr); }
+  .qh-cat { gap: 9px; min-height: 68px; padding: 9px; }
+  .qh-cat-emoji { width: 38px; height: 38px; font-size: 20px; }
+  .qh-cat-label { font-size: 13px; overflow-wrap: anywhere; }
+  .qh-cat .qh-arrow, .qh-price .qh-arrow { display: none; }
+  .qh-cat-emoji img { width: 30px; height: 30px; }
+  .qh-picker { margin-top: 34px; }
+  .cmp-hero:not(.cmp-hero-compact) .cmp-popular > span { flex-basis: 100%; margin: 0 0 4px; }
+  .cmp-hero:not(.cmp-hero-compact) .cmp-search-btn { min-height: 46px; width: 46px; padding: 0; }
+  .cmp-hero:not(.cmp-hero-compact) .cmp-popular .cmp-chip { min-height: 34px; padding: 7px 11px; font-size: 11px; }
+  .qh-price { padding: 12px; }
+  .qh-price-name { font-size: 15.5px; }
+  .qh-price-val b { font-size: 19px; }
+  .qh-actions .qh-btn { flex: 1 1 100%; justify-content: center; text-align: center; }
+  .qh-faq details p { padding-right: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qh-cat, .qh-cat::after, .qh-price, .qh-price::after, .qh-card, .qh-card-obj, .qh-card-name span, .qh-arrow, .qh-btn svg,
+  .qh-faq-ico, .qh-faq details::details-content, .cmp-seo-stores img { transition: none; }
+  .cmp-marquee.is-running .cmp-marquee-track { animation: none; }
+}

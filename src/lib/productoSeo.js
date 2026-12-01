@@ -15,6 +15,15 @@ import {
   TABLES, apiConfigured, columnsFor, isSimilar, keyWords, nameTokens, rest, restAll, toProduct, valid, variantsOf,
 } from './comparadorApi.js';
 import { EAN_STORES, detailColumns, detailScore, eanVariants, toDetail } from './productoApi.js';
+import { markGenerated } from './fichas.js';
+import { CATALAN_PRODUCTS, lastLocationChanges, resolveBmLocation } from './comparadorApi.js';
+import { DROP_COLS, hasDrops } from './bajadas.js';
+
+/**
+ * En `astro dev` las fichas no se generan (cargarlas tarda ~40 s). Con
+ * QF_DEV_FICHAS=1 sí: para revisar el diseño de la ficha en local.
+ */
+export const devFichas = () => !import.meta.env?.DEV || process.env.QF_DEV_FICHAS === '1';
 
 export const MIN_STORES = 2;
 const BATCH = 100;
@@ -52,19 +61,60 @@ async function pool(tasks, size) {
 /** EAN normalizado (sin ceros a la izquierda) o null. */
 const eanKey = (ean) => eanVariants(ean)[0] ?? null;
 
+// Historial de precio que guardan los syncs (ver lib/bajadas.js). No todas las
+// tablas lo tienen: se comprueba una vez por cadena, sin reintentos.
+const changeCols = new Map(); // store → Promise<boolean>
+function hasChangeCols(store) {
+  if (!changeCols.has(store)) {
+    changeCols.set(store, hasDrops(store)
+      ? rest(`${tableOf(store)}?select=${DROP_COLS}&limit=1`).then(() => true, () => false)
+      : Promise.resolve(false));
+  }
+  return changeCols.get(store);
+}
+
+// Último cambio por producto en la ubicación BM de referencia (una carga por
+// compilación). Si falla, las fichas de BM salen sin historial.
+let bmChangesPromise = null;
+function bmReferenceChanges() {
+  bmChangesPromise ??= resolveBmLocation(REFERENCE_CP.bm)
+    .then((location) => (location ? withRetries(() => lastLocationChanges('bm', location)) : new Map()))
+    .catch(() => new Map());
+  return bmChangesPromise;
+}
+
+/** Último cambio de precio de la fila, solo si el precio mostrado es el de la tabla
+ *  (sin oferta ni precio regional, que no son los que guarda el historial). */
+function changeOf(r, d) {
+  const was = Number(r.prev_unit_price);
+  const now = Number(r.unit_price);
+  if (!(was > 0) || !r.price_changed_at || !(Math.abs(now - d.price) < 0.005)) return null;
+  return { was, at: String(r.price_changed_at) };
+}
+
 /** Fichas completas (uid → ficha) de los ids pedidos por cadena (store → ids). */
-async function fetchDetails(wanted) {
+async function fetchDetails(wanted, lang = 'es') {
   const details = new Map();
   const tasks = [];
   for (const [store, ids] of wanted) {
+    // BM guarda el historial por ubicación: el de la de referencia, de una vez.
+    const bmChanges = store === 'bm' && lang === 'es' ? await bmReferenceChanges() : null;
+    const withChange = !bmChanges && lang === 'es' && await hasChangeCols(store);
+    const cols = `${detailColumns(store, lang)}${withChange ? `,${DROP_COLS}` : ''}`;
     for (let i = 0; i < ids.length; i += BATCH) {
       const chunk = ids.slice(i, i + BATCH);
       tasks.push(async () => {
         const list = encodeURIComponent(`(${chunk.map((id) => JSON.stringify(id)).join(',')})`);
-        const rows = await withRetries(() => rest(`${tableOf(store)}?select=${detailColumns(store, 'es')}&id=in.${list}&published=eq.true`));
+        const rows = await withRetries(() => rest(`${tableOf(store)}?select=${cols}&id=in.${list}&published=eq.true`));
         for (const r of rows) {
-          const d = toDetail(store, r, REFERENCE_CP[store], 'es');
-          if (valid(d)) details.set(d.uid, d);
+          const d = toDetail(store, r, REFERENCE_CP[store], lang);
+          if (!valid(d)) continue;
+          if (withChange) d.change = changeOf(r, d);
+          if (bmChanges) {
+            const c = bmChanges.get(String(r.id));
+            d.change = c && Math.abs(c.now - d.price) < 0.005 ? { was: c.was, at: c.at } : null;
+          }
+          details.set(d.uid, d);
         }
       });
     }
@@ -183,7 +233,7 @@ export const OWN_BRANDS = {
 };
 // Cadenas cuya marca se lee de la columna `brand` (Mercadona y Carrefour no la tienen).
 const BRAND_COLUMN = new Set(['esclat', 'lidl', 'dia', 'aldi', 'alcampo', 'consum', 'eroski', 'caprabo', 'condis', 'bm', 'ametller', 'froiz', 'sorli', 'plusfresc', 'ahorramas', 'eljamon']);
-export const MIN_SIMILAR_STORES = 3;
+export const MIN_SIMILAR_STORES = 2;
 const MAX_SIMILAR = 8;
 // Precio por unidad fuera de ×3 o ÷3 del producto: emparejado dudoso (otro
 // formato, un aparato frente a su recambio, un dato mal guardado…).
@@ -220,14 +270,19 @@ const STRICT_VARIANTS = [
   'atun', 'salmon', 'merluza', 'bacalao', 'gamba', 'gambas', 'langostino', 'langostinos',
   'gouda', 'manchego', 'emmental', 'edam', 'cheddar', 'mozzarella', 'brie', 'fundido', 'rallado', 'curado', 'semicurado', 'tierno',
   'blanco', 'negro', 'leche', 'relleno', 'rellenas', 'rellenos',
+  // Aceite de orujo ≠ aceite de oliva (más barato: salía como «alternativa»).
+  'orujo',
 ];
 const strictVariants = (name) => {
   const t = new Set(nameTokens(name));
   return STRICT_VARIANTS.filter((v) => t.has(v)).join(',');
 };
+// Las claves se buscan como PRINCIPIO de palabra: en singular, «croissant»
+// encuentra «croissant» y «croissants»; en plural solo el plural.
+const singular = (k) => (k.length >= 5 && k.endsWith('s') && !k.endsWith('ss') ? k.slice(0, -1) : k);
 const strictKeys = (name, store) => {
   const sub = SUB_BRANDS.get(store) ?? new Set();
-  return keyWords(name, STRICT_KEYS + sub.size).filter((k) => !sub.has(k)).slice(0, STRICT_KEYS);
+  return keyWords(name, STRICT_KEYS + sub.size).filter((k) => !sub.has(k)).slice(0, STRICT_KEYS).map(singular);
 };
 
 // Índice por las 4 primeras letras de cada palabra: isSimilar acepta palabras
@@ -256,31 +311,42 @@ function similarOf(p, index) {
   return [...best.values()].sort((a, b) => a.ppu - b.ppu || a.price - b.price);
 }
 
+const lightAlt = ({ uid, id, store, label, format, price, ppu, unit, image }) => ({ uid, id, store, label, format, price, ppu, unit, image });
+
+/** Catálogo entero en ligero de todas las cadenas + índice por prefijos. Una vez por compilación. */
+let catalogCached = null;
+function loadCatalogIndex() {
+  catalogCached ??= (async () => {
+    const catalogs = new Map();
+    await pool(STORES.map(({ key }) => async () => {
+      const brandCol = OWN_BRANDS[key] && BRAND_COLUMN.has(key) ? ',brand' : '';
+      const rows = await withRetries(() => restAll(`${tableOf(key)}?select=${columnsFor(key, 'es')}${brandCol}&published=eq.true&order=id.asc`));
+      catalogs.set(key, rows.map((r) => {
+        const p = toProduct(key, r, REFERENCE_CP[key], 'es');
+        return p && brandCol ? { ...p, rawBrand: r.brand } : p;
+      }).filter(valid));
+    }), CONCURRENCY);
+    const index = new Map();
+    for (const list of catalogs.values()) {
+      for (const p of list) {
+        for (const w of words(p.name)) {
+          const k = prefixOf(w);
+          if (!index.has(k)) index.set(k, []);
+          index.get(k).push(p);
+        }
+      }
+    }
+    for (const [k, list] of index) index.set(k, [...new Set(list)]);
+    return { catalogs, index };
+  })().catch((error) => { catalogCached = null; throw error; });
+  return catalogCached;
+}
+
 async function loadOwnBrand() {
   if (!apiConfigured) throw new Error('Faltan PUBLIC_SUPABASE_URL y PUBLIC_SUPABASE_ANON_KEY: no se pueden generar las fichas de marca propia.');
 
   // 1. Catálogo entero en ligero de todas las cadenas (precio de referencia).
-  const catalogs = new Map();
-  await pool(STORES.map(({ key }) => async () => {
-    const brandCol = OWN_BRANDS[key] && BRAND_COLUMN.has(key) ? ',brand' : '';
-    const rows = await withRetries(() => restAll(`${tableOf(key)}?select=${columnsFor(key, 'es')}${brandCol}&published=eq.true&order=id.asc`));
-    catalogs.set(key, rows.map((r) => {
-      const p = toProduct(key, r, REFERENCE_CP[key], 'es');
-      return p && brandCol ? { ...p, rawBrand: r.brand } : p;
-    }).filter(valid));
-  }), CONCURRENCY);
-
-  const index = new Map();
-  for (const list of catalogs.values()) {
-    for (const p of list) {
-      for (const w of words(p.name)) {
-        const k = prefixOf(w);
-        if (!index.has(k)) index.set(k, []);
-        index.get(k).push(p);
-      }
-    }
-  }
-  for (const [k, list] of index) index.set(k, [...new Set(list)]);
+  const { catalogs, index } = await loadCatalogIndex();
 
   // 2. Productos de marca propia con alternativas en suficientes cadenas.
   const chosen = [];
@@ -313,9 +379,7 @@ async function loadOwnBrand() {
       same: [],
       similarStores: similar.length,
       cheaperStores: similar.filter((c) => c.ppu < p.ppu - 0.005).length,
-      similar: similar.slice(0, MAX_SIMILAR).map(({ uid, id, store, label, format, price, ppu, unit, image }) => (
-        { uid, id, store, label, format, price, ppu, unit, image }
-      )),
+      similar: similar.slice(0, MAX_SIMILAR).map(lightAlt),
     });
   }
   if (!pages.length) throw new Error('/producto/: no ha salido ninguna ficha de marca propia con alternativas.');
@@ -328,6 +392,140 @@ let ownCached = null;
 export function loadOwnBrandPages() {
   ownCached ??= loadOwnBrand().catch((error) => { ownCached = null; throw error; });
   return ownCached;
+}
+
+/* ─────────────── Catálogo completo de algunas cadenas (F3, 01-12-2026) ─────────────── */
+// En las cadenas más buscadas se publica ficha de (casi) todo el catálogo, no
+// solo de lo que comparte EAN o es marca propia con alternativas: RadarSuper
+// indexa el catálogo entero y nos ganaba en cada producto sin ficha. Entra
+// cualquier producto que no tenga ya ficha (EAN o marca propia) y que aporte
+// algo: al menos una alternativa parecida en otra cadena, o ingredientes o
+// tabla nutricional. Tipo «solo» (`kind: 'solo'`): la ficha compara con alternativas
+// parecidas igual que la de marca propia, sin decir que lo es.
+export const FULL_CATALOG_STORES = ['mercadona', 'lidl'];
+
+async function loadFullCatalog() {
+  const [{ catalogs, index }, { pages: eanPages }, ownPages] = await Promise.all([loadCatalogIndex(), loadProductPages(), loadOwnBrandPages()]);
+  // Ya tienen ficha, o son el mismo producto (EAN) que la ficha de otra cadena.
+  const taken = new Set();
+  for (const p of eanPages) {
+    taken.add(`${p.store}:${p.id}`);
+    for (const s of p.same) taken.add(`${s.store}:${s.id}`);
+  }
+  for (const p of ownPages) taken.add(`${p.store}:${p.id}`);
+
+  const chosen = [];
+  for (const store of FULL_CATALOG_STORES) {
+    for (const p of catalogs.get(store) ?? []) {
+      if (taken.has(p.uid)) continue;
+      chosen.push({ p, brand: ownBrandOf(store, p.name, p.rawBrand), similar: similarOf(p, index) });
+    }
+  }
+  const wanted = new Map();
+  for (const { p } of chosen) {
+    if (!wanted.has(p.store)) wanted.set(p.store, []);
+    wanted.get(p.store).push(p.id);
+  }
+  const details = await fetchDetails(wanted);
+  const pages = [];
+  for (const { p, brand, similar } of chosen) {
+    const detail = details.get(p.uid);
+    if (!detail) continue;
+    // Sin alternativas, al menos ingredientes o tabla nutricional (algo más que el precio).
+    const hasInfo = !!(detail.info.ingredients || detail.info.nutrition);
+    if (!similar.length && !hasInfo) continue;
+    pages.push({
+      kind: brand ? 'own' : 'solo',
+      store: p.store,
+      id: p.id,
+      ...(brand ? { ownBrand: brand } : {}),
+      detail: brand ? { ...detail, brand: detail.brand || brand } : detail,
+      same: [],
+      similarStores: similar.length,
+      cheaperStores: similar.filter((c) => c.ppu < p.ppu - 0.005).length,
+      similar: similar.slice(0, MAX_SIMILAR).map(lightAlt),
+    });
+  }
+  return pages;
+}
+
+let fullCached = null;
+
+/** Fichas del catálogo completo de FULL_CATALOG_STORES. Una sola carga por compilación. */
+export function loadFullCatalogPages() {
+  fullCached ??= loadFullCatalog().catch((error) => { fullCached = null; throw error; });
+  return fullCached;
+}
+
+/* ───────────────────── Registro de fichas generadas ───────────────────── */
+
+// PostgREST devuelve como mucho 1.000 filas por respuesta (también en RPC).
+const SLUG_BATCH = 1000;
+let idsCached = null;
+
+/** Slugs de la tabla web_slugs para esos ids (crea los que falten): Map(id → slug). */
+async function assignSlugs(store, ids) {
+  const out = new Map();
+  for (let i = 0; i < ids.length; i += SLUG_BATCH) {
+    const chunk = ids.slice(i, i + SLUG_BATCH);
+    const rows = await withRetries(() => rest('rpc/assign_web_slugs', {
+      body: { p_kind: 'product', p_store: store, p_ids: chunk },
+    }));
+    for (const r of rows ?? []) out.set(String(r.ref_id), r.slug);
+  }
+  return out;
+}
+
+/**
+ * Fichas generadas por cadena con su URL con nombre: store → Map(id → slug).
+ * Son las mismas que publica pages/supermercados/[store]/p/[slug].astro. El slug
+ * lo da (y lo guarda para siempre) la función assign_web_slugs de Supabase; una
+ * ficha sin slug no se publica. Además se marcan en lib/fichas.js, así
+ * `productPath` da la dirección limpia en todo lo que se compila después.
+ * En `astro dev` no se cargan (tardan ~40 s): todo enlaza a la página base.
+ */
+export function loadGeneratedIds() {
+  if (!devFichas()) return Promise.resolve(new Map());
+  idsCached ??= Promise.all([loadProductPages(), loadOwnBrandPages(), loadFullCatalogPages()])
+    .then(async ([{ pages }, own, full]) => {
+      const byStore = new Map();
+      for (const p of [...pages, ...own, ...full]) {
+        if (!byStore.has(p.store)) byStore.set(p.store, new Set());
+        byStore.get(p.store).add(String(p.id));
+      }
+      const out = new Map();
+      await pool([...byStore].map(([store, ids]) => async () => {
+        out.set(store, await assignSlugs(store, [...ids].sort()));
+      }), CONCURRENCY);
+      const fullKeys = new Set(full.map((p) => `${p.store}:${p.id}`));
+      for (const [store, slugs] of out) markGenerated([...slugs].map(([id, slug]) => [store, id, slug, fullKeys.has(`${store}:${id}`)]));
+      return out;
+    })
+    .catch((error) => { idsCached = null; throw error; });
+  return idsCached;
+}
+
+let legacyCached = null;
+
+/**
+ * Todas las fichas que han tenido URL alguna vez: store → Set(id), leídas de
+ * web_slugs (inmutable, nunca se borran filas). Sirve para que cada dirección
+ * antigua /producto/<súper>/<id>/ siga existiendo aunque el producto ya no tenga
+ * ficha (retirado por la cadena): entonces redirige a la página de la cadena.
+ */
+export function loadLegacyProductIds() {
+  if (!devFichas()) return Promise.resolve(new Map());
+  legacyCached ??= withRetries(() => restAll('web_slugs?select=store,ref_id&kind=eq.product&order=store.asc,ref_id.asc'))
+    .then((rows) => {
+      const out = new Map();
+      for (const r of rows ?? []) {
+        if (!out.has(r.store)) out.set(r.store, new Set());
+        out.get(r.store).add(String(r.ref_id));
+      }
+      return out;
+    })
+    .catch((error) => { legacyCached = null; throw error; });
+  return legacyCached;
 }
 
 /* ───────────────────── Enlazado interno de las fichas ───────────────────── */
@@ -353,8 +551,8 @@ export const linkItem = (page) => ({
   stores: page.same.length + 1,
   low: Math.min(page.detail.price, ...page.same.map((s) => s.price)),
   // Marca propia: nº de cadenas con alternativa y precio por unidad del producto.
-  ...(page.kind === 'own' ? {
-    kind: 'own', alternatives: page.similarStores, ppu: page.detail.ppu, unit: page.detail.unit, category: page.detail.category,
+  ...(page.kind ? {
+    kind: page.kind, alternatives: page.similarStores, ppu: page.detail.ppu, unit: page.detail.unit, category: page.detail.category,
   } : {}),
 });
 
@@ -378,15 +576,19 @@ function groupsOf(pages) {
   if (!groupsCache.has(pages)) {
     const sorted = [...pages].sort((a, b) => a.detail.label.localeCompare(b.detail.label, 'es'));
     const byCategory = new Map();
+    const byStoreCategory = new Map();
     const byStore = new Map();
     for (const p of sorted) {
       const c = p.detail.category ?? '';
       if (!byCategory.has(c)) byCategory.set(c, []);
       byCategory.get(c).push(p);
+      const sc = `${p.store}|${c}`;
+      if (!byStoreCategory.has(sc)) byStoreCategory.set(sc, []);
+      byStoreCategory.get(sc).push(p);
       if (!byStore.has(p.store)) byStore.set(p.store, []);
       byStore.get(p.store).push(p);
     }
-    groupsCache.set(pages, { byCategory, byStore });
+    groupsCache.set(pages, { byCategory, byStoreCategory, byStore });
   }
   return groupsCache.get(pages);
 }
@@ -403,13 +605,43 @@ function after(list, page, limit, skip) {
 }
 
 /**
- * Hasta `limit` fichas relacionadas: de la misma categoría y, si faltan, de la
- * misma cadena. Se toman las siguientes en orden alfabético, así cada ficha
- * enlaza a otras distintas y todas reciben enlaces.
+ * Hasta `limit` fichas relacionadas: de la misma categoría y cadena; si faltan,
+ * de la misma categoría en otras cadenas y, por último, de la misma cadena. Se
+ * toman las siguientes en orden alfabético, así cada ficha enlaza a otras
+ * distintas y todas reciben enlaces.
  */
 export function relatedPages(pages, page, limit = 8) {
-  const { byCategory, byStore } = groupsOf(pages);
-  const chosen = page.detail.category ? after(byCategory.get(page.detail.category) ?? [], page, limit, new Set()) : [];
+  const { byCategory, byStoreCategory, byStore } = groupsOf(pages);
+  const cat = page.detail.category;
+  const chosen = cat ? after(byStoreCategory.get(`${page.store}|${cat}`) ?? [], page, limit, new Set()) : [];
+  if (cat && chosen.length < limit) chosen.push(...after(byCategory.get(cat) ?? [], page, limit - chosen.length, new Set(chosen)));
   if (chosen.length < limit) chosen.push(...after(byStore.get(page.store) ?? [], page, limit - chosen.length, new Set(chosen)));
   return chosen.map(linkItem);
+}
+
+/* ───────────────────── Fichas en catalán ───────────────────── */
+
+let caCached = null;
+
+/**
+ * Fichas en catalán (/ca/supermercats/<cadena>/p/<slug>/): solo las de las
+ * cadenas que publican los productos en catalán (CATALAN_PRODUCTS). Devuelve
+ * uid → ficha completa en catalán (nombre, ingredientes… en catalán cuando la
+ * cadena los publica). En `astro dev`, vacío.
+ */
+export function loadCatalanDetails() {
+  if (!devFichas()) return Promise.resolve(new Map());
+  // Solo las fichas que tienen versión en catalán (EAN y marca propia): las del
+  // catálogo completo (loadFullCatalogPages) solo existen en castellano.
+  caCached ??= Promise.all([loadGeneratedIds(), loadProductPages(), loadOwnBrandPages()])
+    .then(([slugs, { pages }, own]) => {
+      const withCa = new Set([...pages, ...own].map((p) => `${p.store}:${p.id}`));
+      const wanted = new Map();
+      for (const [store, map] of slugs) {
+        if (CATALAN_PRODUCTS.has(store)) wanted.set(store, [...map.keys()].filter((id) => withCa.has(`${store}:${id}`)));
+      }
+      return fetchDetails(wanted, 'ca');
+    })
+    .catch((error) => { caCached = null; throw error; });
+  return caCached;
 }

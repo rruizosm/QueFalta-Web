@@ -4,13 +4,16 @@ import { readFile, access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { STORES } from '../src/data/supermercados.js';
+import { STORES as ZONE_STORES } from '../src/data/comparadorZonas.js';
 
-const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+const STORE_KEYS = ZONE_STORES.map((s) => s.key);
+
+const dist = fileURLToPath(new URL(`../${process.env.QF_OUT_DIR ?? 'dist'}/`, import.meta.url));
 const origin = 'https://quefalta.es';
 const read = (file) => readFile(path.join(dist, file), 'utf8');
 const attrs = (tag) => Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
 const links = (html) => [...html.matchAll(/<link\b[^>]*>/g)].map((m) => attrs(m[0]));
-const plain = (html) => html.replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+const plain = (html) => html.replace(/<[^>]*>/g, ' ').replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).replace(/&amp;/g, '&').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
 const schemas = (html) => [...html.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 const fileForUrl = (url) => {
   const pathname = new URL(url).pathname;
@@ -45,6 +48,78 @@ for (const [url, html] of pages) {
     assert(links(pages.get(alternate.href)).some((l) => l.rel === 'alternate' && l.href === url), `Hreflang no recíproco: ${url} → ${alternate.href}`);
   }
 }
+// Sitemap de imágenes: toda ficha cuyo schema Product lleva foto la declara.
+const sitemapImages = new Set();
+for (const file of sitemapFiles.filter((f) => f.startsWith('sitemap-fichas-'))) {
+  for (const [, entry] of (await read(file)).matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+    if (entry.includes('<image:loc>')) sitemapImages.add(entry.match(/<loc>(.*?)<\/loc>/)[1]);
+  }
+}
+for (const [url, html] of pages) {
+  if (!/\/supermerca(dos|ts)\/[^/]+\/p\/[^/]+\/$/.test(new URL(url).pathname)) continue;
+  const product = schemas(html).map((s) => (s['@type'] === 'Product' ? s : s.mainEntity)).find((s) => s?.['@type'] === 'Product');
+  assert(product, `Ficha sin schema Product: ${url}`);
+  assert(!product.image || sitemapImages.has(url), `Ficha con foto pero sin imagen en el sitemap: ${url}`);
+}
+assert(sitemapImages.size > 0, 'El sitemap de fichas no declara ninguna imagen');
+// Sitemap partido por tipo: las fichas, uno por cadena (astro.config.mjs).
+assert(sitemapFiles.some((f) => /^sitemap-fichas-mercadona-\d+\.xml$/.test(f)), 'Falta el sitemap de fichas de Mercadona');
+assert(sitemapFiles.some((f) => /^sitemap-pages-\d+\.xml$/.test(f)), 'Falta el sitemap de páginas');
+for (const file of sitemapFiles.filter((f) => f.startsWith('sitemap-fichas-') && !f.startsWith('sitemap-fichas-ca-'))) {
+  const store = file.match(/^sitemap-fichas-([a-z]+)-/)[1];
+  for (const match of (await read(file)).matchAll(/<loc>(.*?)<\/loc>/g)) {
+    const folder = store === 'esclat' ? 'bonpreu' : store;
+    assert(new URL(match[1]).pathname.startsWith(`/supermercados/${folder}/p/`), `${match[1]} no es una ficha de ${store} (${file})`);
+  }
+}
+
+// Enlaces internos: a una ficha generada se enlaza por su dirección limpia,
+// nunca por la página base /producto/?p=… (noindex). Ver lib/fichas.js.
+// Fichas generadas: /datos/fichas/<súper>.json ({ id: slug }). En la página base
+// el id va con «~» en lugar de «*» (bonÀrea), ver productoApi.js.
+const fichas = new Set();
+const fichaUrls = new Set(urls.filter((u) => /^\/supermercados\/[^/]+\/p\/[^/]+\/$/.test(new URL(u).pathname)));
+let fichasInJson = 0;
+for (const store of STORE_KEYS) {
+  const map = JSON.parse(await read(`datos/fichas/${store}.json`));
+  // { id: slug } o { id: [slug, 'es'] } (ficha solo en castellano).
+  for (const [id, value] of Object.entries(map)) {
+    const slug = Array.isArray(value) ? value[0] : value;
+    fichas.add(`${store}/${id.replace(/\*/g, '~')}`);
+    fichasInJson += 1;
+    const folder = store === 'esclat' ? 'bonpreu' : store;
+    assert(fichaUrls.has(`${origin}/supermercados/${folder}/p/${slug}/`), `Ficha del JSON fuera del sitemap: ${store} ${id} → ${slug}`);
+  }
+}
+assert.equal(fichasInJson, fichaUrls.size, 'El JSON de fichas y el sitemap no coinciden');
+let baseLinks = 0;
+for (const [url, html] of pages) {
+  for (const match of html.matchAll(/href="\/producto\/\?p=([^"&]+)"/g)) {
+    baseLinks += 1;
+    const key = decodeURIComponent(match[1]);
+    assert(!fichas.has(key), `Enlace a la página base de una ficha generada (${key}): ${url}`);
+  }
+  // Ni enlaces a la dirección antigua de las fichas (/producto/<súper>/<id>/): solo redirige.
+  assert(!/href="\/producto\/[a-z]+\/[^"?]+\/"/.test(html), `Enlace a la dirección antigua de una ficha: ${url}`);
+}
+// La dirección antigua de cada ficha redirige a la nueva (muestra: la ficha del aceite Hacendado).
+const legacy = await read('producto/mercadona/4241/index.html').catch(() => '');
+if (legacy) {
+  const to = legacy.match(/http-equiv="refresh" content="0; url=([^"]+)"/)?.[1];
+  assert(to && fichaUrls.has(`${origin}${to}`), `La dirección antigua /producto/mercadona/4241/ no redirige a una ficha: ${to}`);
+}
+
+// Migas: lo visible y el BreadcrumbList dicen lo mismo.
+for (const [url, html] of pages) {
+  const nav = html.match(/<nav\b[^>]*aria-label="Ruta de navegaci(?:ón|ó)"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+  const list = schemas(html).find((s) => s['@type'] === 'BreadcrumbList');
+  if (!nav || !list) continue;
+  const visible = [...nav.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((m) => plain(m[1]));
+  const declared = list.itemListElement.map((i) => plain(i.name));
+  assert.deepEqual(visible, declared, `Migas distintas de su BreadcrumbList: ${url}`);
+  assert.equal(list.itemListElement.at(-1).item, url, `La última miga no es la página: ${url}`);
+}
+
 for (const store of STORES) {
   const url = `${origin}/supermercados/${store.slug}/`;
   const html = pages.get(url);
@@ -60,6 +135,50 @@ for (const store of STORES) {
   for (const question of faq.mainEntity) {
     assert(visible.includes(plain(question.name)), `Pregunta no visible: ${url}`);
     assert(visible.includes(plain(question.acceptedAnswer.text)), `Respuesta no visible: ${url}`);
+  }
+}
+
+// Categorías (/supermercados/<súper>/<categoría>/[n/]): productos en el HTML y
+// enlazadas desde la página de su cadena.
+const RESERVED_SUB = new Set(['ofertas', 'bajadas', 'marca-blanca', 'p', 'tiendas', 'ofertes', 'baixades', 'folleto', 'fullet']);
+// En castellano (/supermercados/…) y en catalán (/ca/supermercats/…, solo las
+// cadenas con productos en catalán).
+const categoryOf = (u) => {
+  const parts = new URL(u).pathname.split('/').filter(Boolean);
+  const ca = parts[0] === 'ca' && parts[1] === 'supermercats';
+  const rest = ca ? parts.slice(2) : parts[0] === 'supermercados' ? parts.slice(1) : null;
+  if (!rest || rest.length < 2 || RESERVED_SUB.has(rest[1])) return null;
+  return { base: ca ? '/ca/supermercats' : '/supermercados', slug: rest[0], cat: rest[1], page: rest[2] ?? null, ca };
+};
+const categoryUrls = [...pages.keys()].filter((u) => categoryOf(u));
+const categoryUrlsCa = categoryUrls.filter((u) => categoryOf(u).ca);
+assert(categoryUrls.length - categoryUrlsCa.length >= 200, `Muy pocas páginas de categoría: ${categoryUrls.length}`);
+assert(categoryUrlsCa.length >= 50, `Muy pocas páginas de categoría en catalán: ${categoryUrlsCa.length}`);
+for (const url of categoryUrls) {
+  const html = pages.get(url);
+  const { base, slug, cat, page } = categoryOf(url);
+  // Categoría padre («Frescos»): enlaza sus subcategorías. Categoría: productos con precio.
+  if (/class="pdir-picks"/.test(html) && !/class="pdir-list"/.test(html)) {
+    assert([...html.matchAll(new RegExp(`href="${base}/${slug}/[^/"]+/"`, 'g'))].length >= 2, `Categoría padre sin subcategorías: ${url}`);
+  } else if (/class="cmp cmp-embedded"/.test(html)) {
+    // Vista de catálogo (CATALOG_VIEW): tarjetas con precio, ya en el HTML.
+    assert(/class="cmp-card-price"[^>]*>\s*<strong[^>]*>\d[\d.]*,\d{2}\s?€/.test(html.replace(/&nbsp;|&#160;/g, ' ')), `Categoría sin productos: ${url}`);
+  } else {
+    assert(/class="pdir-list"/.test(html) && /\d,\d{2}\s?€/.test(plain(html)), `Categoría sin productos: ${url}`);
+  }
+  if (!page) {
+    assert(pages.get(`${origin}${base}/${slug}/`)?.includes(`href="${base}/${slug}/${cat}/"`), `La página de la cadena no enlaza su categoría: ${url}`);
+  }
+}
+
+// Folletos semanales: enlazan al folleto oficial y no alojan nada suyo.
+for (const store of ['aldi', 'lidl']) {
+  for (const [page, offers] of [[`/supermercados/${store}/folleto/`, `/supermercados/${store}/ofertas/`], [`/ca/supermercats/${store}/fullet/`, `/ca/supermercats/${store}/ofertes/`]]) {
+    const html = pages.get(`${origin}${page}`);
+    assert(html, `Falta la página de folleto: ${page}`);
+    assert(html.includes(`href="https://www.${store}.es/`), `Sin enlace al folleto oficial: ${page}`);
+    assert(!/leaflets\.schwarz|ipaper|folleto\.aldi\.es/.test(html), `Contenido del folleto alojado o incrustado: ${page}`);
+    assert(pages.get(`${origin}${offers}`)?.includes(`href="${page}"`), `Las ofertas no enlazan el folleto: ${offers}`);
   }
 }
 
@@ -124,4 +243,4 @@ for (const route of ['/join/*', '/inicio', '/inicio/*']) {
   assert(components.some((component) => component['/'] === route), `Falta la ruta AASA: ${route}`);
 }
 JSON.parse(await read('.well-known/assetlinks.json'));
-console.log(`SEO OK: ${pages.size} URLs de sitemap, ${priceUrls.length} páginas de precios, ${STORES.length} supermercados, canonicals, hreflang, FAQ visible, enlaces y asociación de apps.`);
+console.log(`SEO OK: ${pages.size} URLs de sitemap (${sitemapFiles.length} ficheros), ${fichas.size} fichas sin enlaces a su página base (${baseLinks} enlaces a fichas sin página), ${categoryUrls.length} páginas de categoría (${categoryUrlsCa.length} en catalán), ${priceUrls.length} páginas de precios, ${STORES.length} supermercados, canonicals, hreflang, FAQ visible, enlaces y asociación de apps.`);

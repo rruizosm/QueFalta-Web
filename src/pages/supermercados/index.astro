@@ -1,156 +1,792 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { STORES, UPDATED } from '../../data/supermercados.js';
+import { STORES } from '../../data/supermercados.js';
+import { STORE_REGIONS, REGION_NAMES } from '../../data/comparadorZonas.js';
+import { CATALOG_OFFERS, offersPagePath } from '../../lib/ofertas.js';
+import { dropsPagePath, hasDrops } from '../../lib/bajadas.js';
+import { TIENDA_CADENAS } from '../../data/tiendasCadenas.js';
+import { loadFolleto } from '../../lib/folleto.js';
 
-// Índice de las páginas por supermercado (plan AEO F2). El contenido de cada
-// súper vive en src/data/supermercados.js.
+// Índice /supermercados/ (rediseño 2026-11-27): lateral izquierdo con las 21
+// cadenas, título, cuatro pestañas (Catálogo, Ofertas, Folletos, Tiendas) y,
+// debajo, el texto de qué ofrece QuéFalta + FAQ.
+// Las cuatro pestañas van TODAS en el HTML (enlaces rastreables); el script
+// solo enseña una u otra. #ofertas, #folletos y #tiendas abren su pestaña.
+// ⚠️ Regla de oro: solo afirmar lo que la web y la app publicadas tienen.
 
 const site = 'https://quefalta.es';
+const UPDATED = '2026-11-27';
 
-const itemListSchema = {
-  '@context': 'https://schema.org',
-  '@type': 'ItemList',
-  name: 'Supermercados incluidos en QuéFalta',
-  numberOfItems: STORES.length,
-  itemListElement: STORES.map((s, i) => ({
-    '@type': 'ListItem',
-    position: i + 1,
-    name: s.name,
-    url: `${site}/supermercados/${s.slug}`,
-  })),
-};
+// Clave del comparador (Bonpreu i Esclat = «esclat»).
+const keyOf = (slug) => (slug === 'bonpreu' ? 'esclat' : slug);
 
-// Fecha legible en español (ej. "12 de julio de 2026").
+// Cadenas que NO publican ofertas: Mercadona y bonÀrea no hacen promociones.
+const NO_PROMOS = new Set(['mercadona', 'bonarea']);
+
+const folleto = await loadFolleto();
+const today = new Date().toISOString().slice(0, 10);
+const folletoVigente = folleto.validity && folleto.validity.to >= today ? folleto.validity : null;
+const fechaCorta = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+const stores = STORES.map((s) => {
+  const key = keyOf(s.slug);
+  const regions = STORE_REGIONS[key];
+  return {
+    ...s,
+    key,
+    catalog: `/supermercados/${s.slug}/`,
+    // Directorio de tiendas con dirección y horario, solo en algunas cadenas.
+    directory: TIENDA_CADENAS[s.slug]?.base ?? null,
+    offers:CATALOG_OFFERS[key] ? offersPagePath(key) : null,
+    drops: hasDrops(key) ? dropsPagePath(key) : null,
+    regions: regions === null || regions === undefined ? null : regions.map((r) => REGION_NAMES[r]).sort((a, b) => a.localeCompare(b, 'es')),
+  };
+});
+
+const sorted = [...stores].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+const total = stores.length;
+const nOffers = stores.filter((s) => s.offers).length;
+const nDrops = stores.filter((s) => s.drops).length;
+const nNational = stores.filter((s) => !s.regions).length;
+const nombres = (list) => list.map((s) => s.name).join(', ').replace(/, ([^,]*)$/, ' y $1');
+const nacionales = stores.filter((s) => !s.regions);
+const regionales = stores.filter((s) => s.regions);
+
+const TABS = [
+  { id: 'catalogo', label: 'Catálogo', count: total, sub: 'Precios por secciones' },
+  { id: 'ofertas', label: 'Ofertas', count: nOffers, sub: 'Promociones de la semana' },
+  { id: 'folletos', label: 'Folletos', sub: 'Folletos y ofertas vigentes' },
+  { id: 'tiendas', label: 'Tiendas', sub: 'Dónde está cada cadena' },
+];
+
+// FAQ: alimenta el HTML y el schema FAQPage a la vez (deben coincidir).
+const FAQS = [
+  {
+    q: '¿Qué supermercados puedo consultar en QuéFalta?',
+    a: `QuéFalta incluye ${total} supermercados de España: ${nombres(sorted)}. De cada uno puedes ver el catálogo con precios por secciones y, en ${nOffers} de ellos, sus ofertas de la semana.`,
+  },
+  {
+    q: '¿Cuál es el supermercado más barato?',
+    a: 'Depende de lo que compres: cada cadena es más barata en unos productos que en otros, y algunas cambian de precio según la zona. Lo más fiable es buscar tu producto en el <a href="/">comparador</a>, que ordena los supermercados de tu zona por precio, o mirar los <a href="/precios/">precios de productos básicos</a> comparados.',
+  },
+  {
+    q: '¿Dónde veo el folleto de ofertas de mi supermercado?',
+    a: `En la pestaña Folletos de esta página. El de Bonpreu i Esclat se enlaza a su visor oficial; para el resto de cadenas con promociones, QuéFalta reúne las ofertas vigentes de su tienda online, producto a producto y por secciones, en su página de ofertas. Mercadona y bonÀrea no publican ofertas.`,
+  },
+  {
+    q: '¿Qué supermercados hay en mi zona?',
+    a: `${nNational} cadenas son nacionales (${nombres(nacionales)}) y el resto solo están en algunas comunidades autónomas; la pestaña Tiendas indica dónde está cada una. En el comparador, al introducir tu código postal, solo aparecen los supermercados de tu zona.`,
+  },
+  {
+    q: '¿Los precios son los mismos que en la tienda?',
+    a: 'Son los precios que cada cadena publica en su web o tienda online, actualizados de forma periódica. Son orientativos: el precio final puede variar en el establecimiento, según la zona o la fecha de consulta.',
+  },
+  {
+    q: '¿Cuesta algo usar QuéFalta?',
+    a: 'No. La web es gratuita y no necesita registro. La app para iPhone y Android también es gratis; Lidl y la vista de todos tus supermercados a la vez forman parte de QuéFalta Plus.',
+  },
+];
+
+const strip = (html) => html.replace(/<[^>]+>/g, '');
+
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Supermercados incluidos en QuéFalta',
+    numberOfItems: total,
+    itemListElement: sorted.map((s, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: s.name,
+      url: `${site}${s.catalog}`,
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQS.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: strip(f.a) },
+    })),
+  },
+];
+
 const fmt = (iso) => {
   const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('es-ES', {
-    day: 'numeric', month: 'long', year: 'numeric',
-  });
+  return new Date(y, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 };
 ---
-
 <Layout
-  title="21 supermercados en QuéFalta — catálogos, precios y fichas"
-  description="Los 21 supermercados incluidos en QuéFalta y qué ofrece cada uno: catálogo con precios, ofertas, ficha de producto, idiomas y disponibilidad regional."
+  title="21 supermercados: catálogos, ofertas, folletos y tiendas | QuéFalta"
+  description={`Catálogo con precios de ${total} supermercados de España, ofertas de la semana de ${nOffers} cadenas, folletos y dónde está cada una. Compara precios gratis y haz tu lista de la compra.`}
   alternates={{ es: '/supermercados/', ca: '/ca/supermercats/' }}
-  jsonld={itemListSchema}
+  jsonld={jsonld}
 >
-  <section class="sup container">
-    <header class="sup-head">
-      <span class="sup-eyebrow">Supermercados</span>
-      <h1 class="sup-title">Veintiún supermercados, una sola app</h1>
-      <p class="sup-lead">
-        QuéFalta incluye el catálogo y los precios de veintiún supermercados de
-        España, entre cadenas nacionales y regionales. La app te muestra los
-        disponibles en tu zona: elige cuáles quieres ver y añade sus productos
-        a una lista de la compra compartida en tiempo real.
-      </p>
-      <p class="sup-updated">
-        Actualizado el <time datetime={UPDATED}>{fmt(UPDATED)}</time>
-      </p>
+
+  <div class="sx">
+    <nav class="sx-crumbs" aria-label="Migas de pan">
+      <ol>
+        <li><a href="/">Inicio</a></li>
+        <li aria-hidden="true">›</li>
+        <li aria-current="page">Supermercados</li>
+      </ol>
+    </nav>
+
+    <!-- Cabecera en tinta: título, entradilla, cifras y logos -->
+    <header class="sx-hero">
+      <div class="sx-hero-intro">
+        <h1 class="sx-title">{total} supermercados disponibles</h1>
+        <p class="sx-lead">
+          Consulta el catálogo con precios, las ofertas de la semana, los folletos y las zonas
+          donde está cada cadena. Todo gratis y sin registro.
+        </p>
+      </div>
     </header>
 
-    <div class="sup-grid">
-      {STORES.map((s) => (
-        <a class="sup-card" href={`/supermercados/${s.slug}/`}>
-          <span class="sup-card-head">
-            <img class="sup-card-logo" src={s.logo} alt="" width="28" height="28" loading="lazy" />
-            <span class="sup-card-name">{s.name}</span>
+    <!-- Las cuatro vistas -->
+    <div class="sx-tabs" role="tablist" aria-label="Qué quieres ver">
+      {TABS.map((t, i) => (
+        <button
+          class="sx-tab"
+          role="tab"
+          type="button"
+          id={`tab-${t.id}`}
+          aria-controls={`panel-${t.id}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          data-tab={t.id}
+        >
+          <span class="sx-tab-label">
+            {t.label}
           </span>
-          <span class="sup-card-desc">{s.summary}</span>
-          <span class="sup-card-more">Ver detalles →</span>
-        </a>
+          <span class="sx-tab-sub">{t.sub}</span>
+          <span class="sx-arrow" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
+          </span>
+        </button>
       ))}
     </div>
 
-    <p class="sup-disclaimer">
-      Los precios son orientativos y proceden de las webs públicas de cada
-      cadena. QuéFalta no está afiliada, asociada ni patrocinada por ninguno de
-      estos supermercados.
-    </p>
+    <div class="sx-body">
+      <aside class="sx-side" aria-labelledby="sx-side-title">
+        <div class="sx-side-head">
+          <p class="sx-side-title" id="sx-side-title">Supermercados</p>
+          <span class="sx-side-count">{total}</span>
+        </div>
+        <ul class="sx-side-list">
+          {sorted.map((s) => (
+            <li>
+              <a class="sx-side-link" href={s.catalog}>
+                <img src={s.logo} alt="" width="22" height="22" loading="lazy" />
+                <span>{s.name}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </aside>
 
-    <aside class="sup-cta">
-      <p>
-        ¿Dudas sobre cómo funciona? Están resueltas en las
-        <a href="/preguntas/">preguntas frecuentes</a>.
+      <div class="sx-content">
+        <!-- Catálogo -->
+        <section class="sx-panel" role="tabpanel" id="panel-catalogo" aria-labelledby="tab-catalogo">
+          <div class="sx-panel-head">
+            <p class="sx-kicker">Catálogo</p>
+            <h2 class="sx-panel-title">Catálogo y precios de cada supermercado</h2>
+          </div>
+          <div class="sx-grid">
+            {stores.map((s) => (
+              <article class="sx-card">
+                <div class="sx-card-media">
+                  <img src={s.logo} alt="" width="64" height="64" loading="lazy" />                  <span class="sx-card-reveal">Ver catálogo <span aria-hidden="true">→</span></span>
+                </div>
+                <div class="sx-card-body">
+                  <p class="sx-card-meta"><span class="sx-card-scope">{s.regions ? 'Regional' : 'Nacional'}</span>{s.drops && <span>Historial de precios</span>}</p>
+                  <h3 class="sx-card-title"><a class="sx-card-link" href={s.catalog}>{s.name}</a></h3>
+                  <p class="sx-card-desc">{s.summary}</p>
+                  <div class="sx-card-foot">
+                    <span class="sx-card-cta">Catálogo de {s.name}</span>
+                    <span class="sx-arrow sx-arrow-sm" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
+                    </span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <!-- Ofertas -->
+        <section class="sx-panel" role="tabpanel" id="panel-ofertas" aria-labelledby="tab-ofertas" hidden>
+          <div class="sx-panel-head">
+            <p class="sx-kicker">Ofertas</p>
+            <h2 class="sx-panel-title">Ofertas de la semana por supermercado</h2>
+            <p class="sx-panel-lead">
+              {nOffers} cadenas con sus promociones vigentes, por secciones y con el precio rebajado.
+              Y en {nDrops}, los productos que han bajado de precio en los últimos 7 días.
+            </p>
+          </div>
+          <div class="sx-grid">
+            {stores.map((s) => (
+              <article class={`sx-card${s.offers ? '' : ' is-off'}`}>
+                <div class="sx-card-media">
+                  <img src={s.logo} alt="" width="64" height="64" loading="lazy" />
+                </div>
+                <div class="sx-card-body">
+                  <p class="sx-card-meta"><span class="sx-card-scope">{s.offers ? 'Promociones vigentes' : 'Sin ofertas'}</span></p>
+                  <h3 class="sx-card-title">{s.name}</h3>
+                  <p class="sx-card-desc">
+                    {s.offers
+                      ? `Todas las ofertas vigentes de ${s.name}, por secciones y tipo de promoción.`
+                      : NO_PROMOS.has(s.slug)
+                        ? `${s.name} no publica ofertas: mantiene sus precios sin promociones semanales.`
+                        : `Las ofertas de ${s.name} aún no están en QuéFalta.`}
+                  </p>
+                  <div class="sx-card-actions">
+                    {s.offers && <a class="sx-btn sx-btn-hot" href={s.offers}>Ver ofertas</a>}
+                    {s.drops && <a class="sx-btn" href={s.drops}>Bajadas de precio</a>}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <!-- Folletos -->
+        <section class="sx-panel" role="tabpanel" id="panel-folletos" aria-labelledby="tab-folletos" hidden>
+          <div class="sx-panel-head">
+            <p class="sx-kicker">Folletos</p>
+            <h2 class="sx-panel-title">Folletos y catálogos de ofertas</h2>
+            <p class="sx-panel-lead">
+              QuéFalta no copia los folletos: enlaza el oficial cuando la cadena tiene visor público y,
+              si no, reúne sus ofertas vigentes producto a producto.
+            </p>
+          </div>
+          <div class="sx-grid">
+            {stores.map((s) => (
+              <article class={`sx-card${s.offers ? '' : ' is-off'}`}>
+                <div class="sx-card-media">
+                  <img src={s.logo} alt="" width="64" height="64" loading="lazy" />
+                  {s.key === 'esclat' && <span class="sx-badge">Folleto</span>}
+                </div>
+                <div class="sx-card-body">
+                  <p class="sx-card-meta">
+                    <span class="sx-card-scope">
+                      {s.key === 'esclat' ? 'Folleto quincenal' : s.offers ? 'Ofertas de la semana' : 'Sin folleto'}
+                    </span>
+                  </p>
+                  <h3 class="sx-card-title">{s.name}</h3>
+                  {s.key === 'esclat' ? (
+                    <p class="sx-card-desc">
+                      Folleto oficial
+                      {folletoVigente && <>, válido del {fechaCorta(folletoVigente.from)} al {fechaCorta(folletoVigente.to)}</>}.
+                    </p>
+                  ) : (
+                    <p class="sx-card-desc">
+                      {s.offers
+                        ? `Las ofertas de la semana de ${s.name}, una a una y con su precio rebajado.`
+                        : NO_PROMOS.has(s.slug)
+                          ? `${s.name} no publica folleto de ofertas.`
+                          : `El folleto de ${s.name} aún no está en QuéFalta.`}
+                    </p>
+                  )}
+                  <div class="sx-card-actions">
+                    {s.key === 'esclat' && <a class="sx-btn sx-btn-hot" href={folleto.url} target="_blank" rel="noopener">Ver folleto ↗</a>}
+                    {s.offers && <a class={`sx-btn${s.key === 'esclat' ? '' : ' sx-btn-hot'}`} href={s.offers}>Ofertas de la semana</a>}
+                    {!s.offers && <a class="sx-btn" href={s.catalog}>Ver catálogo</a>}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <!-- Tiendas -->
+        <section class="sx-panel" role="tabpanel" id="panel-tiendas" aria-labelledby="tab-tiendas" hidden>
+          <div class="sx-panel-head">
+            <p class="sx-kicker">Tiendas</p>
+            <h2 class="sx-panel-title">Dónde hay tiendas de cada supermercado</h2>
+            <p class="sx-panel-lead">
+              {nNational} cadenas nacionales y {total - nNational} regionales. En el comparador, con tu
+              código postal, solo verás las de tu zona.
+            </p>
+          </div>
+          <div class="sx-grid">
+            {stores.map((s) => (
+              <article class="sx-card">
+                <div class="sx-card-media">
+                  <img src={s.logo} alt="" width="64" height="64" loading="lazy" />
+                  <span class={`sx-badge${s.regions ? ' sx-badge-ink' : ''}`}>{s.regions ? `${s.regions.length} ${s.regions.length === 1 ? 'comunidad' : 'comunidades'}` : 'Nacional'}</span>
+                  <span class="sx-card-reveal">{s.directory ? 'Ver tiendas' : 'Ver catálogo'} <span aria-hidden="true">→</span></span>
+                </div>
+                <div class="sx-card-body">
+                  <p class="sx-card-meta"><span class="sx-card-scope">{s.regions ? 'Regional' : 'Nacional'}</span></p>
+                  <h3 class="sx-card-title"><a class="sx-card-link" href={s.directory ?? s.catalog}>{s.name}</a></h3>
+                  <p class="sx-card-desc">
+                    {s.regions ? `Tiendas en ${s.regions.join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : 'Cadena nacional, con supermercados en la mayoría de comunidades.'}
+                  </p>
+                  <div class="sx-card-foot">
+                    <span class="sx-card-cta">{s.directory ? `${s.name} cerca de ti` : `Catálogo de ${s.name}`}</span>
+                    <span class="sx-arrow sx-arrow-sm" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg>
+                    </span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Texto: qué ofrece QuéFalta -->
+    <article class="sx-about">
+      <div class="sx-about-head">
+        <div>
+          <p class="sx-eyebrow sx-eyebrow-ink"><span class="sx-eyebrow-bar"></span>Qué es QuéFalta</p>
+          <h2 class="sx-about-title">Precios, ofertas y tu lista de la compra</h2>
+        </div>
+        <p class="sx-about-lead">
+          QuéFalta es un comparador de precios de supermercados y una app de lista de la compra
+          compartida. Reúne el catálogo de {total} cadenas de España —desde Mercadona, Carrefour,
+          Lidl, Dia o Aldi hasta supermercados regionales como Bonpreu i Esclat, Consum, Eroski,
+          Gadis o HiperDino— para que sepas qué cuesta cada producto antes de salir de casa. La web
+          es gratuita y no necesita registro.
+        </p>
+      </div>
+
+      <ol class="sx-features">
+        <li>
+          <span class="sx-feature-num">01</span>
+          <h3>Compara precios entre supermercados</h3>
+          <p>
+            Busca cualquier producto en el <a href="/">comparador</a> y verás su precio en los
+            supermercados de tu zona, de más barato a más caro y con el precio por kilo o por litro
+            para comparar formatos distintos. También tienes los
+            <a href="/precios/">precios de productos básicos</a> como la leche, los huevos o el
+            aceite comparados entre cadenas.
+          </p>
+        </li>
+        <li>
+          <span class="sx-feature-num">02</span>
+          <h3>Catálogos completos por secciones</h3>
+          <p>
+            Cada supermercado tiene su catálogo navegable por secciones y subsecciones, con buscador,
+            foto, formato y precio de cada producto. Muchos productos tienen ficha con ingredientes,
+            alérgenos y valores nutricionales cuando la cadena los publica, y una sección con sus
+            productos de marca blanca.
+          </p>
+        </li>
+        <li>
+          <span class="sx-feature-num">03</span>
+          <h3>Ofertas de la semana y folletos</h3>
+          <p>
+            En {nOffers} cadenas, QuéFalta reúne las promociones vigentes de su tienda online: precio
+            rebajado, segunda unidad con descuento, lotes y regalos, ordenados por la mayor rebaja. Es
+            la forma más rápida de revisar el folleto sin pasar páginas.
+          </p>
+        </li>
+        <li>
+          <span class="sx-feature-num">04</span>
+          <h3>Bajadas de precio</h3>
+          <p>
+            QuéFalta guarda el historial de precios de {nDrops} supermercados y señala los productos que
+            han bajado en los últimos 7 días, con el precio anterior y el porcentaje de rebaja. Útil
+            para saber cuándo conviene comprar lo que más gastas.
+          </p>
+        </li>
+        <li>
+          <span class="sx-feature-num">05</span>
+          <h3>Supermercados de tu zona</h3>
+          <p>
+            No todas las cadenas están en todas partes, y algunas cambian el surtido o el precio según
+            la región. Con tu código postal, QuéFalta solo te enseña los supermercados que tienes
+            cerca y, en las cadenas que lo permiten, los precios de tu zona o de tu tienda.
+          </p>
+        </li>
+        <li>
+          <span class="sx-feature-num">06</span>
+          <h3>Lista de la compra compartida</h3>
+          <p>
+            En la app de QuéFalta para iPhone y Android añades productos de cualquiera de estos
+            supermercados a una lista que toda tu casa ve y edita en tiempo real, ordenada por
+            pasillos y con el total estimado de la cesta. <a href="/como-funciona/">Así funciona</a>.
+          </p>
+        </li>
+      </ol>
+
+      <div class="sx-faq-wrap">
+        <div>
+          <p class="sx-eyebrow sx-eyebrow-ink"><span class="sx-eyebrow-bar"></span>Dudas</p>
+          <h2 class="sx-about-title">Preguntas frecuentes</h2>
+        </div>
+        <div class="sx-faq">
+          {FAQS.map((f) => (
+            <details>
+              <summary>{f.q}<span class="sx-faq-icon" aria-hidden="true"></span></summary>
+              <p set:html={f.a} />
+            </details>
+          ))}
+        </div>
+      </div>
+
+      <p class="sx-disclaimer">
+        Los precios son orientativos y proceden de las webs públicas de cada cadena. QuéFalta no está
+        afiliada, asociada ni patrocinada por ninguno de estos supermercados. Actualizado el
+        <time datetime={UPDATED}>{fmt(UPDATED)}</time>.
       </p>
-      <div class="sup-cta-actions">
-        <a class="sup-cta-btn" href="https://apps.apple.com/es/app/id6777720373">Descárgala en el App Store</a>
-        <a class="sup-cta-btn sup-cta-btn-play" href="https://play.google.com/store/apps/details?id=com.quefalta.app&pcampaignid=web_share&pli=1">Descárgala en Google Play</a>
+    </article>
+
+    <aside class="sx-cta">
+      <div>
+        <p class="sx-eyebrow"><span class="sx-eyebrow-bar"></span>App gratis</p>
+        <p class="sx-cta-title">La compra de tus {total} supermercados, en el móvil</p>
+      </div>
+      <div class="sx-cta-actions">
+        <a class="sx-cta-btn" href="https://apps.apple.com/es/app/id6777720373">App Store <span aria-hidden="true">↗</span></a>
+        <a class="sx-cta-btn sx-cta-btn-ghost" href="https://play.google.com/store/apps/details?id=com.quefalta.app&pcampaignid=web_share&pli=1">Google Play <span aria-hidden="true">↗</span></a>
       </div>
     </aside>
-  </section>
+  </div>
+
+  <script>
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('.sx-tab')];
+    const show = (id: string, focus = false) => {
+      const tab = tabs.find((t) => t.dataset.tab === id) ?? tabs[0];
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute('aria-controls')!);
+        if (panel) panel.hidden = !on;
+      }
+      if (focus) tab.focus();
+      return tab;
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => {
+        const tab = show(t.dataset.tab!);
+        history.replaceState(null, '', tab === tabs[0] ? location.pathname : `#${tab.dataset.tab}`);
+      });
+      t.addEventListener('keydown', (e) => {
+        const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!dir) return;
+        e.preventDefault();
+        const next = tabs[(i + dir + tabs.length) % tabs.length];
+        show(next.dataset.tab!, true);
+        next.click();
+      });
+    });
+    const fromHash = () => {
+      const id = location.hash.slice(1);
+      if (tabs.some((t) => t.dataset.tab === id)) show(id);
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+  </script>
 
   <style>
-    .sup { max-width: 880px; padding-top: 36px; }
-
-    .sup-head { text-align: center; max-width: 710px; margin: 48px auto 0; }
-    .sup-eyebrow {
-      display: inline-block; font-size: 12.5px; font-weight: 700;
-      letter-spacing: 0.02em; color: var(--accent);
+    /* Lenguaje visual traído de vraivelo.com (catálogo /shop/): Outfit muy pesada en
+       mayúsculas, eyebrows con barra ámbar, tinta + beige, tarjetas rectas que se elevan
+       con borde en tinta, flecha que gira 45° y barra «Ver…» que sube al pasar el ratón. */
+    .sx {
+      --sx-ink: #0b0d10;
+      --sx-fg: var(--ink);
+      --sx-beige: #f4f2ee;
+      --sx-beige-2: #ece9e3;
+      --sx-muted: #5b606a;
+      --sx-hi: var(--accent);
+      --sx-hi-text: var(--accent);
+      --sx-line: rgba(11, 13, 16, 0.12);
+      --sx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --sx-font: 'Outfit', var(--geo);
+      --sx-pad: clamp(16px, 3.5vw, 48px);
+      max-width: 1440px; margin: 0 auto;
+      padding: 20px var(--sx-pad) 0;
+      font-family: var(--sx-font); color: var(--sx-fg);
     }
-    .sup-title {
-      font-family: var(--geo); font-weight: 800; letter-spacing: -0.035em;
-      line-height: 1.04; font-size: clamp(30px, 5vw, 48px);
-      margin-top: 12px; color: var(--ink);
-    }
-    .sup-lead {
-      color: var(--ink-soft); font-size: clamp(16px, 1.6vw, 18px);
-      line-height: 1.55; margin: 16px auto 0; max-width: 600px;
-    }
-    .sup-updated { margin-top: 14px; font-size: 13px; color: var(--ink-faint); }
-
-    .sup-grid {
-      margin-top: 48px; display: grid; gap: 16px;
-      grid-template-columns: repeat(2, 1fr);
-    }
-    .sup-card {
-      display: flex; flex-direction: column; gap: 10px;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 20px; padding: 22px 24px;
-      box-shadow: 0 1px 2px rgba(17, 17, 20, 0.04), 0 4px 16px rgba(17, 17, 20, 0.05);
-      transition: transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1),
-                  box-shadow 0.2s cubic-bezier(0.22, 0.61, 0.36, 1);
-    }
-    .sup-card:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 8px 30px rgba(17, 17, 20, 0.08), 0 2px 8px rgba(17, 17, 20, 0.04);
-    }
-    .sup-card-head { display: flex; align-items: center; gap: 10px; }
-    .sup-card-logo { width: 28px; height: 28px; object-fit: contain; }
-    :global([data-theme="dark"]) .sup-card-logo {
-      background: #fff; border-radius: 6px; padding: 2px; box-sizing: content-box;
-    }
-    .sup-card-name {
-      font-family: var(--geo); font-weight: 700; font-size: 18px;
-      letter-spacing: -0.02em; color: var(--ink);
-    }
-    .sup-card-desc { color: var(--ink-soft); font-size: 14.5px; line-height: 1.55; }
-    .sup-card-more { color: var(--accent); font-weight: 600; font-size: 14px; margin-top: auto; }
-
-    .sup-disclaimer {
-      text-align: center; font-size: 13px; color: var(--ink-faint);
-      margin: 36px auto 0; max-width: 580px; line-height: 1.5;
+    :global([data-theme="dark"]) .sx {
+      --sx-beige: #1b1b23;
+      --sx-beige-2: #23232c;
+      --sx-muted: #a3a3ad;
+      --sx-line: rgba(255, 255, 255, 0.14);
     }
 
-    .sup-cta {
-      margin-top: 40px; text-align: center;
-      background: var(--paper-2); border: 1px solid var(--border);
-      border-radius: 20px; padding: 28px 26px;
+    /* Migas */
+    .sx-crumbs ol {
+      display: flex; gap: 8px; list-style: none; margin: 0 0 18px; padding: 0;
+      font: 700 12px/1 var(--sx-font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sx-muted);
     }
-    .sup-cta p { color: var(--ink-soft); font-size: 15.5px; line-height: 1.6; }
-    .sup-cta a { color: var(--accent); font-weight: 600; }
-    .sup-cta-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
-    .sup-cta-btn {
-      display: inline-block;
-      background: var(--accent); color: #fff !important; font-weight: 700;
-      font-size: 15px; padding: 12px 22px; border-radius: 12px;
-      transition: opacity 0.15s;
-    }
-    .sup-cta-btn:hover { opacity: 0.9; }
+    .sx-crumbs a { color: var(--sx-fg); text-decoration: none; }
+    .sx-crumbs a:hover { text-decoration: underline; text-decoration-color: var(--sx-hi); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
-    @media (max-width: 640px) {
-      .sup-grid { grid-template-columns: 1fr; }
+    /* Eyebrow con barra */
+    .sx-eyebrow {
+      display: inline-flex; align-items: center; gap: 12px; margin: 0;
+      font: 700 12px/1.2 var(--sx-font); letter-spacing: 0.24em; text-transform: uppercase; color: var(--sx-hi);
+    }
+    .sx-eyebrow-ink { color: var(--sx-hi-text); }
+    .sx-eyebrow-bar { width: 36px; height: 3px; background: var(--sx-hi); flex: 0 0 auto; }
+
+    /* Cabecera en tinta */
+    .sx-hero {
+      position: relative; overflow: hidden; isolation: isolate;
+      background: var(--accent); color: #fff;
+      padding: clamp(17px, 2.05vw, 28px) clamp(14px, 2.56vw, 36px);
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px;
+    }
+    .sx-hero-intro > * { min-width: 0; }
+    .sx-hero-intro { display: grid; gap: 8px; }
+    @media (min-width: 1024px) {
+      .sx-title { white-space: nowrap; }
+    }
+    .sx-title {
+      margin: 0;
+      font: 900 clamp(17px, 2.18vw, 32px)/1 var(--sx-font); letter-spacing: -0.035em;
+      text-transform: uppercase; text-wrap: balance; color: #fff;
+    }
+    .sx-lead { margin: 0; max-width: 576px; font-size: 15.6px; line-height: 1.5; color: #fff; }
+
+
+
+    /* Los cuatro bloques: mismo ancho, separados 8 px */
+    .sx-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .sx-tab {
+      position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'label arrow' 'sub arrow';
+      align-items: end; row-gap: 2px; column-gap: 12px; text-align: left;
+      min-height: 66px; padding: 13px;
+      background: var(--sx-beige); border: 1.5px solid transparent; color: var(--sx-fg);
+      font-family: var(--sx-font); cursor: pointer;
+      transition: transform 0.5s var(--sx-ease), box-shadow 0.5s var(--sx-ease), border-color 0.3s ease, background 0.3s ease, color 0.3s ease;
+    }
+    .sx-tab::after {
+      content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--sx-hi);
+      transition: width 0.5s var(--sx-ease);
+    }
+    .sx-tab-label {
+      grid-area: label; display: flex; align-items: baseline; gap: 10px;
+      font: 900 clamp(16.8px, 1.692vw, 22.8px)/1 var(--sx-font); letter-spacing: -0.03em; text-transform: uppercase;
+    }
+    .sx-tab-label small { font: 800 14px/1 var(--sx-font); letter-spacing: 0; color: var(--sx-hi-text); }
+    .sx-tab-sub { grid-area: sub; font: 500 13.2px/1.3 var(--sx-font); color: var(--sx-muted); }
+    .sx-tab .sx-arrow { grid-area: arrow; width: 26px; height: 26px; }
+    .sx-tab .sx-arrow svg { width: 11px; height: 11px; }
+    .sx-tab[aria-selected='true'] { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .sx-tab[aria-selected='true'] .sx-tab-sub { color: #fff; }
+    .sx-tab[aria-selected='true']::after { width: 100%; background: #fff; }
+    .sx-tab[aria-selected='true'] .sx-arrow { background: #fff; color: var(--accent); transform: rotate(45deg); }
+    .sx-tab:focus-visible { outline: 3px solid var(--sx-hi); outline-offset: 2px; }
+
+    .sx-arrow {
+      display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+      background: #fff; color: var(--sx-ink);
+      transition: background 0.35s ease, transform 0.45s var(--sx-ease), color 0.35s ease;
+    }
+    .sx-arrow-sm { width: 34px; height: 34px; background: var(--sx-beige); color: var(--sx-fg); }
+
+    /* Cuerpo: lateral + paneles */
+    .sx-body {
+      display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: clamp(24px, 3vw, 48px);
+      align-items: start; margin-top: 40px;
+    }
+    .sx-side {
+      position: sticky; top: 76px;
+      max-height: calc(100vh / var(--qf-zoom, 1) - 92px); overflow-y: auto; overscroll-behavior: contain;
+      padding: 22px 18px; background: var(--sx-beige); scrollbar-width: thin;
+    }
+    .sx-side-head {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+      padding-bottom: 14px; margin-bottom: 10px; border-bottom: 2px solid var(--sx-fg);
+    }
+    .sx-side-title { margin: 0; font: 900 21px/1.2 var(--sx-font); letter-spacing: -0.02em; text-transform: uppercase; color: var(--sx-fg); }
+    .sx-side-count { font: 800 13px/1 var(--sx-font); color: var(--sx-hi-text); }
+    .sx-side-list { list-style: none; margin: 0; padding: 0; }
+    .sx-side-link {
+      display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 8px;
+      font: 600 15px/1.25 var(--sx-font); color: var(--sx-fg); text-decoration: none;
+      transition: background 0.2s ease;
+    }
+    .sx-side-link span {
+      background-image: linear-gradient(var(--sx-hi), var(--sx-hi)); background-repeat: no-repeat;
+      background-position: 0 100%; background-size: 0 2px; transition: background-size 0.4s var(--sx-ease);
+    }
+    .sx-side-link img { width: 22px; height: 22px; object-fit: contain; flex: 0 0 auto; background: #fff; padding: 3px; box-sizing: content-box; }
+
+    .sx-panel-head { padding-bottom: 18px; margin-bottom: 22px; border-bottom: 1px solid var(--sx-line); }
+    .sx-kicker { margin: 0 0 8px; font: 800 12px/1 var(--sx-font); letter-spacing: 0.2em; text-transform: uppercase; color: var(--sx-hi-text); }
+    .sx-panel-title { margin: 0; font: 900 clamp(21px, 2.08vw, 30px)/1 var(--sx-font); letter-spacing: -0.035em; text-transform: uppercase; color: var(--sx-fg); text-wrap: balance; }
+    .sx-panel-lead { margin: 12px 0 0; max-width: 720px; font-size: 16px; line-height: 1.6; color: var(--sx-muted); }
+
+    /* Tarjetas */
+    .sx-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); }
+    .sx-card {
+      position: relative; display: flex; flex-direction: column;
+      background: var(--surface); border: 1px solid var(--sx-line);
+      transition: transform 0.5s var(--sx-ease), box-shadow 0.5s var(--sx-ease), border-color 0.3s ease;
+    }
+    .sx-card-media {
+      position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden;
+      background: var(--sx-beige);
+    }
+    .sx-card-media img {
+      width: 64px; height: 64px; object-fit: contain; background: #fff; padding: 12px; box-sizing: content-box;
+      box-shadow: 0 12px 30px -18px rgba(11, 13, 16, 0.5);
+      transition: transform 0.7s var(--sx-ease);
+    }
+    .sx-badge {
+      position: absolute; top: 12px; left: 12px; padding: 6px 10px; border-radius: 999px;
+      font: 800 10.5px/1 var(--sx-font); letter-spacing: 0.14em; text-transform: uppercase;
+      background: var(--sx-hi); color: #fff;
+    }
+    .sx-badge-ink { background: var(--sx-ink); color: #fff; }
+    .sx-card-reveal {
+      position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px; padding: 11px;
+      background: var(--sx-ink); color: #fff; font: 800 12px/1 var(--sx-font); letter-spacing: 0.16em; text-transform: uppercase;
+      transform: translateY(101%); transition: transform 0.45s var(--sx-ease);
+    }
+    .sx-card-reveal span { color: #8fb6e6; }
+    .sx-card-body { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 16px 18px 18px; }
+    .sx-card-meta {
+      display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0;
+      font: 700 11px/1.3 var(--sx-font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sx-muted);
+    }
+    .sx-card-scope { color: var(--sx-hi-text); font-weight: 800; }
+    .sx-card-title { margin: 0; font: 900 clamp(20px, 1.6vw, 24px)/1.1 var(--sx-font); letter-spacing: -0.025em; color: var(--sx-fg); }
+    .sx-card-link {
+      color: inherit; text-decoration: none;
+      background-image: linear-gradient(var(--sx-hi), var(--sx-hi)); background-repeat: no-repeat;
+      background-position: 0 100%; background-size: 0 3px; transition: background-size 0.45s var(--sx-ease);
+    }
+    /* Enlace estirado: toda la tarjeta es clicable */
+    .sx-card-link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+    .sx-card-link:focus-visible { outline: none; }
+    .sx-card:has(.sx-card-link:focus-visible) { outline: 3px solid var(--sx-hi); outline-offset: 2px; }
+    .sx-card-desc { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--sx-muted); }
+    .sx-card-foot {
+      display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--sx-line);
+    }
+    .sx-card-cta { font: 800 12px/1.3 var(--sx-font); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sx-fg); }
+    .sx-card-foot .sx-arrow { margin-left: auto; }
+    .sx-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--sx-line); }
+    .sx-btn {
+      display: inline-flex; align-items: center; min-height: 36px; padding: 8px 14px;
+      border: 1.5px solid var(--sx-line); border-radius: 999px;
+      font: 800 12px/1 var(--sx-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--sx-fg); text-decoration: none;
+      transition: border-color 0.3s ease, background 0.3s ease, color 0.3s ease;
+    }
+    .sx-btn:hover { border-color: var(--sx-fg); }
+    .sx-btn-hot { background: var(--sx-ink); border-color: var(--sx-ink); color: #fff; }
+    .sx-btn-hot:hover { background: var(--sx-hi); border-color: var(--sx-hi); color: #fff; }
+    :global([data-theme="dark"]) .sx-btn-hot { background: #fff; border-color: #fff; color: var(--sx-ink); }
+    .sx-card.is-off { background: transparent; }
+    .sx-card.is-off .sx-card-media img { filter: grayscale(1); opacity: 0.55; }
+
+    @media (hover: hover) {
+      .sx-tab:hover { transform: translateY(-4px); border-color: var(--sx-fg); box-shadow: 0 24px 48px -28px rgba(11, 13, 16, 0.55); }
+      .sx-tab:hover::after { width: 100%; }
+      .sx-tab:hover .sx-arrow { background: var(--sx-hi); color: #fff; transform: rotate(45deg); }
+      .sx-tab[aria-selected='true']:hover { border-color: var(--accent); }
+      .sx-tab[aria-selected='true']:hover .sx-arrow { background: #fff; color: var(--accent); }
+      .sx-side-link:hover { background: #fff; }
+      :global([data-theme="dark"]) .sx-side-link:hover { background: var(--sx-beige-2); }
+      .sx-side-link:hover span { background-size: 100% 2px; }
+      .sx-card:hover { transform: translateY(-6px); border-color: var(--sx-fg); box-shadow: 0 24px 48px -28px rgba(11, 13, 16, 0.55); }
+      .sx-card:hover .sx-card-media img { transform: scale(1.1); }
+      .sx-card:hover .sx-card-reveal { transform: translateY(0); }
+      .sx-card:hover .sx-card-link { background-size: 100% 3px; }
+      .sx-card:hover .sx-arrow-sm { background: var(--sx-hi); color: #fff; transform: rotate(45deg); }
+    }
+
+    /* Texto SEO */
+    .sx-about { margin-top: clamp(64px, 9vw, 120px); }
+    .sx-about-head { display: grid; gap: 20px; align-items: end; }
+    @media (min-width: 1024px) { .sx-about-head { grid-template-columns: minmax(0, 1fr) 30rem; column-gap: 56px; } }
+    .sx-about-title {
+      margin: 14px 0 0; font: 900 clamp(27px, 3.68vw, 58px)/0.92 var(--sx-font); letter-spacing: -0.045em;
+      text-transform: uppercase; text-wrap: balance; color: var(--sx-fg);
+    }
+    .sx-about-lead { margin: 0; font-size: 16.5px; line-height: 1.65; color: var(--sx-muted); }
+    .sx-about a { color: var(--sx-fg); font-weight: 700; text-decoration: underline; text-decoration-color: var(--sx-hi); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+    .sx-features {
+      list-style: none; margin: 48px 0 0; padding: 0;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 36px;
+    }
+    .sx-features li { border-top: 2px solid var(--sx-fg); padding-top: 18px; }
+    .sx-feature-num { font: 800 13px/1 var(--sx-font); letter-spacing: 0.14em; color: var(--sx-hi-text); }
+    .sx-features h3 { margin: 12px 0 0; font: 800 22px/1.15 var(--sx-font); letter-spacing: -0.02em; color: var(--sx-fg); }
+    .sx-features p { margin: 10px 0 0; font-size: 15px; line-height: 1.65; color: var(--sx-muted); }
+
+    .sx-faq-wrap { margin-top: clamp(64px, 8vw, 104px); display: grid; gap: 28px; }
+    @media (min-width: 1024px) { .sx-faq-wrap { grid-template-columns: 22rem minmax(0, 1fr); column-gap: 56px; align-items: start; } }
+    .sx-faq-wrap .sx-about-title { font-size: clamp(26px, 2.56vw, 38px); overflow-wrap: anywhere; }
+    .sx-faq { border-top: 2px solid var(--sx-fg); }
+    .sx-faq details { border-bottom: 1px solid var(--sx-line); }
+    .sx-faq summary {
+      cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      padding: 20px 0; font: 800 18px/1.3 var(--sx-font); letter-spacing: -0.01em; color: var(--sx-fg);
+      transition: color 0.2s ease;
+    }
+    .sx-faq summary::-webkit-details-marker { display: none; }
+    .sx-faq summary:hover { color: var(--sx-hi-text); }
+    .sx-faq-icon { position: relative; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--sx-beige); transition: background 0.3s ease, transform 0.45s var(--sx-ease); }
+    .sx-faq-icon::before, .sx-faq-icon::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 2px; background: var(--sx-fg); transform: translate(-50%, -50%); }
+    .sx-faq-icon::after { transform: translate(-50%, -50%) rotate(90deg); }
+    .sx-faq details[open] .sx-faq-icon { background: var(--sx-hi); transform: rotate(45deg); }
+    .sx-faq details[open] .sx-faq-icon::before, .sx-faq details[open] .sx-faq-icon::after { background: #fff; }
+    .sx-faq details p { margin: 0; padding: 0 48px 22px 0; font-size: 15.5px; line-height: 1.7; color: var(--sx-muted); }
+
+    .sx-disclaimer { margin: 48px 0 0; font-size: 13px; line-height: 1.55; color: var(--sx-muted); max-width: 720px; }
+
+    .sx-cta {
+      margin-top: 40px; background: var(--sx-ink); color: #fff;
+      padding: clamp(28px, 4vw, 52px); display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px;
+    }
+    .sx-cta .sx-eyebrow { color: #8fb6e6; }
+    .sx-cta-title { margin: 14px 0 0; max-width: 16ch; font: 900 clamp(22px, 2.88vw, 42px)/0.95 var(--sx-font); letter-spacing: -0.04em; text-transform: uppercase; color: #fff; }
+    .sx-cta-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .sx-cta-btn {
+      display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 14px 24px; border-radius: 999px;
+      background: var(--sx-hi); color: #fff !important; text-decoration: none;
+      font: 800 14px/1 var(--sx-font); letter-spacing: 0.08em; text-transform: uppercase;
+      transition: background 0.3s ease, transform 0.45s var(--sx-ease), color 0.3s ease;
+    }
+    .sx-cta-btn:hover { background: color-mix(in srgb, var(--accent) 85%, #fff); transform: translateY(-2px); }
+    .sx-cta-btn-ghost { background: transparent; color: #fff !important; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4); }
+    .sx-cta-btn-ghost:hover { background: #fff; color: var(--sx-ink) !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sx-tab, .sx-tab::after, .sx-card, .sx-card-media img, .sx-card-reveal, .sx-arrow, .sx-faq-icon { transition: none; }
+    }
+
+    @media (max-width: 1100px) {
+      .sx-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sx-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    /* Móvil: el lateral pasa a una fila deslizable. */
+    @media (max-width: 900px) {
+      .sx-body { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 28px; }
+      .sx-side { position: static; max-height: none; overflow: visible; padding: 16px 0 12px; margin: 0 calc(-1 * var(--sx-pad)); }
+      .sx-side-head { margin: 0 var(--sx-pad) 12px; }
+      .sx-side-list { display: flex; gap: 8px; overflow-x: auto; padding: 0 var(--sx-pad); scrollbar-width: none; }
+      .sx-side-list::-webkit-scrollbar { display: none; }
+      .sx-side-link { white-space: nowrap; background: #fff; border: 1px solid var(--sx-line); border-radius: 999px; padding: 6px 14px 6px 6px; min-height: 40px; }
+      :global([data-theme="dark"]) .sx-side-link { background: var(--sx-beige-2); }
+      .sx-side-link img { border-radius: 50%; }
+    }
+    @media (max-width: 600px) {
+      .sx-hero { padding: 14px 12px; }
+      .sx-title { font-size: clamp(15px, 4.64vw, 22px); }
+      .sx-lead { font-size: 14.4px; }
+      .sx-eyebrow { letter-spacing: 0.16em; }
+      .sx-tab { min-height: 72px; padding: 9px 9px 10px; }
+      .sx-tab .sx-arrow { display: none; }
+      .sx-tab-sub { font-size: 13.2px; }
+      .sx-tab-label { font-size: 15.6px; gap: 6px; flex-wrap: wrap; }
+      .sx-tab-label small { font-size: 12px; }
+      .sx-features { grid-template-columns: minmax(0, 1fr); }
+      .sx-faq details p { padding-right: 0; }
     }
   </style>
 </Layout>

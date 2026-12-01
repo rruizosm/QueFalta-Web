@@ -1,0 +1,30 @@
+---
+// Enlaces entre las páginas de ofertas (o de bajadas) de todas las cadenas.
+import { STORES } from '../../data/supermercados.js';
+import { offersPagePath } from '../../lib/ofertas.js';
+import { dropsPagePath } from '../../lib/bajadas.js';
+
+interface Props { store: string; lang: 'es' | 'ca'; page: 'ofertas' | 'bajadas' }
+const { store, lang, page } = Astro.props;
+const ca = lang === 'ca';
+const path = page === 'ofertas' ? offersPagePath : dropsPagePath;
+const others = STORES
+  .map((s) => ({ ...s, key: s.slug === 'bonpreu' ? 'esclat' : s.slug }))
+  .filter((s) => s.key !== store && path(s.key, lang));
+const title = page === 'ofertas'
+  ? (ca ? "Ofertes d'altres supermercats" : 'Ofertas de otros supermercados')
+  : (ca ? "Baixades de preu d'altres supermercats" : 'Bajadas de precio de otros supermercados');
+const prefix = page === 'ofertas' ? (ca ? 'Ofertes' : 'Ofertas') : (ca ? 'Baixades' : 'Bajadas');
+---
+
+<section class="cat-block">
+  <h2 class="cat-h2">{title}</h2>
+  <div class="cat-chips">
+    {others.map((s) => (
+      <a class="cat-chip" href={path(s.key, lang)}>
+        <img src={s.logo} alt="" width="22" height="22" loading="lazy" />
+        {prefix} {s.name}
+      </a>
+    ))}
+  </div>
+</section>

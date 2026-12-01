@@ -1,0 +1,43 @@
+/* Páginas /supermercados/<súper>/folleto/ y /ca/supermercats/<súper>/fullet/.
+   Cabecera, migas y preguntas vienen de ofertas.css; aquí, lo propio. */
+
+.fl [hidden] { display: none; }
+
+.fl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; list-style: none; padding: 0; }
+.fl-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; height: 100%;
+  padding: 20px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface);
+  transition: border-color 0.15s, transform 0.15s;
+}
+.fl-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.fl-card.is-current { border-color: var(--accent); background: var(--accent-light); }
+.fl-card strong { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.fl-tag { font: 700 11px/1 var(--geo); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.fl-dates { font-size: 15px; color: var(--ink-soft); }
+.fl-open { margin-top: auto; padding-top: 10px; font-size: 14.5px; font-weight: 700; color: var(--accent); }
+.fl-all { justify-content: center; }
+.fl-note { margin-top: 12px; font-size: 13px; line-height: 1.5; color: var(--ink-faint); }
+
+.fl-top { margin-top: 44px; }
+.fl-top h2 { font-size: clamp(22px, 2.6vw, 28px); font-weight: 800; letter-spacing: -0.03em; }
+.fl-top > p { margin-top: 4px; font-size: 14px; color: var(--ink-faint); }
+.fl-top ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; padding: 0; list-style: none; }
+.fl-top li a {
+  display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 14px;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--surface);
+  transition: border-color 0.15s;
+}
+.fl-top li a:hover { border-color: var(--accent); }
+.fl-top img { align-self: center; width: 120px; height: 120px; object-fit: contain; border-radius: 10px; background: #fff; }
+.fl-badge { align-self: flex-start; padding: 3px 8px; border-radius: 999px; background: var(--accent-light); font-size: 12px; font-weight: 700; color: var(--accent); }
+.fl-name { font-size: 14px; line-height: 1.35; color: var(--ink); }
+.fl-price { display: flex; align-items: baseline; gap: 8px; margin-top: auto; }
+.fl-price strong { font-size: 18px; font-weight: 800; color: var(--ink); }
+.fl-price s { font-size: 13px; color: var(--ink-faint); }
+.fl-more { font-size: 14.5px; font-weight: 700; color: var(--accent); }
+.fl-more:hover { text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .fl-top ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .fl-top img { width: 96px; height: 96px; }
+}

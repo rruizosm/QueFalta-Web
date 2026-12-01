@@ -1,11 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LangProvider } from '../comparador/i18n.jsx';
-import { Icon, ProductCard, SkeletonCard } from '../comparador/ui.jsx';
+import { markGenerated } from '../../lib/fichas.js';
+import { Icon, ProductCard, SkeletonCard, StoreLogo } from '../comparador/ui.jsx';
+import { offersPagePath } from '../../lib/ofertas.js';
+import { dropsPagePath, hasDrops } from '../../lib/bajadas.js';
 import { withAds, withCardAds, useGridColumns } from '../comparador/AdInFeed.jsx';
 import { KIND_LABEL, KIND_ORDER, byDiscount, unpackOffer } from '../../lib/ofertas.js';
+import { categoryNavTree } from '../../lib/categoriasNav.js';
 
-// Ofertas de un súper en /ofertas/<slug>/: bloque de mayores rebajas y, debajo,
-// el mismo diseño que la vista de súper del comparador (lateral + tarjetas),
+// Ofertas de un súper en /ofertas/<slug>/ (sin bloque de mayores rebajas: retirado
+// a petición del usuario): la misma vista y las mismas clases que el catálogo
+// (cabecera azul, lateral y tarjetas; estilos en catalog.css, según DESIGN.md),
 // filtrando por categoría y por tipo de oferta. El HTML inicial (lo que lee
 // Google) sale de las props; el resto se carga de datos.json y se filtra aquí.
 
@@ -32,6 +37,12 @@ const COPY = {
     reset: 'Quitar filtros',
     scrollLeft: 'Anteriores',
     scrollRight: 'Siguientes',
+    catalogTitle: 'Catálogo',
+    catalogSub: 'Todos los productos y precios',
+    dropsTitle: 'Bajadas de precio',
+    dropsSub: 'Lo que ha bajado esta semana',
+    offersTitle: 'Ofertas',
+    offersSub: 'Rebajas, 2ª unidad, 3x2 y lotes',
   },
   ca: {
     top: 'Les rebaixes més grans',
@@ -53,6 +64,12 @@ const COPY = {
     reset: 'Treure els filtres',
     scrollLeft: 'Anteriors',
     scrollRight: 'Següents',
+    catalogTitle: 'Catàleg',
+    catalogSub: 'Tots els productes i preus',
+    dropsTitle: 'Baixades de preu',
+    dropsSub: 'El que ha baixat aquesta setmana',
+    offersTitle: 'Ofertes',
+    offersSub: 'Rebaixes, 2a unitat, 3x2 i lots',
   },
 };
 
@@ -113,8 +130,36 @@ function FilterSection({ id, title, open, onToggle, selected, children }) {
   );
 }
 
-function FilterNav({ c, lang, categories, catCounts, kindCounts, cat, kind, onCat, onKind, open, onToggle }) {
+function CategoryBranch({ node, lang, selected, catCounts, onCat, nested = false }) {
+  const [expanded, setExpanded] = useState(true);
+  const childrenId = useId();
+  const Item = node.href ? 'a' : 'button';
+  const active = selected === node.id;
+  const count = node.href ? node.count : (catCounts[node.id] ?? 0);
+  return (
+    <li>
+      <div className="ofb-category-row">
+        <Item href={node.href} type={node.href ? undefined : 'button'}
+          className={`${nested ? 'ofb-category-child' : 'cmp-side-root'}${active ? ' is-on' : ''}${count ? '' : ' is-empty'}`}
+          aria-current={active ? 'page' : undefined} onClick={node.href ? undefined : () => onCat(node.id)}>
+          <span>{node.name[lang]}</span>
+          <em className="ofb-count">{count}</em>
+        </Item>
+        {node.children.length > 0 && <button type="button" className="ofb-category-toggle"
+          aria-expanded={expanded} aria-controls={childrenId}
+          aria-label={`${lang === 'ca' ? (expanded ? 'Plegar' : 'Desplegar') : (expanded ? 'Contraer' : 'Expandir')} ${node.name[lang]}`}
+          onClick={() => setExpanded((value) => !value)}><Chevron open={expanded} /></button>}
+      </div>
+      {node.children.length > 0 && <ul id={childrenId} className="cmp-side-sub" hidden={!expanded}>
+        {node.children.map((child) => <CategoryBranch key={child.id} node={child} lang={lang} selected={selected} catCounts={catCounts} onCat={onCat} nested />)}
+      </ul>}
+    </li>
+  );
+}
+
+function FilterNav({ allHref, categoryPage, allTotal, c, lang, categories, catCounts, kindCounts, cat, kind, onCat, onKind, open, onToggle }) {
   const catName = categories.find((g) => g.id === cat)?.name[lang];
+  const All = allHref ? "a" : "button";
   return (
     <div className="ofb-nav">
       {kindCounts.all != null && Object.keys(kindCounts.base).length > 0 && <FilterSection id="kinds" title={c.kinds} open={open.kinds} onToggle={() => onToggle('kinds')} selected={kind && KIND_LABEL[lang][kind]}>
@@ -139,28 +184,39 @@ function FilterNav({ c, lang, categories, catCounts, kindCounts, cat, kind, onCa
         </ul>
       </FilterSection>}
       <FilterSection id="cats" title={c.categories} open={open.cats} onToggle={() => onToggle('cats')} selected={catName}>
-        <button type="button" className={`cmp-side-all${cat ? '' : ' is-on'}`} aria-current={cat ? undefined : 'true'} onClick={() => onCat(null)}>
+        <All href={allHref} type={allHref ? undefined : "button"} className={`cmp-side-all${(cat || categoryPage) ? '' : ' is-on'}`} aria-current={(cat || categoryPage) ? undefined : 'page'} onClick={allHref ? undefined : () => onCat(null)}>
           <span>{c.allOffers}</span>
-          <em className="ofb-count">{catCounts.all}</em>
-        </button>
+          <em className="ofb-count">{allTotal ?? catCounts.all}</em>
+        </All>
         <ul className="cmp-side-list">
-          {categories.map((g) => (
-            <li key={g.id}>
-              <button
-                type="button"
-                className={`cmp-side-root${cat === g.id ? ' is-on' : ''}${catCounts[g.id] ? '' : ' is-empty'}`}
-                aria-current={cat === g.id ? 'true' : undefined}
-                onClick={() => onCat(g.id)}
-              >
-                <span>{g.name[lang]}</span>
-                <em className="ofb-count">{catCounts[g.id] ?? 0}</em>
-              </button>
-            </li>
-          ))}
+          {categoryNavTree(categories).map((node) => <CategoryBranch key={node.id} node={node} lang={lang} selected={categoryPage ?? cat} catCounts={catCounts} onCat={onCat} />)}
         </ul>
       </FilterSection>
     </div>
   );
+}
+
+const LINK_ICONS = {
+  catalog: <><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /></>,
+  drops: <><path d="M3 7l6 6 4-4 8 8" /><path d="M21 11v6h-6" /></>,
+  offers: <><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" /><circle cx="7.5" cy="7.5" r="1.5" /></>,
+};
+
+/** Bloques sobre los filtros (en tableta, en la cabecera), como en el catálogo:
+ *  al catálogo y a la otra página de la cadena (bajadas u ofertas). */
+function StoreLinks({ links }) {
+  return links.map((l) => (
+    <a key={l.id} className="cmp-drops" href={l.href}>
+      <span className="cmp-drops-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">{LINK_ICONS[l.id]}</svg>
+      </span>
+      <span className="cmp-drops-copy">
+        <span className="cmp-drops-title">{l.title}</span>
+        <span className="cmp-drops-sub">{l.sub}</span>
+      </span>
+      <Icon.arrow width="16" height="16" className="cmp-drops-go" />
+    </a>
+  ));
 }
 
 function TopRow({ c, items }) {
@@ -189,16 +245,16 @@ function TopRow({ c, items }) {
   );
 }
 
-function Browser({ lang, store, categories, kinds, top, initial, total, dataUrl, mode = 'ofertas' }) {
+function Browser({ lang, store, categories, kinds, top, initial, total, dataUrl, scopedRows, categoryPage, categoryTitle, allHref, allTotal, mode = 'ofertas', heading, lead, catalogHref, catalogLabel }) {
   const [gridCols, gridRef] = useGridColumns();
   const base = COPY[lang] ?? COPY.es;
   const c = mode === 'bajadas' ? { ...base, ...(DROP_COPY[lang] ?? DROP_COPY.es) } : base;
-  const [rows, setRows] = useState(null);
+  const [rows, setRows] = useState(scopedRows ?? null);
   const [failed, setFailed] = useState(false);
   const [cat, setCat] = useState(null);
   const [kind, setKind] = useState(null);
   const [order, setOrder] = useState('discount');
-  const [visible, setVisible] = useState(PAGE);
+  const [visible, setVisible] = useState(scopedRows ? scopedRows.length : PAGE);
   const [drawer, setDrawer] = useState(false);
   // Secciones del lateral abiertas (compartido por el lateral y el cajón móvil).
   const [open, setOpen] = useState({ kinds: true, cats: true });
@@ -207,11 +263,16 @@ function Browser({ lang, store, categories, kinds, top, initial, total, dataUrl,
 
   useEffect(() => {
     const p = readParams();
-    setCat(p.cat);
+    if (allHref && p.cat) {
+      const target = categories.find((g) => (g.legacyId ?? g.id) === p.cat)?.href;
+      if (target) { window.location.replace(target); return; }
+    }
+    setCat(allHref ? null : p.cat);
     setKind(p.kind);
     setOrder(p.order);
     // Compilada se sirve tal cual; `astro dev` (trailingSlash: always) la quiere con barra.
     const get = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))));
+    if (scopedRows) return;
     get(dataUrl)
       .catch(() => get(`${dataUrl}/`))
       .then((d) => setRows(d.rows))
@@ -241,16 +302,13 @@ function Browser({ lang, store, categories, kinds, top, initial, total, dataUrl,
   }, [drawer]);
 
   const all = useMemo(() => (rows ?? initial).map((r) => unpackOffer(r, store, lang)), [rows, initial, store, lang]);
-  const topItems = useMemo(() => top.map((r) => unpackOffer(r, store, lang)), [top, store, lang]);
   const filtering = !!(cat || kind || order !== 'discount');
   const waiting = !rows && filtering && !failed;
 
   const filtered = useMemo(() => all
     .filter((p) => (!cat || p.category === cat) && (!kind || p.kind === kind))
     .sort(SORTERS[order]), [all, cat, kind, order]);
-  // Sin filtros, las mayores rebajas ya están arriba: no se repiten en la lista.
-  const topIds = useMemo(() => new Set(top.map((r) => String(r.i))), [top]);
-  const listed = useMemo(() => (filtering ? filtered : filtered.filter((p) => !topIds.has(p.id))), [filtering, filtered, topIds]);
+  const listed = filtered;
 
   // Recuentos cruzados: categorías según el tipo elegido y al revés.
   const catCounts = useMemo(() => {
@@ -278,43 +336,71 @@ function Browser({ lang, store, categories, kinds, top, initial, total, dataUrl,
   const onKind = choose(setKind);
 
   const catName = categories.find((g) => g.id === cat)?.name[lang];
-  const title = catName ?? c.allOffers;
+  const title = categoryTitle ?? catName ?? c.allOffers;
   const count = rows ? filtered.length : (filtering ? null : total);
   const shown = listed.slice(0, visible);
   const hasMore = rows ? listed.length > visible : total > shown.length;
 
   const nav = (
-    <FilterNav c={c} lang={lang} categories={categories} catCounts={catCounts} kindCounts={kindCounts} cat={cat} kind={kind} onCat={onCat} onKind={onKind} open={open} onToggle={toggleSection} />
+    <FilterNav allHref={allHref} allTotal={allTotal} categoryPage={categoryPage} c={c} lang={lang} categories={categories} catCounts={catCounts} kindCounts={kindCounts} cat={cat} kind={kind} onCat={onCat} onKind={onKind} open={open} onToggle={toggleSection} />
   );
 
+  const other = mode === 'bajadas'
+    ? { id: 'offers', href: offersPagePath(store, lang), title: c.offersTitle, sub: c.offersSub }
+    : { id: 'drops', href: hasDrops(store) ? dropsPagePath(store, lang) : null, title: c.dropsTitle, sub: c.dropsSub };
+  const links = [{ id: 'catalog', href: catalogHref, title: c.catalogTitle, sub: c.catalogSub }, other].filter((l) => l.href);
+  const chosen = [categoryTitle ?? catName, kind && KIND_LABEL[lang][kind]].filter(Boolean).join(' · ');
+
   return (
-    <div className="cmp ofb">
-      <TopRow c={c} items={topItems} />
+    <div className="cmp cmp-embedded ofb">
+      <div className="cmp-store">
+      <header className="cmp-store-head">
+        <div className="cmp-store-head-inner">
+          <div className="cmp-store-title">
+            <StoreLogo store={store} size={64} />
+            <div>
+              <h1>{heading}</h1>
+              <p dangerouslySetInnerHTML={{ __html: lead }} />
+              <p><a className="ofb-head-link" href={catalogHref}>{catalogLabel} →</a></p>
+            </div>
+          </div>
+          <div className="cmp-store-head-promos"><StoreLinks links={links} /></div>
+        </div>
+      </header>
 
-      <div className="cmp-store-layout ofb-layout">
-        <aside className="cmp-side ofb-side">{nav}</aside>
+      <div className="cmp-store-layout">
+        <aside className="cmp-side">
+          <StoreLinks links={links} />
+          {nav}
+        </aside>
 
-        <section className="cmp-store-main ofb-main" ref={mainRef}>
-          <button type="button" className="cmp-side-open" onClick={() => setDrawer(true)}>
-            <Icon.list width="18" height="18" />
-            <span>{c.filters}</span>
-            <em>{[catName, kind && KIND_LABEL[lang][kind]].filter(Boolean).join(' · ') || c.allOffers}</em>
-          </button>
-
+        <section className="cmp-store-main" ref={mainRef}>
           <div className="cmp-results-head">
             <div>
               {kind && <span className="cmp-eyebrow">{KIND_LABEL[lang][kind]}</span>}
               <h2 aria-live="polite">{title}</h2>
               {count != null && <p className="cmp-store-count">{c.offers(count)}</p>}
             </div>
-            <label className="cmp-sort">
-              <span>{c.sort}</span>
-              <select value={order} onChange={(e) => choose(setOrder)(e.target.value)}>
-                <option value="discount">{c.sortDiscount}</option>
-                <option value="price">{c.sortPrice}</option>
-                <option value="name">{c.sortName}</option>
-              </select>
-            </label>
+            <div className="cmp-store-tools">
+              {/* Filtros (sin lateral, ≤820 px): solo el icono, junto a «Ordenar». */}
+              <button
+                type="button"
+                className={`cmp-side-open${chosen ? ' is-filtered' : ''}`}
+                onClick={() => setDrawer(true)}
+                aria-label={`${c.filters}: ${chosen || c.allOffers}`}
+                title={c.filters}
+              >
+                <Icon.list width="18" height="18" />
+              </button>
+              <label className="cmp-sort">
+                <span>{c.sort}</span>
+                <select value={order} onChange={(e) => choose(setOrder)(e.target.value)}>
+                  <option value="discount">{c.sortDiscount}</option>
+                  <option value="price">{c.sortPrice}</option>
+                  <option value="name">{c.sortName}</option>
+                </select>
+              </label>
+            </div>
           </div>
 
           {waiting ? (
@@ -359,10 +445,13 @@ function Browser({ lang, store, categories, kinds, top, initial, total, dataUrl,
           </aside>
         </div>
       )}
+      </div>
     </div>
   );
 }
 
 export default function OffersBrowser(props) {
+  // Antes de pintar: las fichas generadas de lo que trae el HTML (ver lib/fichas.js).
+  markGenerated(props.generated);
   return <LangProvider lang={props.lang}><Browser {...props} /></LangProvider>;
 }

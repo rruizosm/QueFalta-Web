@@ -5,9 +5,10 @@
 //
 // PostgREST no compara dos columnas, así que «ha bajado» es price_delta_pct < 0.
 
-/** Cadenas con historial de precios (BM no lo guarda). */
+/** Cadenas con historial de precios. BM lo guarda por ubicación en
+ *  catalog_location_price_changes (ver fetchLocationDrops en comparadorApi). */
 export const DROP_STORES = [
-  'mercadona', 'carrefour', 'dia', 'aldi', 'alcampo', 'lidl', 'consum', 'eroski', 'esclat', 'bonarea',
+  'mercadona', 'carrefour', 'dia', 'aldi', 'alcampo', 'lidl', 'bm', 'consum', 'eroski', 'esclat', 'bonarea',
   'sorli', 'caprabo', 'condis', 'ametller', 'plusfresc', 'gadis', 'froiz', 'ahorramas', 'eljamon', 'hiperdino',
 ];
 

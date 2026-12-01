@@ -5,7 +5,10 @@ import { loadPrecios } from '../../lib/preciosSeo.js';
 import { CATEGORIES } from '../../data/preciosProductos.js';
 import { TITLE_TEST_SLUGS } from '../../data/preciosTituloTest.js';
 import { euro, fechaLarga, mesAnio, UNIT_NAME } from '../../lib/preciosFormato.js';
-import '../../styles/precios.css';
+import { loadGeneratedIds } from '../../lib/productoSeo.js';
+import { isGenerated } from '../../lib/fichas.js';
+import { productPath } from '../../lib/productoApi.js';
+import '../../styles/precios-qf.css';
 
 // Una página por producto, con los precios escritos en el HTML en cada
 // compilación (ver preciosSeo.js). Respuesta directa primero; los precios
@@ -20,6 +23,9 @@ export async function getStaticPaths() {
 }
 
 const { product: p, updated, related } = Astro.props;
+// Cada producto de la tabla enlaza a su ficha cuando tiene página propia.
+await loadGeneratedIds();
+const fichaOf = (r) => (r.id != null && isGenerated(r.store, r.id) ? productPath(r.store, r.id) : null);
 const best = STORE_BY_KEY[p.best.store];
 const worst = STORE_BY_KEY[p.worst.store];
 const unit = UNIT_NAME[p.unit];
@@ -48,7 +54,7 @@ const faqs = [
 ];
 
 const breadcrumbs = [
-  { name: 'Comparador', url: '/' },
+  { name: 'Inicio', url: '/' },
   { name: 'Precios', url: '/precios/' },
   { name: p.name, url: `/precios/${p.slug}/` },
 ];
@@ -78,8 +84,8 @@ const schemas = [
   description={`Compara el precio de ${p.name.toLowerCase()} en ${p.rows.length} supermercados. Desde ${euro(p.best.ppu)}/${p.unit} en ${best.name}. Hasta un ${p.spreadPct} % de diferencia entre cadenas.`}
   jsonld={schemas}
 >
-  <article class="pr container">
-    <nav class="pr-crumbs" aria-label="Ruta de navegación">
+  <article class="px">
+    <nav class="px-crumbs" aria-label="Ruta de navegación">
       <ol>
         {breadcrumbs.map((c, i) => (
           <li>{i === breadcrumbs.length - 1 ? <span aria-current="page">{c.name}</span> : <a href={c.url}>{c.name}</a>}</li>
@@ -87,34 +93,39 @@ const schemas = [
       </ol>
     </nav>
 
-    <header class="pr-head">
-      <span class="pr-eyebrow">{category.name}</span>
-      <h1>Precio de {p.name.toLowerCase()} en supermercados</h1>
-      <p class="pr-answer">
+    <header class="px-hero">
+      <h1 class="px-title">Precio de {p.name.toLowerCase()} en supermercados</h1>
+      <p class="px-lead">{p.note} Mostramos la opción más barata por {unit} de cada cadena.</p>
+    </header>
+
+    <div class="px-answer">
+      <p>
         La opción más barata es <strong>{p.best.name}</strong> de <strong>{best.name}</strong>,
         a <strong>{euro(p.best.ppu)} por {unit}</strong>. La opción más económica de {worst.name} sale
         a {euro(p.worst.ppu)}: <strong>un {p.spreadPct} % de diferencia</strong> entre
         las {p.rows.length} cadenas comparadas.
       </p>
-      <p class="pr-updated">Actualizado el <time datetime={updated}>{fechaLarga(updated)}</time></p>
-    </header>
+      <p class="px-updated">{category.name} · Actualizado el <time datetime={updated}>{fechaLarga(updated)}</time></p>
+    </div>
 
-    <div class="pr-stats">
-      <div><span>Más barato</span><strong>{euro(p.best.ppu)}/{p.unit}</strong><em>{best.name}</em></div>
+    <div class="px-stats">
+      <div class="is-best"><span>Más barato</span><strong>{euro(p.best.ppu)}/{p.unit}</strong><em>{best.name}</em></div>
       <div><span>Precio medio</span><strong>{euro(p.average)}/{p.unit}</strong><em>{p.rows.length} cadenas</em></div>
       <div><span>Más caro</span><strong>{euro(p.worst.ppu)}/{p.unit}</strong><em>{worst.name}</em></div>
     </div>
 
-    <a class="pr-cta" href={`/buscar/?q=${encodeURIComponent(p.query)}`}>
-      <strong>Compara con los precios de tu zona</strong>
-      <span>Introduce tu código postal y mira qué tienes cerca →</span>
+    <a class="px-cta" href={`/buscar/?q=${encodeURIComponent(p.query)}`}>
+      <span>
+        <strong>Compara con los precios de tu zona</strong>
+        <span>Introduce tu código postal y mira qué tienes cerca</span>
+      </span>
+      <span class="px-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
     </a>
 
-    <section>
-      <h2>Comparativa por supermercado</h2>
-      <p class="pr-note">{p.note} Mostramos la opción más barata por {unit} de cada cadena.</p>
-      <div class="pr-table-wrap">
-        <table class="pr-table">
+    <section class="px-section">
+      <div class="px-head"><h2 class="px-h2">Comparativa por supermercado</h2></div>
+      <div class="px-table-wrap">
+        <table class="px-table">
           <thead>
             <tr><th scope="col">Supermercado</th><th scope="col">Producto</th><th scope="col">Precio</th><th scope="col">Por {unit}</th></tr>
           </thead>
@@ -125,20 +136,20 @@ const schemas = [
               return (
                 <tr class={cheapest ? 'is-best' : ''}>
                   <th scope="row">
-                    <span class="pr-store">
-                      <span class="pr-rank">{i + 1}</span>
-                      <img class="pr-logo" src={s.logo} alt="" width="28" height="28" loading="lazy" />
+                    <span class="px-store">
+                      <span class="px-rank">{i + 1}</span>
+                      <img class="px-logo" src={s.logo} alt="" width="28" height="28" loading="lazy" />
                       {s.name}
                     </span>
                   </th>
                   <td>
-                    <span class="pr-product">
+                    <span class="px-product">
                       {r.image && <img src={r.image} alt={r.name} width="44" height="44" loading="lazy" />}
-                      <span>{r.name}{r.format && <small>{r.format}</small>}</span>
+                      <span>{fichaOf(r) ? <a href={fichaOf(r)}>{r.name}</a> : r.name}{r.format && <small>{r.format}</small>}</span>
                     </span>
                   </td>
-                  <td class="pr-num">{euro(r.price)}</td>
-                  <td class="pr-num"><strong>{euro(r.ppu)}</strong></td>
+                  <td class="px-num"><span class="px-unit-label">Precio del envase: </span>{euro(r.price)}</td>
+                  <td class="px-num"><strong>{euro(r.ppu)}<span class="px-unit-label">/{p.unit}</span></strong></td>
                 </tr>
               );
             })}
@@ -147,25 +158,28 @@ const schemas = [
       </div>
     </section>
 
-    <section>
-      <h2>Preguntas frecuentes</h2>
-      <div class="pr-faqs">
-        {faqs.map((f) => (
-          <div class="pr-faq"><h3>{f.q}</h3><p>{f.a}</p></div>
+    <section class="px-section px-faq-wrap">
+      <h2 class="px-h2">Preguntas frecuentes</h2>
+      <div class="px-faq">
+        {faqs.map((f, i) => (
+          <details open={i === 0}>
+            <summary><h3>{f.q}</h3><span class="px-faq-icon" aria-hidden="true"></span></summary>
+            <p>{f.a}</p>
+          </details>
         ))}
       </div>
     </section>
 
     {related.length > 0 && (
-      <section>
-        <h2>Más precios de {category.name.toLowerCase()}</h2>
-        <div class="pr-links">
+      <section class="px-section">
+        <div class="px-head"><h2 class="px-h2">Más precios de {category.name.toLowerCase()}</h2></div>
+        <div class="px-links">
           {related.map((r) => <a href={`/precios/${r.slug}/`}>{r.name}<span>desde {euro(r.best.ppu)}/{r.unit}</span></a>)}
         </div>
       </section>
     )}
 
-    <p class="pr-disclaimer">
+    <p class="px-disclaimer">
       Precios de referencia de las tiendas online de cada cadena, que pueden variar según
       la zona y la fecha. La comparación se hace por nombre y tipo de producto: pueden diferir
       en marca, calidad o formato. Comprueba siempre el precio en tu supermercado. QuéFalta

@@ -1,0 +1,83 @@
+---
+import Layout from '../../../../layouts/Layout.astro';
+import ZoneCompare from '../../../../components/comparador/ZoneCompare.jsx';
+import Ficha from '../../../../components/ficha/Ficha.jsx';
+import { AdTop, AdWide } from '../../../../components/comparador/AdInFeed.jsx';
+import { devFichas, loadCatalanDetails, loadFullCatalogPages, loadGeneratedIds, loadOwnBrandPages, loadProductPages, relatedPages } from '../../../../lib/productoSeo.js';
+import { fichaSlug, generatedKeys } from '../../../../lib/fichas.js';
+import { productCrumbs } from '../../../../lib/migas.js';
+import { categoryOfProduct } from '../../../../lib/categoriasSeo.js';
+import { productPath } from '../../../../lib/productoApi.js';
+import { fichaSeo, uniqueProductNames } from '../../../../lib/fichaSeo.js';
+import '../../../../styles/comparador.css';
+import '../../../../styles/producto.css';
+import '../../../../styles/ficha.css';
+
+// Fichas que se indexan: /supermercados/<cadena>/p/<slug>/, con el nombre del
+// producto en la URL (slug de la tabla web_slugs, que no cambia aunque la
+// cadena renombre el producto). Hasta el 27-11-2026 vivían en
+// /producto/<súper>/<id>/, que ahora redirige aquí (pages/producto/[store]/[id].astro).
+// Se generan en HTML al compilar con precios de referencia (ver lib/productoSeo.js). Tres tipos:
+//  · el mismo producto (EAN) en varias cadenas: comparación exacta.
+//  · marca propia (Hacendado…), que no comparte EAN con nadie: alternativas
+//    parecidas de otras cadenas por precio por kilo, litro o unidad.
+//  · catálogo completo de Mercadona y Lidl (kind 'solo'), igual que la marca propia.
+// El resto de productos los pinta pages/producto/index.astro (noindex) con el
+// mismo diseño: components/ficha/Ficha.jsx. SEO común con el catalán: lib/fichaSeo.js.
+
+export async function getStaticPaths() {
+  // En `astro dev` no se generan (cargarlas tarda ~40 s y bloquearía cada primer
+  // clic), salvo con QF_DEV_FICHAS=1. Sin ellas se ven por la página 404 (ProductFallback).
+  if (!devFichas()) return [];
+  const [{ pages: eanPages, updated }, ownLoaded, fullPages] = await Promise.all([loadProductPages(), loadOwnBrandPages(), loadFullCatalogPages()]);
+  const taken = new Set(eanPages.map((p) => `${p.store}:${p.id}`));
+  // Fichas con alternativas parecidas: marca propia y catálogo completo (F3).
+  const ownPages = [...ownLoaded.filter((p) => !taken.has(`${p.store}:${p.id}`)), ...fullPages];
+  // Solo las fichas con URL asignada en web_slugs (todas, salvo que un producto
+  // haya desaparecido del catálogo entre la carga y la asignación).
+  await loadGeneratedIds();
+  const pages = [...eanPages, ...ownPages].filter((p) => fichaSlug(p.store, p.id));
+  const names = uniqueProductNames(pages);
+  return pages.map((page, i) => ({
+    params: { store: page.store === 'esclat' ? 'bonpreu' : page.store, slug: fichaSlug(page.store, page.id) },
+    props: { ...page, name: names[i], updated, related: relatedPages(page.kind ? ownPages : eanPages, page, 6) },
+  }));
+}
+
+const page = Astro.props;
+const { store, id, detail: d, same = [], similar = [], related = [], updated, name } = page;
+await loadGeneratedIds();
+const url = new URL(productPath(store, id), Astro.site).href;
+
+// Categoría con página propia, migas y su par en catalán (hreflang).
+const category = await categoryOfProduct(store, id);
+const crumbs = productCrumbs({ store, label: name, own: page.kind === 'own', category });
+const hasCa = (await loadCatalanDetails()).has(`${store}:${id}`);
+const alternates = hasCa ? { es: productPath(store, id, 'es'), ca: productPath(store, id, 'ca') } : undefined;
+const seo = fichaSeo({ page, name, updated, crumbs, url, site: Astro.site });
+
+// Fichas que pinta la isla (ranking por CP) con su dirección limpia.
+const generated = generatedKeys([{ store, id }, ...same, ...similar, ...related]);
+const { info, nutritionIndex, ...light } = d;
+---
+
+<Layout
+  title={seo.title}
+  description={seo.description}
+  jsonld={seo.schemas}
+  alternates={alternates}
+  ogType="product"
+  ogMeta={seo.ogMeta}
+  {...(seo.image ? { image: seo.image, imageAlt: seo.imageAlt, twitterCard: 'summary' } : {})}
+>
+  <Ficha page={page} name={name} updated={updated} category={category} crumbs={crumbs}>
+    <AdWide slot="adWide" client:load />
+    <AdTop slot="adTop" client:load className="pd-ad pf-ad-top" />
+    <ZoneCompare slot="zone" client:idle product={light} page={{ kind: page.kind, ownBrand: page.ownBrand }} name={name} generated={generated} />
+  </Ficha>
+
+  <script>
+    import { watchBlocks } from '../../../../components/ficha/Ficha.jsx';
+    watchBlocks();
+  </script>
+</Layout>

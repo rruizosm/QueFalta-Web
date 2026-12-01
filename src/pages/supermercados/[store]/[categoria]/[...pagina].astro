@@ -1,0 +1,16 @@
+---
+import CategoryPage from '../../../../components/categorias/CategoryPage.astro';
+import CategoryHub from '../../../../components/categorias/CategoryHub.astro';
+import { categoryStaticPaths } from '../../../../lib/categoriasSeo.js';
+
+// Categorías de cada cadena: /supermercados/<súper>/<categoría>/ (+ /2/, /3/…).
+// Dos tipos de página (datos en lib/categoriasSeo.js):
+//  · categoría con sus productos (CategoryPage), paginada;
+//  · categoría padre que solo agrupa subcategorías (CategoryHub), en las cadenas
+//    cuyas páginas son subcategorías («Frescos» → «Carne», «Pescado»…).
+
+export const getStaticPaths = () => categoryStaticPaths('es');
+
+---
+
+{Astro.props.hub ? <CategoryHub {...Astro.props} /> : <CategoryPage {...Astro.props} />}

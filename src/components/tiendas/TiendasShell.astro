@@ -1,0 +1,140 @@
+---
+// Armazón común de las páginas de tiendas: migas, cabecera, lateral opcional,
+// FAQ, fuente de los datos y CTA. Pone al día el «abierta ahora» en el navegador.
+import Layout from '../../layouts/Layout.astro';
+import { fechaLarga } from '../../lib/tiendasFormato.js';
+import '../../styles/tiendas.css';
+
+const {
+  chain, title, description, heading, lead, checked,
+  crumbs, side = null, faqs = [], faqTitle = 'Preguntas frecuentes', jsonld = [], noindex = false, rootClass,
+} = Astro.props;
+const site = 'https://quefalta.es';
+const trail = [{ name: 'Inicio', url: '/' }, { name: 'Supermercados', url: '/supermercados/' }, { name: chain.name, url: `/supermercados/${chain.id}/` }, ...crumbs];
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.url ?? Astro.url.pathname, site).href })),
+  },
+  ...(faqs.length ? [{
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  }] : []),
+  ...jsonld,
+];
+---
+<Layout title={title} description={description} jsonld={schemas} noindex={noindex}>
+  <link slot="head" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap" />
+
+  <div class:list={["qt", rootClass]}>
+    <nav class="qt-crumbs" aria-label="Migas de pan">
+      <ol>
+        {trail.map((c, i) => (
+          <>
+            {i > 0 && <li aria-hidden="true">›</li>}
+            {i < trail.length - 1 ? <li><a href={c.url}>{c.name}</a></li> : <li aria-current="page">{c.name}</li>}
+          </>
+        ))}
+      </ol>
+    </nav>
+
+    <header class="qt-hero">
+      <h1 class="qt-title">{heading}</h1>
+      <p class="qt-lead">{lead}</p>
+    </header>
+
+    {chain.directoryNote && <p class="qt-text">{chain.directoryNote}</p>}
+    {chain.weeklyOnly && <p class="qt-text">{chain.hoursNote}</p>}
+
+    {side ? (
+      <div class="qt-body">
+        <aside class="qt-side" aria-labelledby="qt-side-title">
+          <div class="qt-side-head">
+            <p class="qt-side-title" id="qt-side-title">{side.title}</p>
+            <span class="qt-side-count">{side.count}</span>
+          </div>
+          <ul>
+            {side.items.map((item) => (
+              <li><a href={item.href} aria-current={item.current ? 'page' : undefined}><span>{item.label}</span><small>{item.count}</small></a></li>
+            ))}
+          </ul>
+        </aside>
+        <div><slot /></div>
+      </div>
+    ) : (
+      <div style="margin-top: 40px"><slot /></div>
+    )}
+
+    {faqs.length > 0 && (
+      <section class="qt-faq-wrap">
+        <div>
+          <p class="qt-kicker">Dudas</p>
+          <h2 class="qt-h2">{faqTitle}</h2>
+        </div>
+        <div class="qt-faq">
+          {faqs.map((f) => (
+            <details>
+              <summary>{f.q}<span class="qt-faq-icon" aria-hidden="true"></span></summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <p class="qt-disclaimer">
+      Direcciones y horarios del <a href={chain.sourcePage} target="_blank" rel="noopener nofollow">localizador oficial de {chain.name}</a>,
+      leídos el <time datetime={checked}>{fechaLarga(checked)}</time>. Pueden cambiar: confírmalos en la fuente
+      oficial antes de desplazarte. ¿Ves un dato mal? <a href="mailto:contacto@quefalta.es">Avísanos</a>.
+      QuéFalta no está afiliada, asociada ni patrocinada por {chain.name}.
+      {chain.credit && <a href={chain.credit.url} target="_blank" rel="noopener nofollow">{chain.credit.text}</a>}
+    </p>
+
+    <aside class="qt-cta">
+      <div>
+        <p class="qt-kicker">App gratis</p>
+        <p class="qt-cta-title">Haz la lista de la compra antes de ir al súper</p>
+      </div>
+      <div class="qt-cta-actions">
+        <a class="qt-cta-btn" href="https://apps.apple.com/es/app/id6777720373">App Store <span aria-hidden="true">↗</span></a>
+        <a class="qt-cta-btn qt-cta-ghost" href="https://play.google.com/store/apps/details?id=com.quefalta.app&pcampaignid=web_share&pli=1">Google Play <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    import { textoAhora } from '../../lib/tiendasFormato.js';
+
+    const now = (timeZone: string) => {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+        timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      }).formatToParts(new Date()).map((p) => [p.type, p.value]));
+      return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+    };
+
+    const update = () => {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-hours]')) {
+        const { date, minutes } = now(el.dataset.tz!);
+        const days = JSON.parse(el.dataset.hours!);
+        const previous = new Date(Date.parse(`${date}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+        const day = (iso: string) => days.find((d: string[]) => d[0] === iso);
+        const state = textoAhora(day(date), minutes, day(previous));
+        el.textContent = el.dataset.weeklyOnly === 'true' && day(date)
+          ? `${state.texto} · según ${el.dataset.hoursBasis ?? 'horario habitual'}` : state.texto;
+        el.dataset.open = String(state.abierto);
+      }
+      for (const list of document.querySelectorAll<HTMLElement>('[data-calendar]')) {
+        const { date } = now(list.dataset.calendar!);
+        for (const row of list.querySelectorAll<HTMLElement>('[data-date]')) {
+          row.hidden = row.dataset.date! < date;
+          row.classList.toggle('is-today', row.dataset.date === date);
+        }
+      }
+    };
+    update();
+    document.addEventListener('tiendas:hours-updated', update);
+    setInterval(update, 60_000);
+  </script>
+</Layout>
