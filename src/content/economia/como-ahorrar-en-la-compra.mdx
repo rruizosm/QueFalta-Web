@@ -1,0 +1,79 @@
+---
+title: "Cómo ahorrar en la compra del supermercado: 12 trucos que funcionan"
+description: "La compra es uno de los gastos que más ha subido. Te damos 12 trucos concretos para pagar menos en el súper sin comer peor, con datos del IPC de alimentos."
+bloque: ahorro
+tema: La compra
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+imagen:
+  src: "/noticias/img/ahorrar-compra.webp"
+  alt: "Cesta de mimbre con verduras, fruta, huevos, patatas, arroz y lentejas junto a una lista de la compra escrita a mano, una calculadora, monedas de euro, una hucha y un cupón de descuento del 20 %"
+resumen:
+  - "Comparar precios entre supermercados y por kilo es el ahorro más rápido."
+  - "Planificar menús y hacer lista reduce compras impulsivas y comida tirada."
+  - "Marcas blancas, productos de temporada y congelador completan el ahorro."
+fuentes:
+  - nombre: "INE, IPC: alimentos y bebidas no alcohólicas"
+    url: "https://www.ine.es/"
+  - nombre: "Ministerio de Agricultura, Pesca y Alimentación"
+    url: "https://www.mapa.gob.es/"
+---
+import { eur } from '../../lib/economia/calc.js';
+
+export const gasto = 400;
+export const pcts = [5, 10, 15, 20];
+
+La compra es un gasto que no se puede aplazar y que se repite cada semana. Por eso cualquier mejora se multiplica: un 10 % menos en el súper es dinero que vuelve todos los meses.
+
+<SerieReal
+  ids={['ipc_alimentos']}
+  desde="2018-01"
+  titulo="Así ha subido la comida"
+  subtitulo="IPC de alimentos y bebidas no alcohólicas, variación anual en %"
+  nombres={['Alimentos y bebidas no alcohólicas']}
+  colores={[2]}
+/>
+
+En <Ultimo id="ipc_alimentos" periodo />, los alimentos costaban un <Ultimo id="ipc_alimentos" /> más que un año antes.
+
+## Lo que supone ahorrar un poco
+
+Para un hogar que gasta {eur(gasto)} al mes en el súper:
+
+<Grafico
+  titulo="Ahorro anual según cuánto rebajes la compra"
+  subtitulo={`Gasto de ${eur(gasto)} al mes (ejemplo)`}
+  tipo="barras"
+  etiquetas={pcts.map((p) => `${p} % menos`)}
+  series={[{ nombre: 'Ahorro al año', valores: pcts.map((p) => gasto * 12 * p / 100), color: 1 }]}
+  unidad="€"
+  decimales={0}
+/>
+
+Un 10 % menos son {eur(gasto * 12 * 0.1)} al año, sin cambiar de dieta.
+
+## 12 trucos que funcionan
+
+1. **Compara entre supermercados**: el mismo producto puede variar mucho de precio de una cadena a otra. El [comparador de QuéFalta](/) te enseña el precio en varios súper a la vez.
+2. **Mira siempre el precio por kilo o por litro**: es obligatorio en la etiqueta y desenmascara los formatos caros y la reduflación.
+3. **Planifica el menú de la semana** antes de comprar: sabrás exactamente qué necesitas.
+4. **Haz lista y cíñete a ella**: la mayoría de compras impulsivas ocurren en los pasillos.
+5. **No vayas con hambre**: compras más y peor.
+6. **Prueba la marca blanca** en básicos: leche, legumbres, arroz, harina, conservas, limpieza.
+7. **Compra fruta y verdura de temporada**: más barata y más sabrosa.
+8. **Usa el congelador**: carne, pescado y pan en oferta, congelados en raciones.
+9. **Compara las ofertas con calculadora**: un «3x2» solo es ahorro si lo ibas a consumir y el precio por kilo es mejor.
+10. **Mira las baldas de arriba y de abajo**: lo que está a la altura de los ojos suele ser lo más caro.
+11. **Cocina con lo que tienes** antes de volver a comprar: revisa la nevera y la despensa.
+12. **Aprovecha las sobras**: el desperdicio es dinero que tiras, y cada hogar tira más comida de la que cree.
+
+<Dato valor="€/kg">El precio por unidad de medida es el único que permite comparar formatos, marcas y supermercados en igualdad de condiciones.</Dato>
+
+## Errores comunes
+
+- **Comprar formatos grandes sin comprobar el precio por kilo**: no siempre son más baratos.
+- **Ir a varios súper solo por una oferta**: el desplazamiento puede comerse el ahorro.
+- **Acumular por ofertas** productos que acaban caducando.
+- **Dejarse llevar por el «antes y ahora»** de los carteles sin conocer el precio habitual.

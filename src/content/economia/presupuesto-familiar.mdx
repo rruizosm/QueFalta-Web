@@ -1,0 +1,67 @@
+---
+title: "Cómo hacer un presupuesto familiar paso a paso (y mantenerlo)"
+description: "Un presupuesto familiar no es apuntar gastos: es decidir antes a qué va cada euro. Cómo hacerlo en cinco pasos, con ejemplo y categorías."
+bloque: ahorro
+tema: Presupuesto
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "Primero se registran los gastos reales; después se decide cuánto va a cada partida."
+  - "Los gastos anuales (seguros, IBI, regalos) se dividen entre 12 para que no sorprendan."
+  - "Revisarlo cada mes con la familia es lo que lo hace funcionar."
+fuentes:
+  - nombre: "Finanzas para Todos (Banco de España y CNMV)"
+    url: "https://www.finanzasparatodos.es/"
+  - nombre: "INE, Encuesta de Presupuestos Familiares"
+    url: "https://www.ine.es/"
+---
+import { eur } from '../../lib/economia/calc.js';
+
+export const cats = ['Vivienda (alquiler o hipoteca)', 'Compra del súper', 'Suministros (luz, agua, gas, internet)', 'Transporte', 'Gastos anuales prorrateados', 'Ocio y restaurantes', 'Ropa y otros', 'Ahorro'];
+export const importes = [850, 520, 190, 180, 120, 200, 140, 400];
+
+Un presupuesto familiar es un plan: decides **antes de que empiece el mes** cuánto vas a destinar a cada cosa. No sirve para controlar cada céntimo, sino para que el dinero vaya a lo que de verdad os importa y para evitar que los gastos inesperados os desequilibren.
+
+## Los cinco pasos
+
+1. **Calcula los ingresos netos del hogar**: nóminas, pensiones, ayudas. Si cobras pagas extra aparte, súmalas al año y divide entre 12.
+2. **Registra los gastos reales de tres meses**: la banca online los clasifica casi solos. Añade el efectivo.
+3. **Clasifica en fijos, variables y anuales**: alquiler e hipoteca (fijos), compra y ocio (variables), seguros, IBI, ITV o regalos de Navidad (anuales).
+4. **Asigna un límite a cada partida**, empezando por el ahorro y los fijos.
+5. **Revisa cada mes**, ajusta y vuelve a empezar.
+
+## Un ejemplo con {eur(importes.reduce((a, b) => a + b, 0))} netos al mes
+
+<Grafico
+  titulo="Presupuesto mensual de un hogar de ejemplo"
+  subtitulo={`Ingresos netos: ${eur(importes.reduce((a, b) => a + b, 0))} al mes (cifras ilustrativas)`}
+  tipo="barrash"
+  etiquetas={cats}
+  series={[{ nombre: 'Euros al mes', valores: importes, color: 1 }]}
+  unidad="€"
+  decimales={0}
+  nota="Ejemplo inventado para mostrar la estructura; cada hogar tendrá sus propias cifras."
+/>
+
+Fíjate en dos detalles: el **ahorro tiene su propia partida**, como un gasto más, y existe una línea de **gastos anuales prorrateados**. Si el seguro del coche cuesta 480 € al año, apartar 40 € al mes evita el susto del recibo.
+
+<Dato valor="÷ 12">Suma todos los gastos que pagas una vez al año y divídelos entre 12. Esa cantidad se aparta cada mes en una cuenta para que, cuando llegue el recibo, el dinero ya esté.</Dato>
+
+## Herramientas que ayudan
+
+- **La app de tu banco**: clasifica gastos automáticamente y permite crear «huchas».
+- **Una hoja de cálculo sencilla**: una fila por partida y una columna por mes.
+- **El método de los sobres**: un sobre (o subcuenta) por partida variable; cuando se vacía, no se gasta más en eso ese mes.
+
+## Consejos para mantenerlo
+
+1. **Hacedlo juntos**: un presupuesto familiar solo funciona si todos los que gastan lo conocen.
+2. **Sé realista**: un presupuesto imposible se abandona en dos semanas.
+3. **Deja una partida de imprevistos pequeños** (un 3 % a 5 %) para no romperlo a la primera.
+4. **Revisa a fin de mes durante 15 minutos**: qué partida se pasó y por qué.
+5. **Empieza por las partidas grandes**: vivienda, compra, energía y transporte son donde más se puede ajustar.
+6. **Paga en tarjeta de débito o con la cuenta**: ver el saldo bajar ayuda a controlar.
+7. **Celebra los objetivos cumplidos**: un pequeño premio planificado evita los gastos impulsivos.
+8. **Ajusta cuando cambie la vida**: un hijo, un cambio de trabajo o una mudanza exigen rehacer el plan.

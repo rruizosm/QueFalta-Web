@@ -1,0 +1,79 @@
+---
+title: "Deuda pública: qué es, cuánto debe España y por qué te afecta"
+description: "La deuda pública es lo que debe el Estado. Cómo ha evolucionado en España, por qué importa su coste y qué relación tiene con tus impuestos y ahorros."
+bloque: tipos
+tema: Deuda pública
+minutos: 6
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "La deuda pública es el dinero que deben las administraciones a quienes les prestan."
+  - "Se mide en porcentaje del PIB para compararla con el tamaño de la economía."
+  - "Lo que más importa no es solo cuánto se debe, sino a qué tipo de interés."
+fuentes:
+  - nombre: "Banco Central Europeo, estadísticas de finanzas públicas"
+    url: "https://data.ecb.europa.eu/"
+  - nombre: "Banco de España, deuda de las administraciones públicas"
+    url: "https://www.bde.es/"
+  - nombre: "Tesoro Público"
+    url: "https://www.tesoro.es/"
+---
+import { rango } from '../../lib/economia/calc.js';
+
+Cuando el Estado gasta más de lo que ingresa, cubre la diferencia pidiendo prestado. Lo hace sobre todo emitiendo Letras, bonos y obligaciones del Tesoro, que compran bancos, fondos, inversores extranjeros, el BCE y también particulares. La suma de todo lo que deben las administraciones es la **deuda pública**.
+
+## Cuánto debe España
+
+Para comparar países y épocas, la deuda se expresa en **porcentaje del PIB**. Según el último dato disponible (<Ultimo id="deuda_es" periodo />), la deuda de las administraciones públicas españolas equivale al <Ultimo id="deuda_es" />.
+
+<SerieReal
+  ids={['deuda_es']}
+  desde="2005-01"
+  titulo="Deuda pública de España"
+  subtitulo="% del PIB"
+  nombres={['Deuda pública']}
+  referencias={[{ valor: 60, texto: 'Valor de referencia de la UE: 60 %' }]}
+  decimales={1}
+  cero
+/>
+
+Antes de 2008 estaba por debajo del 40 %. Las crisis de 2008 y de 2020 la dispararon: cayeron los ingresos, subieron gastos como las prestaciones por desempleo y el PIB se hundió, lo que agranda el porcentaje aunque la deuda no cambie.
+
+## Déficit y deuda no son lo mismo
+
+- **Déficit**: lo que falta en un año (gastos − ingresos).
+- **Deuda**: la acumulación de todos los déficits pasados.
+
+Un país puede reducir su déficit y que su deuda siga creciendo en euros: simplemente, cada año se suma menos.
+
+## El coste de la deuda: el tipo de interés manda
+
+Con la misma deuda, lo que el Estado paga en intereses depende del tipo al que se financia. Si la deuda equivale al 100 % del PIB:
+
+<Grafico
+  titulo="Intereses anuales de una deuda del 100 % del PIB"
+  subtitulo="Según el tipo medio de interés que se pague (ejemplo)"
+  tipo="barras"
+  etiquetas={['1 %', '2 %', '3 %', '4 %']}
+  series={[{ nombre: 'Intereses, % del PIB', valores: [1, 2, 3, 4], color: 1 }]}
+  unidad="% PIB"
+  decimales={0}
+  nota="Cálculo simplificado: deuda × tipo medio. El tipo medio cambia despacio porque la deuda se renueva poco a poco."
+/>
+
+Cada punto de PIB que se va en intereses es dinero que no se dedica a sanidad, educación o pensiones. Por eso la prima de riesgo y los tipos del BCE importan tanto.
+
+## Por qué te afecta
+
+- **Impuestos y servicios**: más intereses significa menos margen para gastar o más presión para subir impuestos.
+- **Tipos de interés**: una deuda que preocupa a los inversores encarece la financiación de todo el país.
+- **Oportunidad para ahorradores**: comprar deuda del Tesoro es una forma sencilla y segura de invertir.
+
+## Consejos
+
+1. **Lee los datos en % del PIB**, no en euros: los euros siempre crecen con la economía y los precios.
+2. **Mira la tendencia y el coste medio**, no solo el nivel.
+3. **Si te interesa invertir en deuda pública**, empieza por las Letras del Tesoro: plazos cortos, compra directa y riesgo bajo.
+4. **Desconfía de mensajes catastrofistas**: una deuda alta es un problema a vigilar, no una quiebra inminente.
+5. **Infórmate de los presupuestos**: las decisiones de gasto e impuestos de hoy son la deuda o los recortes de mañana.

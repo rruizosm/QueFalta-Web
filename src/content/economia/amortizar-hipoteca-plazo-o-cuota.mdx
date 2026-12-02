@@ -1,0 +1,92 @@
+---
+title: "Amortizar hipoteca: ¿reducir plazo o cuota? Lo que ahorras en cada caso"
+description: "Adelantar dinero a la hipoteca ahorra intereses, pero no igual si reduces plazo o cuota. Un ejemplo calculado y cuándo compensa cada opción."
+bloque: deudas
+tema: Amortizar hipoteca
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "Reducir plazo ahorra más intereses; reducir cuota te da más margen cada mes."
+  - "Cuanto antes amortices, más ahorras, porque al principio casi todo son intereses."
+  - "Antes de amortizar, ten un colchón y compara con lo que rendiría ese dinero en otro sitio."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "BOE, Ley 5/2019 de contratos de crédito inmobiliario"
+    url: "https://www.boe.es/"
+---
+import { amortizarAnticipado, cuota, rango, eur, eur2 } from '../../lib/economia/calc.js';
+
+export const capital = 180000;
+export const tipo = 3;
+export const anios = 25;
+export const extra = 20000;
+export const alAnio = 5;
+export const r = amortizarAnticipado(capital, tipo, anios, extra, alAnio);
+
+Si te sobra dinero, una opción es adelantar parte de la hipoteca. El banco te preguntará entonces: **¿quieres reducir el plazo o la cuota?** La respuesta cambia mucho lo que ahorras.
+
+## Las dos opciones
+
+- **Reducir plazo**: sigues pagando la misma cuota, pero terminas antes.
+- **Reducir cuota**: mantienes el plazo y pagas menos cada mes.
+
+En los dos casos ahorras intereses, porque debes menos capital. Pero al reducir plazo, el capital baja más deprisa y los intereses se acumulan menos tiempo.
+
+## Un ejemplo calculado
+
+Hipoteca de {eur(capital)} al {tipo} % a {anios} años (cuota de {eur2(cuota(capital, tipo, anios))}). En el año {alAnio} adelantas {eur(extra)}:
+
+<Grafico
+  titulo="Capital pendiente según la opción elegida"
+  subtitulo={`${eur(capital)} al ${tipo} %, amortización de ${eur(extra)} en el año ${alAnio} (ejemplo)`}
+  etiquetas={rango(anios, 'Año ')}
+  series={[
+    { nombre: 'Sin amortizar', valores: r.ninguno.saldos, color: 'ref', discontinua: true },
+    { nombre: 'Reduciendo cuota', valores: r.cuota.saldos, color: 2 },
+    { nombre: 'Reduciendo plazo', valores: r.plazo.saldos, color: 1 },
+  ]}
+  unidad="€"
+  decimales={0}
+  cero
+  nota="Ejemplo calculado con amortización francesa y tipo fijo, sin comisiones por amortizar."
+/>
+
+<Grafico
+  titulo="Intereses totales pagados"
+  subtitulo="Misma hipoteca y misma amortización (ejemplo)"
+  tipo="barrash"
+  etiquetas={['Sin amortizar', 'Reduciendo cuota', 'Reduciendo plazo']}
+  series={[{ nombre: 'Intereses', valores: [r.ninguno.intereses, r.cuota.intereses, r.plazo.intereses], color: 1 }]}
+  unidad="€"
+  decimales={0}
+/>
+
+Reduciendo plazo ahorras unos {eur(r.ninguno.intereses - r.plazo.intereses)} en intereses y terminas en {Math.ceil(r.plazo.meses / 12)} años en lugar de {anios}. Reduciendo cuota ahorras {eur(r.ninguno.intereses - r.cuota.intereses)} y tu cuota baja a {eur2(r.cuota.cuotaFinal)}.
+
+## Cuándo elegir cada una
+
+- **Reduce plazo** si tu cuota actual es cómoda y quieres pagar lo mínimo en intereses.
+- **Reduce cuota** si vas justo cada mes, si esperas una bajada de ingresos o si quieres más margen para ahorrar o invertir.
+
+<Dato valor="Al principio">Amortizar en los primeros años ahorra mucho más que hacerlo al final, porque es cuando la cuota lleva más intereses.</Dato>
+
+## Lo que debes revisar antes
+
+- **Comisión por amortización anticipada**: limitada por ley; en hipotecas variables y fijas los topes son distintos y dependen de los años transcurridos. Mírala en tu escritura.
+- **Tu colchón**: no te quedes sin fondo de emergencia para amortizar.
+- **Deducción por vivienda**: si compraste antes de 2013 y aplicas la deducción, amortizar puede afectarla.
+- **El coste de oportunidad**: si tu hipoteca tiene un tipo bajo, quizá ese dinero rinda más en otro sitio sin riesgo.
+
+## Consejos
+
+1. **Mantén siempre el fondo de emergencia** antes de amortizar.
+2. **Compara tu tipo de interés con lo que te pagarían** en un depósito o en Letras: si la hipoteca cuesta más, amortizar es una «rentabilidad» segura.
+3. **Amortiza pronto** si vas a hacerlo: cada año de espera reduce el ahorro.
+4. **Elige plazo si puedes**, cuota si lo necesitas.
+5. **Calcula la comisión** y réstala del ahorro.
+6. **Pide al banco el nuevo cuadro de amortización** por escrito.
+7. **Prioriza otras deudas más caras**: una tarjeta o un préstamo al consumo cuestan más que la hipoteca.
+8. **Revisa los seguros vinculados** tras amortizar: algunos se calculan sobre el capital pendiente.

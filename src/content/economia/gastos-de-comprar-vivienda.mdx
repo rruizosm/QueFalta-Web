@@ -1,0 +1,74 @@
+---
+title: "Gastos de comprar una vivienda: impuestos, notaría y quién paga qué"
+description: "Además del precio, comprar casa supone impuestos (ITP o IVA y AJD), notaría, registro y gestoría. Cada gasto, quién lo paga y cuánto apartar."
+bloque: deudas
+tema: Comprar vivienda
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "Vivienda usada: Impuesto de Transmisiones Patrimoniales (ITP), que fija cada comunidad."
+  - "Vivienda nueva: IVA del 10 % (4 % en vivienda protegida) más Actos Jurídicos Documentados."
+  - "Desde 2019, los gastos de la hipoteca (notaría, registro, gestoría, AJD) los paga el banco, salvo la tasación."
+fuentes:
+  - nombre: "Agencia Tributaria e impuestos cedidos a las comunidades autónomas"
+    url: "https://sede.agenciatributaria.gob.es/"
+  - nombre: "BOE, Ley 5/2019 de contratos de crédito inmobiliario"
+    url: "https://www.boe.es/"
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+---
+import { eur } from '../../lib/economia/calc.js';
+
+export const precio = 200000;
+export const itps = [6, 8, 10];
+
+Cuando calculas cuánto necesitas para comprar casa, el precio es solo una parte. Hay impuestos y gastos que se pagan al firmar y que **el banco no financia**: tienes que tenerlos ahorrados.
+
+## Impuestos: usada o nueva
+
+### Vivienda de segunda mano
+
+Pagas el **Impuesto sobre Transmisiones Patrimoniales (ITP)**. Es un impuesto cedido a las comunidades autónomas, así que el tipo depende de **dónde está la vivienda**. En general se sitúa entre el 6 % y el 10 %, con algunas comunidades por debajo y tipos reducidos para jóvenes, familias numerosas o personas con discapacidad.
+
+### Vivienda nueva (primera transmisión)
+
+- **IVA del 10 %** (4 % en vivienda de protección oficial de régimen especial).
+- **Actos Jurídicos Documentados (AJD)**: un porcentaje que fija cada comunidad, normalmente entre el 0,5 % y el 1,5 %.
+
+## Cuánto supone el ITP
+
+Para una vivienda usada de {eur(precio)}:
+
+<Grafico
+  titulo={`ITP de una vivienda usada de ${eur(precio)}`}
+  subtitulo="Según el tipo de tu comunidad autónoma"
+  tipo="barras"
+  etiquetas={itps.map((t) => `ITP del ${t} %`)}
+  series={[{ nombre: 'Impuesto', valores: itps.map((t) => precio * t / 100), color: 1 }]}
+  unidad="€"
+  decimales={0}
+  nota="Cálculo: precio × tipo. Consulta el tipo vigente y las bonificaciones en la Hacienda de tu comunidad."
+/>
+
+## Otros gastos
+
+- **Notaría** de la compraventa: aranceles regulados, dependen del precio y de la extensión de la escritura.
+- **Registro de la Propiedad**: inscribir la vivienda a tu nombre.
+- **Gestoría**: si la contratas para los trámites.
+- **Tasación**: obligatoria si pides hipoteca. **La paga el comprador**.
+- **Gastos de la hipoteca**: desde la Ley 5/2019, el banco paga la notaría de la hipoteca, su registro, la gestoría y el AJD de la hipoteca. Tú pagas la tasación y las copias que pidas.
+
+<Dato valor="≈ 10 %">Como regla de bolsillo, suma alrededor de un 10 % del precio en impuestos y gastos de una vivienda usada (más o menos según tu comunidad), además de la entrada.</Dato>
+
+## Consejos para no llevarte sorpresas
+
+1. **Consulta el tipo de ITP o AJD de tu comunidad** y si tienes derecho a un tipo reducido.
+2. **Pide presupuesto de notaría y gestoría** antes de firmar.
+3. **Comprueba que no hay cargas** en la vivienda (pide una nota simple del Registro).
+4. **Pide al vendedor estar al corriente** del IBI y de la comunidad; exige el certificado de deudas de la comunidad.
+5. **La plusvalía municipal la paga normalmente el vendedor**: comprueba qué dice el contrato.
+6. **Reserva dinero para la mudanza** y los primeros arreglos.
+7. **No uses todo tu ahorro**: mantén un fondo de emergencia después de comprar.
+8. **Revisa las ayudas autonómicas** para jóvenes o familias numerosas antes de calcular.

@@ -1,0 +1,205 @@
+---
+import { getCollection, render } from 'astro:content';
+import BlogLayout from '../../../layouts/BlogLayout.astro';
+import Grafico from '../../../components/blog/Grafico.astro';
+import SerieReal from '../../../components/blog/SerieReal.astro';
+import Ultimo from '../../../components/blog/Ultimo.astro';
+import Dato from '../../../components/blog/Dato.astro';
+import Aviso from '../../../components/blog/Aviso.astro';
+import RankingPrecios from '../../../components/blog/RankingPrecios.astro';
+import Precio from '../../../components/blog/Precio.astro';
+import Anuncio from '../../../components/blog/Anuncio.astro';
+import { BLOQUES, BASE_ECONOMIA, RELACIONADOS, CTA_PRECIOS, urlArticulo, fechaCorta } from '../../../lib/economia/bloques.js';
+import { faqJsonLd } from '../../../lib/blogFaq.js';
+import { BLOG_DRAFT } from '../../../data/blog.js';
+
+export async function getStaticPaths() {
+  const articulos = await getCollection('economia');
+  return articulos.map((a) => ({ params: { slug: a.id }, props: { articulo: a } }));
+}
+
+const { articulo } = Astro.props;
+const { Content } = await render(articulo);
+const d = articulo.data;
+const bloque = BLOQUES.find((b) => b.id === d.bloque)!;
+
+// Relacionados: los elegidos a mano por tema (RELACIONADOS); si no hay, los del
+// mismo bloque (orden alfabético estable). Hasta 4.
+const todos = await getCollection('economia');
+const porId = new Map(todos.map((a) => [a.id, a]));
+const elegidos = (RELACIONADOS[articulo.id] ?? []).map((id) => porId.get(id)).filter((a) => a !== undefined);
+const relacionados = (elegidos.length ? elegidos : todos
+  .filter((a) => a.data.bloque === d.bloque && a.id !== articulo.id)
+  .sort((a, b) => a.data.title.localeCompare(b.data.title, 'es'))).slice(0, 4);
+const cta = CTA_PRECIOS[articulo.id];
+
+// Título del <head>: con la marca solo si cabe (≈60 caracteres, lo que muestra Google).
+const conMarca = `${d.title} | QuéFalta`;
+const seoTitle = conMarca.length <= 62 ? conMarca : d.title;
+
+const url = new URL(urlArticulo(articulo.id), Astro.site).href;
+// Para redes y datos estructurados, la copia .jpg (scripts/blog-imagenes.mjs).
+const ogImg = d.imagen?.src.replace(/\.webp$/, '.jpg');
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: d.title,
+    description: d.description,
+    datePublished: d.publicado,
+    dateModified: d.actualizado,
+    inLanguage: 'es-ES',
+    mainEntityOfPage: url,
+    ...(ogImg ? { image: new URL(ogImg, Astro.site).href } : {}),
+    author: { '@type': 'Organization', name: 'Redacción QuéFalta', url: Astro.site?.href },
+    publisher: { '@type': 'Organization', name: 'QuéFalta', logo: { '@type': 'ImageObject', url: new URL('/quefalta-logo-blue.png', Astro.site).href } },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: Astro.site?.href },
+      { '@type': 'ListItem', position: 2, name: 'Noticias', item: new URL('/noticias/', Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: 'Economía explicada', item: new URL(BASE_ECONOMIA, Astro.site).href },
+      { '@type': 'ListItem', position: 4, name: d.title, item: url },
+    ],
+  },
+];
+const faq = await faqJsonLd(articulo.body);
+if (faq) jsonld.push(faq);
+---
+
+<BlogLayout
+  title={seoTitle}
+  description={d.description}
+  noindex={BLOG_DRAFT}
+  jsonld={jsonld}
+  image={ogImg}
+  imageAlt={d.imagen?.alt}
+  crumbs={[{ name: 'Inicio', url: '/' }, { name: 'Noticias', url: '/noticias/' }, { name: 'Economía explicada', url: BASE_ECONOMIA }, { name: d.title }]}
+>
+  <div class="qb-wrap art-grid">
+    <article class="art">
+      <p class="art-k">{d.tema}</p>
+      <h1 class="art-h">{d.title}</h1>
+      <p class="art-dek">{d.description}</p>      <div class="art-by">
+        <span class="art-av" aria-hidden="true"></span>
+        <p>
+          <span class="art-by-n">Redacción QuéFalta</span>
+          <span class="art-by-m">Actualizado el <time datetime={d.actualizado}>{fechaCorta(d.actualizado)}</time> · {d.minutos} min de lectura</span>
+        </p>
+      </div>
+
+      {d.imagen && (
+        <img class="art-img" src={d.imagen.src} alt={d.imagen.alt} width="1600" height="900" fetchpriority="high" decoding="async" />
+      )}
+
+      <section class="art-sum" aria-label="En 30 segundos">
+        <p class="art-sum-t">En 30 segundos</p>
+        <ul>{d.resumen.map((r) => <li>{r}</li>)}</ul>
+      </section>
+
+      <div class="art-body">
+        <Content components={{ Grafico, SerieReal, Ultimo, Dato, Aviso, RankingPrecios, Precio, Anuncio }} />
+      </div>
+
+      {cta && (
+        <aside class="art-cta" aria-label="Compara precios">
+          <p>{cta.texto}</p>
+          <a href={cta.href}>{cta.label} →</a>
+        </aside>
+      )}
+
+      <footer class="art-foot">
+        <p class="art-foot-t">Fuentes</p>
+        <ul class="art-src">
+          {d.fuentes.map((f) => <li><a href={f.url} rel="noopener" target="_blank">{f.nombre}</a></li>)}
+        </ul>
+        <p class="art-disc">Contenido informativo y educativo, no es asesoramiento financiero ni fiscal. Las cifras de los ejemplos son ilustrativas; antes de decidir, consulta las condiciones oficiales de cada producto o a un profesional.</p>
+      </footer>
+    </article>
+
+    <aside class="art-side" aria-label="Más de esta sección">
+      <p class="art-side-t">Sigue leyendo</p>
+      <ul>
+        {relacionados.map((r) => (
+          <li><a href={urlArticulo(r.id)}><span class="art-side-k">{r.data.tema}</span>{r.data.title}</a></li>
+        ))}
+      </ul>
+      <a class="art-side-all" href={BASE_ECONOMIA}>Todos los artículos →</a>
+    </aside>
+  </div>
+</BlogLayout>
+
+<style>
+  /* El artículo ocupa todo el ancho libre hasta la columna lateral. */
+  .art-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); gap: 40px; margin-top: 32px; }
+  .art-k { margin-top: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--qb-blue); }
+  .art-h { font: 900 clamp(30px, 3.6vw, 48px)/1.02 var(--qb-sans); letter-spacing: -0.04em; margin-top: 10px; text-wrap: balance; }
+  .art-dek { font-size: clamp(17px, 1.4vw, 19px); line-height: 1.55; color: var(--qb-ink-2); margin-top: 14px; }
+  .art-by { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 16px 0; border-top: 2px solid var(--qb-ink); border-bottom: 1px solid var(--qb-rule); }
+  .art-av { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); }
+  .art-by p { display: flex; flex-direction: column; }
+  .art-by-n { font-size: 15px; font-weight: 800; }
+  .art-by-m { font-size: 14px; color: var(--qb-ink-3); }
+  .art-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin-top: 24px; background: var(--qb-paper-2); }
+
+  .art-sum { margin-top: 28px; padding: 22px 26px; background: var(--qb-night); color: var(--qb-night-ink); }
+  .art-sum-t { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.22em; color: var(--qb-night-blue); }
+  .art-sum ul { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .art-sum li { position: relative; padding-left: 20px; font-size: 16px; line-height: 1.45; }
+  .art-sum li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 8px; height: 8px; background: var(--qb-night-blue); }
+
+  .art-foot { margin-top: 48px; padding-top: 18px; border-top: 2px solid var(--qb-ink); }
+  .art-foot-t { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+  .art-src { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+  .art-src a { color: var(--qb-blue); text-decoration: underline; text-underline-offset: 3px; }
+  .art-disc { margin-top: 16px; font-size: 14px; line-height: 1.5; color: var(--qb-ink-3); }
+
+  .art-cta { margin-top: 40px; padding: 20px 24px; background: var(--qb-paper-2); border-top: 2px solid var(--qb-ink); display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+  .art-cta p { font-weight: 800; font-size: 17px; line-height: 1.35; max-width: 36rem; }
+  .art-cta a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; background: var(--accent); color: #fff !important; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
+  .art-side { position: sticky; top: 76px; align-self: start; background: var(--qb-paper-2); padding: 18px 18px 20px; }
+  .art-side-t { font: 900 21px/1.1 var(--qb-sans); letter-spacing: -0.03em; text-transform: uppercase; border-bottom: 2px solid var(--qb-ink); padding-bottom: 10px; }
+  .art-side ul { list-style: none; }
+  .art-side li a { display: block; padding: 14px 0; border-bottom: 1px solid var(--qb-rule); font-weight: 800; font-size: 16px; line-height: 1.25; text-decoration: none; }
+  @media (hover: hover) { .art-side li a:hover { text-decoration: underline; text-decoration-color: var(--qb-blue); text-decoration-thickness: 2px; text-underline-offset: 4px; } }
+  .art-side-k { display: block; margin-bottom: 4px; font-family: var(--qb-sans); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--qb-blue); }
+  .art-side-all { display: inline-flex; align-items: center; margin-top: 16px; min-height: 36px; padding: 0 16px; border-radius: 999px; background: var(--qf-ink); color: #fff !important; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; transition: background 0.3s var(--qf-ease); }
+  @media (hover: hover) { .art-side-all:hover { background: var(--accent); } }
+
+  /* Cuerpo del artículo (HTML generado por MDX). */
+  .art-body { margin-top: 32px; font-size: 17px; line-height: 1.7; color: var(--ink); }
+  .art-body > :global(p), .art-body > :global(ul), .art-body > :global(ol) { margin-top: 18px; }
+  .art-body :global(h2) { font: 900 clamp(21px, 2.08vw, 30px)/1.1 var(--qb-sans); letter-spacing: -0.035em; text-transform: uppercase; text-wrap: balance; color: var(--qb-ink); margin-top: 48px; padding-top: 14px; border-top: 2px solid var(--qb-ink); }
+  .art-body :global(h3) { font-family: var(--qb-sans); font-weight: 800; font-size: 20px; line-height: 1.25; color: var(--qb-ink); margin-top: 32px; }
+  /* El título del ranking de precios (RankingPrecios) lleva su propio estilo. */
+  .art-body :global(h3.rk-t) { margin-top: 0; font-weight: 900; font-size: clamp(19px, 1.8vw, 24px); line-height: 1.15; }
+  .art-body :global(strong) { color: var(--qb-ink); }
+  .art-body :global(.ult-v) { font-family: var(--qb-mono); font-weight: 700; white-space: nowrap; color: var(--qb-ink); }
+  .art-body :global(a) { color: var(--qb-ink); text-decoration: underline; text-decoration-color: var(--qb-blue); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .art-body :global(ul) { padding-left: 22px; }
+  .art-body :global(ul li) { margin-top: 6px; }
+  .art-body :global(ul li::marker) { color: var(--qb-blue); }
+  /* Consejos numerados: número grande en azul, cada consejo separado por filete. */
+  .art-body :global(ol) { list-style: none; counter-reset: consejo; padding: 0; }
+  .art-body :global(ol > li) { counter-increment: consejo; position: relative; padding: 14px 0 14px 56px; border-bottom: 1px solid var(--qb-rule); }
+  .art-body :global(ol > li:first-child) { border-top: 1px solid var(--qb-rule); }
+  .art-body :global(ol > li::before) { content: counter(consejo, decimal-leading-zero); position: absolute; left: 0; top: 12px; font-family: var(--qb-mono); font-weight: 900; font-size: 20px; color: var(--qb-blue); }
+  .art-body :global(ol > li > p) { margin: 0; }
+  .art-body :global(table) { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 15.5px; line-height: 1.45; }
+  .art-body :global(th), .art-body :global(td) { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--qb-rule); vertical-align: top; }
+  .art-body :global(thead th) { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--qb-ink-2); border-bottom: 2px solid var(--qb-ink); }
+  .art-body :global(.tabla) { overflow-x: auto; }
+
+  @media (max-width: 1024px) {
+    .art-grid { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+    .art-side { position: static; }
+  }
+  @media (max-width: 720px) {
+    .art-grid { margin-top: 20px; }
+    .art-body { font-size: 17px; }
+    .art-body :global(ol > li) { padding-left: 46px; }
+    .art-body :global(ol > li::before) { font-size: 18px; }
+  }
+</style>

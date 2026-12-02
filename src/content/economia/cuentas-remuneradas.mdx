@@ -1,0 +1,90 @@
+---
+title: "Cuentas remuneradas: cómo funcionan y cómo elegir una buena"
+description: "Una cuenta remunerada paga intereses por tu saldo sin inmovilizarlo. Cómo funciona, qué letra pequeña mirar, cómo tributa y qué rentabilidad esperar."
+bloque: inversion
+tema: Cuentas remuneradas
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: anillos
+resumen:
+  - "Te pagan intereses por el saldo y el dinero sigue disponible en todo momento."
+  - "Mira la TAE, el saldo máximo remunerado, la duración de la promoción y las condiciones."
+  - "Están cubiertas por el Fondo de Garantía de Depósitos hasta 100.000 € por titular y entidad."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "Agencia Tributaria, retenciones 2026"
+    url: "https://sede.agenciatributaria.gob.es/"
+  - nombre: "Fondo de Garantía de Depósitos"
+    url: "https://www.fgd.es/"
+---
+import { eur } from '../../lib/economia/calc.js';
+
+export const saldos = [5000, 10000, 20000];
+export const brutos = saldos.map((s) => s * 0.02);
+
+Una cuenta remunerada es una cuenta bancaria que **paga intereses por el dinero que tienes en ella**, sin obligarte a dejarlo inmovilizado como un depósito. Es una de las formas más sencillas de que el ahorro de corto plazo no se quede quieto.
+
+## Cómo funcionan
+
+- Los intereses se calculan normalmente sobre el **saldo diario**.
+- Se pagan (se «liquidan») cada mes, trimestre o año, según la cuenta.
+- El dinero está **disponible siempre**: puedes sacarlo sin penalización.
+- El banco puede cambiar el tipo de interés, avisando con antelación.
+
+## Qué rentabilidad pagan
+
+Lo que pagan los bancos depende sobre todo de los tipos del BCE. Cuando el tipo de depósito del BCE sube, las cuentas remuneradas suelen pagar más; cuando baja, también bajan.
+
+<SerieReal
+  ids={['bce_deposito']}
+  desde="2015-01"
+  titulo="El tipo de depósito del BCE, la referencia de fondo"
+  subtitulo="En %, valor a fin de mes"
+  nombres={['Facilidad de depósito del BCE']}
+  cero
+/>
+
+## Cuánto ganarías: un ejemplo
+
+Con una cuenta al 2 % TAE durante un año:
+
+<Grafico
+  titulo="Intereses en un año con una cuenta al 2 % TAE"
+  subtitulo="Antes y después de la retención del 19 % (ejemplo)"
+  tipo="barras"
+  etiquetas={saldos.map((s) => eur(s))}
+  series={[
+    { nombre: 'Intereses brutos', valores: brutos, color: 1 },
+    { nombre: 'Tras la retención del 19 %', valores: brutos.map((b) => b * 0.81), color: 2 },
+  ]}
+  unidad="€"
+  decimales={0}
+  nota="La retención es un adelanto: la tributación final depende de tus rendimientos del ahorro en la declaración de la renta."
+/>
+
+## La letra pequeña que hay que leer
+
+- **Saldo máximo remunerado**: muchas cuentas solo pagan hasta cierta cantidad.
+- **Duración de la promoción**: tipos altos que bajan a los pocos meses.
+- **Condiciones**: domiciliar la nómina, recibos o un uso mínimo de tarjeta.
+- **Comisiones**: una comisión de mantenimiento puede comerse los intereses.
+- **Solo clientes nuevos**: algunas ofertas excluyen a quienes ya eran clientes.
+
+## Cómo tributan
+
+Los intereses son **rendimientos del capital mobiliario**. El banco retiene el **19 %** al pagarlos y, en la declaración de la renta, tributan en la base del ahorro por tramos (del 19 % al 30 % según el total de rendimientos del ahorro del año).
+
+<Dato valor="100.000 €">Cobertura del Fondo de Garantía de Depósitos por titular y entidad si el banco quiebra. Si superas esa cifra, reparte entre entidades distintas.</Dato>
+
+## Consejos para elegir y sacarle partido
+
+1. **Compara la TAE real tras la promoción**, no solo la de los primeros meses.
+2. **Fíjate en el saldo máximo**: con mucho dinero, una TAE menor sin límite puede rendir más.
+3. **Comprueba que la entidad está adherida a un fondo de garantía** (el español o el de otro país de la UE).
+4. **No pagues comisiones por una cuenta de ahorro**: la mayoría no las cobra.
+5. **Úsala para el fondo de emergencia y el ahorro a corto plazo**, no como inversión a largo plazo.
+6. **Separa el ahorro de la cuenta del día a día** para no gastarlo sin querer.
+7. **Revisa el tipo cada pocos meses**: si baja mucho, cambiar de cuenta es sencillo.
+8. **Cuidado con las ofertas que exigen contratar otros productos**: un seguro o un plan de pensiones obligatorio pueden salir caros.

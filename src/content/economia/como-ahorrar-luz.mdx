@@ -1,0 +1,68 @@
+---
+title: "Cómo ahorrar luz en casa: 12 trucos con cifras reales"
+description: "Potencia, horarios, consumo fantasma y electrodomésticos: dónde se va la electricidad de tu casa y cómo reducir la factura de la luz con medidas concretas."
+bloque: ahorro
+tema: Ahorro de luz
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "Ajustar la potencia contratada es el ahorro más fácil: se paga cada día, consumas o no."
+  - "Mover consumos a las horas valle abarata la energía que usas."
+  - "Los aparatos en espera suman todo el año aunque no lo parezca."
+fuentes:
+  - nombre: "IDAE, Instituto para la Diversificación y Ahorro de la Energía"
+    url: "https://www.idae.es/"
+  - nombre: "CNMC, comparador de ofertas de energía"
+    url: "https://www.cnmc.es/"
+---
+import { eur } from '../../lib/economia/calc.js';
+
+export const precioKwh = 0.15;
+export const vatios = [5, 10, 20, 40];
+export const costeAnual = vatios.map((w) => Math.round((w * 24 * 365 / 1000) * precioKwh * 100) / 100);
+
+La factura de la luz tiene dos grandes partes que puedes controlar: **la potencia que contratas** y **la energía que consumes** (y a qué hora). Atacar las dos a la vez es lo que más reduce el recibo.
+
+## 1. La potencia: se paga aunque no consumas
+
+El término de potencia se paga cada día por los kW que tienes contratados. Muchos hogares tienen más de los que necesitan. Tu distribuidora (la empresa dueña de los cables, no la que te factura) te deja ver en su web la **potencia máxima que has usado**: si nunca pasas de 3,5 kW, tener 5,75 kW es pagar de más los 365 días del año.
+
+## 2. El horario: la misma lavadora, más barata
+
+En la tarifa doméstica 2.0TD la energía es más barata en el **periodo valle**: de 0 a 8 h entre semana y todo el día los fines de semana y festivos nacionales. Poner allí lavadora, lavavajillas, secadora, termo eléctrico o la carga del coche abarata cada kWh.
+
+## 3. El consumo fantasma
+
+Un aparato en espera consume poco, pero lo hace las 24 horas. Con un precio de la energía de {precioKwh.toString().replace('.', ',')} €/kWh (supuesto), esto cuesta un consumo constante al año:
+
+<Grafico
+  titulo="Lo que cuesta al año un consumo en espera constante"
+  subtitulo={`Precio supuesto de la energía: ${precioKwh.toString().replace('.', ',')} €/kWh`}
+  tipo="barrash"
+  etiquetas={vatios.map((w) => `${w} W las 24 horas`)}
+  series={[{ nombre: 'Coste anual', valores: costeAnual, color: 2 }]}
+  unidad="€"
+  decimales={2}
+  nota="Cálculo: vatios × 24 h × 365 días ÷ 1.000 × precio del kWh. Tu precio real está en tu factura."
+/>
+
+Televisor, descodificador, consolas, router, microondas con reloj, cargadores… sumados pueden superar con facilidad los 20 o 40 W permanentes.
+
+<Dato valor="kWh">Tu factura dice cuántos kWh consumes y a qué precio. Con esos dos datos puedes calcular cuánto ahorra cada medida.</Dato>
+
+## 12 trucos para ahorrar luz
+
+1. **Ajusta la potencia** a la máxima que realmente usas, con algo de margen.
+2. **Mueve los consumos grandes al valle**: lavadora, lavavajillas, termo y coche eléctrico.
+3. **Usa regletas con interruptor** para apagar de verdad televisión, consolas y equipos.
+4. **Lava a 30 o 40 grados** y con la carga completa: la mayor parte del gasto de la lavadora es calentar el agua.
+5. **Usa programas eco** en lavadora y lavavajillas: tardan más, pero gastan menos.
+6. **Seca la ropa al aire** siempre que puedas; la secadora es de los aparatos que más consumen.
+7. **Ajusta el frigorífico** (entre 4 y 5 °C) y el congelador (−18 °C), y no metas comida caliente.
+8. **Cambia a LED** las bombillas que más horas están encendidas.
+9. **Climatiza con cabeza**: 19-21 °C en invierno y 25-27 °C en verano; cada grado de más o de menos se nota.
+10. **Cierra persianas y cortinas** por la noche en invierno y en las horas de sol en verano.
+11. **Al cambiar un electrodoméstico, mira la etiqueta energética** y el consumo anual en kWh, no solo el precio.
+12. **Compara tarifas una vez al año** con el comparador de la CNMC.

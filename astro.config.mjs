@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
+import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -64,6 +65,7 @@ export default defineConfig({
   vite: { server: { watch: { ignored: ['**/dist-*/**', '**/outputs/**'] } } },
   integrations: [
     react(),
+    mdx(),
     // Las páginas-puente y la de error 404 no se indexan (van con noindex),
     // así que tampoco entran en el sitemap.
     // Nada de /producto/ ni /ca/producte/: la página base que pinta en el

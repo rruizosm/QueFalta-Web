@@ -1,0 +1,84 @@
+---
+title: "Qué es la inflación y por qué te hace más pobre sin que te des cuenta"
+description: "La inflación es la subida generalizada de precios. Te explicamos sus causas, cómo erosiona tus ahorros y qué hacer para que tu dinero no pierda valor."
+bloque: precios
+tema: Inflación
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "Con inflación, el mismo dinero compra menos cosas cada año."
+  - "Un ahorro parado al 0 % pierde poder de compra aunque el saldo no baje."
+  - "La defensa es que tus ingresos y tus ahorros crezcan al menos al ritmo de los precios."
+fuentes:
+  - nombre: "INE, Índice de Precios de Consumo"
+    url: "https://www.ine.es/"
+  - nombre: "Banco Central Europeo, estrategia de política monetaria"
+    url: "https://www.ecb.europa.eu/"
+---
+import { poderCompra, rango, eur } from '../../lib/economia/calc.js';
+
+La inflación es la **subida generalizada y sostenida de los precios**. No es que suba un producto concreto, sino que, de media, casi todo cuesta más. Su efecto más importante es silencioso: tu dinero pierde valor aunque el número de tu cuenta no cambie.
+
+## Qué es la inflación, en una frase
+
+Si el año pasado llenabas el carro con 100 € y este año necesitas 103 € para comprar exactamente lo mismo, la inflación ha sido del 3 %. En España se mide con el IPC que publica el INE: en <Ultimo id="ipc_general" periodo /> fue del <Ultimo id="ipc_general" />.
+
+<SerieReal
+  ids={['ipc_general']}
+  desde="2007-01"
+  titulo="La inflación en España desde 2007"
+  subtitulo="IPC general, variación anual en %"
+  referencias={[{ valor: 2, texto: 'Objetivo del BCE: 2 %' }]}
+/>
+
+El Banco Central Europeo considera sana una inflación del **2 % a medio plazo**. Ni cero ni negativa: una bajada generalizada de precios (deflación) suele ir de la mano de crisis, porque la gente aplaza compras esperando que todo baje más.
+
+## Por qué suben los precios
+
+- **Inflación de costes**: se encarece algo que usan muchas empresas (energía, transporte, materias primas) y lo trasladan al precio final.
+- **Inflación de demanda**: hay mucho dinero dispuesto a gastar y poca oferta para atenderlo.
+- **Expectativas**: si todos esperan que los precios suban, empresas y trabajadores suben precios y salarios por adelantado, y la subida se alimenta sola.
+- **Efectos puntuales**: sequías, guerras o cambios de impuestos que mueven unos productos concretos.
+
+## Lo que la inflación le hace a tus ahorros
+
+Este es el gráfico que conviene tener en la cabeza. Son 10.000 € guardados en casa o en una cuenta al 0 % durante 20 años, con una inflación constante del 2 % y del 4 %:
+
+export const ahorro2 = poderCompra(10000, 2, 20);
+export const ahorro4 = poderCompra(10000, 4, 20);
+
+<Grafico
+  titulo="Lo que valen 10.000 € parados, en euros de hoy"
+  subtitulo="Poder de compra con inflación constante (ejemplo)"
+  etiquetas={rango(20, 'Año ')}
+  series={[
+    { nombre: 'Con inflación del 2 %', valores: ahorro2, color: 1 },
+    { nombre: 'Con inflación del 4 %', valores: ahorro4, color: 2 },
+  ]}
+  unidad="€"
+  decimales={0}
+  cero
+  nota="Ejemplo calculado: capital sin intereses dividido entre la subida acumulada de precios."
+/>
+
+Con un 2 % anual, a los 20 años esos 10.000 € compran lo que hoy compran unos {eur(ahorro2.at(-1))}. Con un 4 %, apenas {eur(ahorro4.at(-1))}. Nadie te ha quitado nada de la cuenta, pero has perdido poder de compra.
+
+<Dato valor="Regla del 70">Divide 70 entre la inflación anual y sabrás, aproximadamente, en cuántos años tu dinero parado pierde la mitad de su valor. Al 3,5 %, en unos 20 años.</Dato>
+
+## Quién gana y quién pierde con la inflación
+
+- **Pierden** los ahorradores con dinero parado, quienes cobran un sueldo o una pensión que no se actualiza y los que han prestado dinero a tipo fijo.
+- **Ganan** (relativamente) quienes deben dinero a tipo fijo, porque esa deuda pesa menos en euros de mañana, y los activos que suben con los precios.
+
+## Consejos para que la inflación no te empobrezca
+
+1. **Ten solo el colchón necesario en la cuenta corriente**: lo que no vayas a usar en meses debería generar algún interés.
+2. **Compara la rentabilidad con la inflación**: si una cuenta da un 2 % y la inflación es del 3 %, en términos reales pierdes un 1 % al año.
+3. **Pide actualizar tu sueldo con datos**: calcula el IPC acumulado desde tu última subida.
+4. **Revisa tus gastos fijos cada año**: seguros, telefonía o energía suelen subir automáticamente; negociar o cambiar de compañía compensa.
+5. **Ajusta la compra a la inflación de alimentos**: compara el precio por kilo, rota marcas y aprovecha las ofertas de los productos que más consumes.
+6. **Si tienes deudas a tipo variable, vigila los tipos**: cuando la inflación sube, el BCE suele subirlos y tu cuota también.
+7. **Para el largo plazo, piensa en activos que crecen**: a plazos largos, una inversión diversificada ha tendido a superar la inflación, aunque con altibajos.
+8. **No compres por miedo a que suba todo**: adelantar compras innecesarias es justo lo que alimenta la espiral.

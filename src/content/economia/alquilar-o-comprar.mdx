@@ -1,0 +1,95 @@
+---
+title: "¿Alquilar o comprar vivienda? Cómo hacer las cuentas sin engañarte"
+description: "Comprar no siempre es mejor que alquilar, ni al revés. Aprende a comparar los costes que no se recuperan, con un ejemplo y los factores que inclinan la balanza."
+bloque: deudas
+tema: Vivienda
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "Compara los costes no recuperables: alquiler frente a intereses, impuestos, mantenimiento y coste de oportunidad."
+  - "Comprar compensa más cuanto más tiempo vayas a quedarte."
+  - "La entrada y los gastos de compra exigen ahorrar, como mínimo, en torno a un 30 % del precio."
+fuentes:
+  - nombre: "INE, IPC: alquiler de vivienda"
+    url: "https://www.ine.es/"
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+---
+import { eur } from '../../lib/economia/calc.js';
+
+export const precio = 250000;
+export const entrada = 50000;
+export const prestamo = precio - entrada;
+export const costes = [
+  ['Intereses de la hipoteca (3 %)', prestamo * 0.03],
+  ['IBI, comunidad y seguro de hogar', 1800],
+  ['Mantenimiento y reparaciones (1 %)', precio * 0.01],
+  ['Coste de oportunidad de la entrada (3 %)', entrada * 0.03],
+];
+export const totalCompra = costes.reduce((a, [, v]) => a + v, 0);
+export const alquilerAnual = 1000 * 12;
+
+«Alquilar es tirar el dinero» es una frase muy repetida y muy incompleta. Comprar también tiene gastos que no se recuperan. La comparación justa es entre **lo que pagas sin recuperarlo** en cada caso.
+
+## Los costes que no se recuperan
+
+**Si alquilas**: la renta mensual (y quizá el seguro de impago o la fianza inmovilizada).
+
+**Si compras**, no todo es «ahorro en ladrillo»:
+
+- **Intereses de la hipoteca** (la amortización de capital sí es patrimonio).
+- **Impuestos y gastos fijos**: IBI, comunidad, seguro del hogar.
+- **Mantenimiento y reparaciones**.
+- **Coste de oportunidad**: lo que rendiría la entrada si no estuviera en el piso.
+- **Gastos de compra** (impuestos, notaría, registro), que se pagan una sola vez.
+
+## Un ejemplo
+
+Piso de {eur(precio)}, con {eur(entrada)} de entrada y una hipoteca de {eur(prestamo)} al 3 %. Frente a alquilar algo parecido por 1.000 € al mes:
+
+<Grafico
+  titulo="Costes no recuperables del primer año al comprar"
+  subtitulo={`Piso de ${eur(precio)} con hipoteca de ${eur(prestamo)} (supuestos)`}
+  tipo="barrash"
+  etiquetas={costes.map(([n]) => n)}
+  series={[{ nombre: 'Euros al año', valores: costes.map(([, v]) => v), color: 1 }]}
+  unidad="€"
+  decimales={0}
+  nota="Todas las cifras son supuestos para mostrar el método. Usa las tuyas."
+/>
+
+En este ejemplo, comprar supone unos {eur(totalCompra)} al año que no recuperas, frente a {eur(alquilerAnual)} de alquiler. Están muy cerca, y entonces deciden otros factores: cuánto tiempo te quedarás, cómo evolucionen los precios y los gastos de compra, que hay que amortizar con los años.
+
+## La renta del alquiler también sube
+
+<SerieReal
+  ids={['ipc_alquiler', 'ipc_general']}
+  desde="2015-01"
+  titulo="Alquiler de vivienda frente a la inflación"
+  subtitulo="Variación anual en %"
+  nombres={['Alquiler de vivienda (IPC)', 'IPC general']}
+  colores={[3, 'ref']}
+  discontinuas={[false, true]}
+/>
+
+El IPC del alquiler mide la evolución de las rentas de los contratos en vigor, que suben más despacio que los precios de los alquileres nuevos.
+
+<Dato valor="+30 %">Para comprar suele hacer falta tener ahorrado en torno al 30 % del precio: el 20 % que el banco no financia y alrededor de un 10 % de impuestos y gastos.</Dato>
+
+## Lo que inclina la balanza
+
+- **Hacia comprar**: vas a quedarte muchos años, tienes la entrada sin vaciar tu colchón, la cuota es claramente inferior a lo que pagas de alquiler y tus ingresos son estables.
+- **Hacia alquilar**: puedes cambiar de ciudad o de trabajo, no tienes la entrada, los precios de compra están muy altos en relación con los alquileres o valoras la flexibilidad.
+
+## Consejos para decidir
+
+1. **Haz la cuenta con tus cifras reales**: precio, alquiler equivalente, tipo de la hipoteca y gastos.
+2. **Piensa en tu horizonte**: con menos de cinco a siete años, comprar rara vez compensa por los gastos de compra.
+3. **No te quedes sin fondo de emergencia** para pagar la entrada.
+4. **La cuota no debería superar alrededor de un tercio de tus ingresos netos**.
+5. **Si alquilas, invierte la diferencia**: el alquiler solo gana si el dinero que no pones en la entrada se ahorra o invierte.
+6. **Incluye el mantenimiento**: las viviendas envejecen y las derramas existen.
+7. **Infórmate de ayudas** a la compra o al alquiler para jóvenes en tu comunidad autónoma.
+8. **No compres por presión social**: es la decisión financiera más grande de tu vida; tómala con números.

@@ -1,0 +1,82 @@
+---
+title: "Estafas financieras: cómo reconocerlas y qué hacer si te pasa"
+description: "Chiringuitos financieros, falsos empleados del banco, enlaces sospechosos y rentabilidades imposibles: las señales de alarma y qué hacer si ya has caído."
+bloque: inversion
+tema: Estafas
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: anillos
+resumen:
+  - "Rentabilidad alta y garantizada, prisa y secretismo son las tres señales clásicas de estafa."
+  - "Tu banco nunca te pedirá claves, códigos ni que muevas dinero a una cuenta «segura»."
+  - "Si caes, actúa rápido: llama al banco, denuncia y guarda todas las pruebas."
+fuentes:
+  - nombre: "CNMV, advertencias sobre entidades no autorizadas"
+    url: "https://www.cnmv.es/"
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "INCIBE, línea de ayuda en ciberseguridad 017"
+    url: "https://www.incibe.es/"
+---
+import { num } from '../../lib/economia/calc.js';
+
+export const mensual = [1, 3, 5, 10];
+export const anual = mensual.map((m) => Number((((1 + m / 100) ** 12 - 1) * 100).toFixed(1)));
+
+Las estafas financieras ya no llegan solo en forma de inversores trajeados: llegan por SMS, WhatsApp, redes sociales, llamadas que parecen de tu banco o anuncios con famosos que nunca dijeron lo que aparece. Conocer sus trucos es la mejor defensa.
+
+## Las más habituales
+
+- **Chiringuitos financieros**: empresas no autorizadas que ofrecen invertir en divisas, criptomonedas o materias primas con rentabilidades espectaculares.
+- **El falso empleado del banco**: te llaman (a veces desde un número que parece el del banco) por un «cargo sospechoso» y te piden códigos o que muevas el dinero a una cuenta «segura».
+- **Mensajes con enlaces** (*phishing* y *smishing*): un SMS o correo de tu banco, Correos o Hacienda con un enlace a una web falsa.
+- **Bizum a la inversa**: te piden dinero haciéndote creer que lo vas a recibir.
+- **Estafas sentimentales**: alguien con quien hablas en redes o apps de citas te acaba proponiendo una inversión.
+- **Falsas ofertas de empleo o préstamos** que piden un pago por adelantado.
+
+## La señal más clara: rentabilidades imposibles
+
+Muchos estafadores prometen un porcentaje «solo» mensual. Parece poco, pero mira lo que significa al año:
+
+<Grafico
+  titulo="Lo que significa una rentabilidad mensual prometida, en un año"
+  subtitulo="Con interés compuesto"
+  tipo="barrash"
+  etiquetas={mensual.map((m) => `${m} % al mes`)}
+  series={[{ nombre: 'Rentabilidad anual equivalente', valores: anual, color: 2 }]}
+  unidad="%"
+  decimales={1}
+  nota="Cálculo: (1 + mensual)¹² − 1."
+/>
+
+Un «3 % al mes» equivale a más de un {num(anual[1], 0)} % anual. Nadie puede garantizar algo así de forma sostenida: si lo prometen, es una estafa.
+
+<Dato valor="Nunca">Tu banco nunca te pedirá por teléfono, SMS o correo tus claves, el código que te llega por SMS ni que transfieras dinero para «protegerlo».</Dato>
+
+## Señales de alarma
+
+1. **Rentabilidad alta y garantizada**: en las inversiones reales, más rentabilidad siempre significa más riesgo.
+2. **Prisa**: «la oferta acaba hoy», «solo quedan plazas».
+3. **Secretismo**: «no se lo cuentes al banco, que te pondrá trabas».
+4. **Te contactan sin que lo pidas**, por redes, WhatsApp o llamada.
+5. **Te piden instalar una aplicación** de control remoto en el móvil o el ordenador.
+6. **Te piden pagar en criptomonedas**, tarjetas regalo o a cuentas de particulares.
+7. **No aparecen en los registros de la CNMV o del Banco de España**, o la web es muy reciente.
+8. **Usan famosos o medios conocidos** en anuncios: suelen ser montajes.
+
+## Qué hacer antes de invertir
+
+- Busca la entidad en los registros oficiales de la **CNMV** (inversiones) o del **Banco de España** (bancos y entidades de pago).
+- Consulta la **lista de advertencias de la CNMV** sobre entidades no autorizadas.
+- Si dudas, no inviertas: una buena oportunidad seguirá ahí mañana.
+
+## Si ya has caído
+
+1. **Llama a tu banco inmediatamente** por el teléfono oficial (el de su web o el reverso de tu tarjeta) y pide bloquear tarjetas y operaciones.
+2. **Cambia tus contraseñas** y desinstala cualquier aplicación que te hayan hecho instalar.
+3. **Guarda todas las pruebas**: mensajes, capturas, números, justificantes.
+4. **Denuncia ante la Policía o la Guardia Civil**.
+5. **Reclama al banco** si la operación no la autorizaste tú; si no te responde o no te da la razón, puedes reclamar al Banco de España.
+6. **Pide ayuda en el 017**, la línea gratuita de ayuda en ciberseguridad de INCIBE.
+7. **Desconfía de quien te ofrezca recuperar tu dinero** a cambio de un pago: es una segunda estafa muy común.

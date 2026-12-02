@@ -1,0 +1,81 @@
+---
+title: "Préstamo personal: cómo compararlo y no pagar de más"
+description: "Antes de pedir un préstamo personal, compara la TAE, el coste total y las comisiones. Calcula cuánto te costará de verdad y qué alternativas hay."
+bloque: deudas
+tema: Préstamo personal
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "El dato clave es la TAE y el importe total adeudado, no la cuota mensual."
+  - "Alargar el plazo baja la cuota pero dispara los intereses totales."
+  - "Tienes 14 días para desistir de un préstamo al consumo sin dar explicaciones."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "BOE, Ley 16/2011 de contratos de crédito al consumo"
+    url: "https://www.boe.es/"
+---
+import { cuota, interesesTotales, eur, eur2 } from '../../lib/economia/calc.js';
+
+export const capital = 10000;
+export const plazos = [3, 5, 8];
+export const tipos = [7, 12];
+
+Un préstamo personal puede ser útil para un gasto necesario, pero es fácil acabar pagando mucho más de lo que parece si solo miras la cuota mensual.
+
+## Lo que hay que mirar
+
+- **TAE**: incluye el tipo de interés y las comisiones obligatorias; es la cifra para comparar.
+- **Importe total adeudado**: todo lo que pagarás sumando cuotas y gastos. Es la verdad del préstamo.
+- **Comisiones**: apertura, estudio, amortización anticipada.
+- **Productos vinculados**: seguros que encarecen el préstamo aunque rebajen el tipo.
+
+## El plazo, la trampa de la cuota baja
+
+Con {eur(capital)}, mira cómo cambian la cuota y los intereses totales según el plazo y el tipo:
+
+<Grafico
+  titulo={`Intereses totales de un préstamo de ${eur(capital)}`}
+  subtitulo="Según el plazo y el tipo de interés (ejemplo)"
+  tipo="barras"
+  etiquetas={plazos.map((p) => `${p} años`)}
+  series={tipos.map((t, i) => ({ nombre: `Al ${t} %`, valores: plazos.map((p) => interesesTotales(capital, t, p)), color: i === 0 ? 1 : 2 }))}
+  unidad="€"
+  decimales={0}
+  nota="Ejemplo calculado con amortización francesa, sin comisiones."
+/>
+
+| Plazo | Cuota al 7 % | Cuota al 12 % |
+| --- | --- | --- |
+| 3 años | {eur2(cuota(capital, 7, 3))} | {eur2(cuota(capital, 12, 3))} |
+| 5 años | {eur2(cuota(capital, 7, 5))} | {eur2(cuota(capital, 12, 5))} |
+| 8 años | {eur2(cuota(capital, 7, 8))} | {eur2(cuota(capital, 12, 8))} |
+
+A 8 años y al 12 %, pagarías {eur(interesesTotales(capital, 12, 8))} solo en intereses, frente a {eur(interesesTotales(capital, 7, 3))} a 3 años y al 7 %.
+
+## Tus derechos
+
+- **Información previa**: el banco debe darte la Información Normalizada Europea antes de firmar.
+- **Desistimiento**: tienes **14 días naturales** para echarte atrás en un préstamo al consumo, devolviendo el capital y los intereses de esos días.
+- **Amortización anticipada**: puedes devolverlo antes; la comisión está limitada por ley.
+
+<Dato valor="14 días">Plazo para desistir de un crédito al consumo sin tener que justificarlo.</Dato>
+
+## Alternativas que conviene valorar
+
+- **Tirar del ahorro** si tienes fondo de emergencia y el gasto es realmente urgente.
+- **Pago aplazado sin intereses** del propio comercio (comprueba que de verdad es sin coste).
+- **Esperar y ahorrar** si el gasto puede retrasarse unos meses.
+
+## Consejos para pedirlo bien
+
+1. **Pide solo lo que necesitas**, no lo máximo que te conceden.
+2. **Compara la TAE de al menos tres entidades**.
+3. **Elige el plazo más corto con una cuota que puedas pagar** sin apuros.
+4. **Desconfía de los préstamos rápidos con TAE altísima**: pueden multiplicar tu deuda.
+5. **Lee las condiciones de los seguros vinculados** y calcula si compensan.
+6. **No pidas un préstamo para pagar otro préstamo** salvo que el nuevo sea claramente más barato y no generes más deuda.
+7. **Comprueba la comisión por amortizar antes**: si te sobra dinero, adelantar pagos ahorra intereses.
+8. **No firmes con prisa**: guarda la oferta y léela con calma.

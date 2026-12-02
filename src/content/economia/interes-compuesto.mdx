@@ -1,0 +1,87 @@
+---
+title: "Interés compuesto: qué es y por qué es la fuerza más poderosa del ahorro"
+description: "El interés compuesto hace que los intereses generen nuevos intereses. Gráficos, la fórmula sencilla, la regla del 72 y consejos para aprovecharlo."
+bloque: inversion
+tema: Interés compuesto
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "Con interés compuesto, los intereses se suman al capital y generan nuevos intereses."
+  - "El factor más importante no es la cantidad, sino el tiempo."
+  - "Funciona igual en contra: en las deudas, los intereses también se acumulan."
+fuentes:
+  - nombre: "Finanzas para Todos (Banco de España y CNMV)"
+    url: "https://www.finanzasparatodos.es/"
+  - nombre: "CNMV, guías del inversor"
+    url: "https://www.cnmv.es/"
+---
+import { compuesto, simple, aniosDuplicar, rango, eur, num } from '../../lib/economia/calc.js';
+
+export const c = compuesto(10000, 5, 30);
+export const s = simple(10000, 5, 30);
+export const tasas = [2, 3, 5, 7, 10];
+export const duplicar = tasas.map((t) => Number(aniosDuplicar(t).toFixed(1)));
+
+Si inviertes 10.000 € al 5 %, el primer año ganas 500 €. El segundo año ya no ganas 500 €, sino el 5 % de 10.500 €: 525 €. Esa pequeña diferencia, repetida año tras año, es el **interés compuesto**.
+
+## Simple frente a compuesto
+
+- **Interés simple**: los intereses se calculan siempre sobre el capital inicial y no se reinvierten.
+- **Interés compuesto**: los intereses se suman al capital y, a partir de ahí, también generan intereses.
+
+<Grafico
+  titulo="10.000 € al 5 % anual durante 30 años"
+  subtitulo="Interés compuesto frente a interés simple (ejemplo)"
+  etiquetas={rango(30, 'Año ')}
+  series={[
+    { nombre: 'Interés compuesto', valores: c, color: 1 },
+    { nombre: 'Interés simple', valores: s, color: 2 },
+  ]}
+  unidad="€"
+  decimales={0}
+  nota="Ejemplo calculado sin impuestos ni comisiones."
+/>
+
+Al cabo de 30 años, con interés simple tendrías {eur(s.at(-1))}. Con interés compuesto, {eur(c.at(-1))}. La diferencia, {eur(c.at(-1) - s.at(-1))}, son intereses generados por los intereses.
+
+## La fórmula, sin miedo
+
+**Capital final = capital inicial × (1 + tipo)<sup>años</sup>**
+
+Con 10.000 € al 5 % durante 30 años: 10.000 × 1,05<sup>30</sup> ≈ {eur(c.at(-1))}.
+
+## La regla del 72
+
+Para saber de cabeza en cuántos años se duplica tu dinero, **divide 72 entre el tipo de interés anual**. Al 6 %, unos 12 años. Al 3 %, unos 24.
+
+<Grafico
+  titulo="Años para duplicar el dinero"
+  subtitulo="Según la rentabilidad anual compuesta"
+  tipo="barrash"
+  etiquetas={tasas.map((t) => `Al ${t} % anual`)}
+  series={[{ nombre: 'Años', valores: duplicar, color: 1 }]}
+  unidad="años"
+  decimales={1}
+  nota="Cálculo exacto: ln 2 ÷ ln (1 + tipo)."
+/>
+
+## El tiempo pesa más que la cantidad
+
+Empezar diez años antes suele valer más que aportar el doble más tarde. Por eso los consejos de ahorro insisten tanto en empezar pronto, aunque sea con poco.
+
+<Aviso titulo="También funciona en tu contra">
+  Una deuda de tarjeta revolving con un 20 % de interés también se compone: si solo pagas una cuota pequeña, los intereses se suman a la deuda y la deuda crece. El interés compuesto no distingue entre ahorradores y deudores.
+</Aviso>
+
+## Consejos para aprovecharlo
+
+1. **Empieza cuanto antes**, aunque sea con poco: el tiempo es el ingrediente principal.
+2. **Reinvierte los intereses y dividendos**: si los gastas, conviertes el compuesto en simple.
+3. **Aporta de forma periódica**: cada aportación arranca su propia bola de nieve.
+4. **Vigila las comisiones**: un 1 % anual de comisión también se compone, pero en tu contra.
+5. **No interrumpas sin necesidad**: sacar el dinero a mitad de camino reinicia el efecto.
+6. **Mira la rentabilidad después de inflación e impuestos**: es la que realmente se compone para ti.
+7. **Ataca primero las deudas caras**: devolver una deuda al 20 % es una «rentabilidad» garantizada del 20 %.
+8. **Desconfía de rentabilidades garantizadas muy altas**: el interés compuesto es poderoso, pero no hace milagros a corto plazo.

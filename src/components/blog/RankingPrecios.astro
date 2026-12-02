@@ -1,0 +1,97 @@
+---
+// Ranking de un producto de /precios/ dentro de un artículo del blog: la opción
+// más barata por kilo (o litro) de cada cadena, leída al compilar. Los precios
+// cambian cada semana, así que el texto del artículo no debe repetir cifras a
+// mano: para citarlas en una frase, <Precio slug="…" campo="…" />.
+//   <RankingPrecios slug="panettone" />
+// El título de la tabla es un h3. Con `anuncio`, debajo de él va la franja de
+// anuncio (solo en el primer ranking del artículo):
+//   <RankingPrecios slug="panettone" anuncio />
+import Anuncio from './Anuncio.astro';
+import { loadPrecio } from '../../lib/preciosSeo.js';
+import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
+import { euro, fechaLarga, UNIT_NAME } from '../../lib/preciosFormato.js';
+import { loadGeneratedIds } from '../../lib/productoSeo.js';
+import { productPath } from '../../lib/productoApi.js';
+
+interface Props { slug: string; titulo?: string; anuncio?: boolean }
+const { slug, titulo, anuncio = false } = Astro.props;
+const { product: p, updated } = await loadPrecio(slug);
+await loadGeneratedIds();
+// Siempre enlaza a la ficha de QuéFalta (productPath cae a la ficha base si aún no hay página propia).
+const fichaOf = (r: any) => (r.id != null ? productPath(r.store, r.id) : null);
+const unit = p ? UNIT_NAME[p.unit as keyof typeof UNIT_NAME] : '';
+---
+{p ? (
+  <figure class="rk">
+    <figcaption class="rk-cap">
+      <h3 class="rk-t">{titulo ?? `${p.name}: el más barato de cada supermercado`}</h3>
+      <span class="rk-s">Precio por {unit} · {p.rows.length} cadenas · actualizado el <time datetime={updated}>{fechaLarga(updated)}</time></span>
+    </figcaption>
+    {anuncio && <Anuncio />}
+    <div class="rk-scroll">
+      <table>
+        <thead>
+          <tr><th scope="col">#</th><th scope="col">Supermercado</th><th scope="col">Producto</th><th scope="col" class="n">Precio</th><th scope="col" class="n">Por {unit}</th></tr>
+        </thead>
+        <tbody>
+          {p.rows.map((r: any, i: number) => (
+            <tr class={r.ppu <= p.best.ppu + 0.0001 ? 'is-best' : ''}>
+              <td class="rk-i">{i + 1}</td>
+              <th scope="row">{STORE_BY_KEY[r.store]?.name ?? r.store}</th>
+              <td class="rk-p">
+                {r.image ? <img class="rk-img" src={r.image} alt="" width="44" height="44" loading="lazy" decoding="async" /> : <span class="rk-img rk-img-0" aria-hidden="true"></span>}
+                {fichaOf(r) ? <a href={fichaOf(r)}>{r.name}</a> : <span>{r.name}</span>}
+              </td>
+              <td class="n rk-pr">{euro(r.price)}</td>
+              <td class="n rk-pu" data-u={unit}><strong>{euro(r.ppu)}</strong></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="rk-note">
+      Precios de referencia de la tienda online de cada cadena; pueden cambiar según tu zona.
+      Tabla completa y actualizada en <a href={`/precios/${p.slug}/`}>precios de {p.name.toLowerCase()}</a>.
+    </p>
+  </figure>
+) : (
+  <p class="rk-note">Esta semana no hay datos suficientes para comparar el precio. Consulta el <a href="/">comparador</a>.</p>
+)}
+
+<style>
+  .rk { margin: 30px 0; }
+  .rk-cap { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 10px; border-top: 2px solid var(--qb-ink); border-bottom: 1px solid var(--qb-rule); }
+  .rk-t { margin: 0; font: 900 clamp(19px, 1.8vw, 24px)/1.15 var(--qb-sans); letter-spacing: -0.03em; text-transform: uppercase; text-wrap: balance; }
+  .rk-s { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); }
+  .rk-scroll { overflow-x: auto; }
+  .rk table { width: 100%; border-collapse: collapse; margin-top: 0 !important; font-size: 15px; }
+  .rk th, .rk td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--qb-rule); vertical-align: top; }
+  .rk thead th { font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--qb-ink-2); }
+  .rk tbody th { font-weight: 600; white-space: nowrap; }
+  .rk .n { text-align: right; font-family: var(--qb-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rk-p { display: table-cell; }
+  .rk-p > a, .rk-p > span:not(.rk-img) { vertical-align: middle; }
+  .rk-img { display: inline-block; width: 44px; height: 44px; object-fit: contain; vertical-align: middle; margin-right: 10px; border-radius: 6px; background: #fff; border: 1px solid var(--qb-rule); }
+  .rk-i { font-family: var(--qb-mono); color: var(--qb-ink-3); width: 2em; }
+  .rk tr.is-best { background: var(--qb-blue-soft); }
+  .rk tr.is-best .n strong { color: var(--qb-blue); }
+  .rk a { color: var(--qb-ink); text-decoration: underline; text-decoration-color: var(--qb-blue); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .rk-note { font-size: 14px; line-height: 1.5; color: var(--qb-ink-3); margin-top: 10px; }
+  .rk-note a { color: var(--qb-blue); text-decoration: underline; text-underline-offset: 2px; }
+
+  /* Móvil: cada fila en dos líneas (cadena + €/kg arriba, producto + envase
+     abajo) para que el precio por kilo, que es el que ordena, siempre se vea. */
+  @media (max-width: 600px) {
+    .rk thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .rk tbody tr { display: grid; grid-template-columns: 1.8em minmax(0, 1fr) auto; grid-template-areas: 'i s u' 'i p r'; column-gap: 8px; row-gap: 2px; padding: 10px 8px; border-bottom: 1px solid var(--qb-rule); }
+    .rk tbody th, .rk tbody td { display: block; padding: 0; border: 0; }
+    .rk-i { grid-area: i; width: auto; }
+    .rk tbody th { grid-area: s; white-space: normal; }
+    .rk tbody td:nth-child(3) { grid-area: p; font-size: 14px; color: var(--qb-ink-2); display: flex; align-items: center; }
+    .rk-img { flex: none; width: 36px; height: 36px; margin-right: 8px; }
+    .rk-pu { grid-area: u; }
+    .rk-pu::after { content: ' /' attr(data-u); font-size: 12px; color: var(--qb-ink-3); }
+    .rk-pr { grid-area: r; font-size: 13px; color: var(--qb-ink-3); }
+  }
+</style>

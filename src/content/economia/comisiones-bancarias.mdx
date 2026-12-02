@@ -1,0 +1,70 @@
+---
+title: "Comisiones bancarias: cuáles te cobran y cómo dejar de pagarlas"
+description: "Mantenimiento, tarjetas, transferencias, cajeros y descubiertos: las comisiones bancarias más habituales, cuánto suman y cómo evitarlas o reclamarlas."
+bloque: ahorro
+tema: Comisiones
+minutos: 6
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: anillos
+resumen:
+  - "Muchas comisiones se evitan cambiando de cuenta o cumpliendo condiciones sencillas."
+  - "La cuenta de pago básica tiene una comisión máxima de 3 € al mes y es gratuita para personas vulnerables."
+  - "Si te cobran una comisión indebida, puedes reclamar al banco y después al Banco de España."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "BOE, Real Decreto 164/2019 (cuenta de pago básica)"
+    url: "https://www.boe.es/"
+---
+import { rango } from '../../lib/economia/calc.js';
+
+export const a5 = Array.from({ length: 11 }, (_, i) => 60 * i);
+export const a10 = Array.from({ length: 11 }, (_, i) => 120 * i);
+
+Unos pocos euros al mes no parecen nada, pero las comisiones bancarias son de los gastos más fáciles de eliminar: muchas veces basta con cambiar de cuenta o mover la nómina.
+
+## Las comisiones más habituales
+
+- **Mantenimiento** de la cuenta (mensual o trimestral).
+- **Administración**: por cada apunte o movimiento.
+- **Tarjetas**: emisión y renovación anual, sobre todo en las de crédito.
+- **Transferencias**: hoy muchas son gratuitas, pero no todas.
+- **Retirada en cajeros** de otras entidades.
+- **Descubierto**: cuando la cuenta se queda en negativo, con su comisión y sus intereses.
+- **Reclamación de posiciones deudoras**: por avisarte de un recibo devuelto o un descubierto.
+
+## Lo que suman con los años
+
+<Grafico
+  titulo="Lo que pagas en comisiones de mantenimiento"
+  subtitulo="Coste acumulado con 5 € y 10 € al mes (ejemplo)"
+  etiquetas={rango(10, 'Año ')}
+  series={[
+    { nombre: '10 € al mes', valores: a10, color: 2 },
+    { nombre: '5 € al mes', valores: a5, color: 1 },
+  ]}
+  unidad="€"
+  decimales={0}
+  cero
+/>
+
+En diez años, una comisión de 10 € al mes supone 1.200 € pagados por tener una cuenta.
+
+## La cuenta de pago básica
+
+Por ley, toda persona que no tenga otra cuenta de pago en España tiene derecho a abrir una **cuenta de pago básica**, que incluye las operaciones esenciales (ingresos, retiradas, transferencias, domiciliaciones, tarjeta de débito). Su comisión máxima es de **3 € al mes** para hasta 120 operaciones al año, y es **gratuita** para las personas en situación de vulnerabilidad o riesgo de exclusión financiera.
+
+<Dato valor="3 €/mes">Comisión máxima de la cuenta de pago básica. Gratuita si se acredita una situación de vulnerabilidad.</Dato>
+
+## Consejos para dejar de pagar comisiones
+
+1. **Revisa el extracto de los últimos 12 meses** y suma todas las comisiones: así sabrás cuánto te juegas.
+2. **Pregunta a tu banco qué condiciones las eliminan**: domiciliar la nómina, un número de recibos o un uso mínimo de la tarjeta.
+3. **Compara cuentas sin comisiones**: muchas entidades online o cuentas nómina no cobran mantenimiento.
+4. **Evita los descubiertos**: activa avisos de saldo bajo en la app.
+5. **Usa cajeros de tu red** o los acuerdos de tu banco para sacar efectivo sin coste.
+6. **Pide la retrocesión**: si es la primera vez que te cobran una comisión, a menudo el banco la devuelve si lo pides.
+7. **Reclama las indebidas**: primero al Servicio de Atención al Cliente del banco; si no responde en plazo o no te da la razón, al Banco de España.
+8. **Si cumples requisitos, solicita la cuenta de pago básica gratuita**.
+9. **Cierra las cuentas y tarjetas que no uses**: muchas siguen cobrando aunque no tengan movimientos.

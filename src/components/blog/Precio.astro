@@ -1,0 +1,12 @@
+---
+// Una cifra del ranking de /precios/ dentro de una frase (se recalcula al compilar).
+//   <Precio slug="panettone" campo="mejor" />       → «5,54 €/kg»
+//   campos: mejor, tienda (todas las empatadas), producto, peor, tiendaPeor, media, diferencia, cadenas, fecha
+// Sin <style> ni saltos de línea: cualquier espacio de más se vería en la frase.
+import { precioTexto } from '../../lib/blogFaq.js';
+
+interface Props { slug: string; campo: string }
+const { slug, campo } = Astro.props;
+const txt = await precioTexto(slug, campo);
+---
+<strong>{txt}</strong>

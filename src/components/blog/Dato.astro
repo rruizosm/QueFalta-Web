@@ -1,0 +1,21 @@
+---
+// Ficha «Dato»: una cifra destacada y su explicación en una frase.
+//   <Dato valor="100.000 €">Lo que cubre el FGD por titular y entidad.</Dato>
+interface Props { valor: string; etiqueta?: string }
+const { valor, etiqueta = 'El dato' } = Astro.props;
+---
+<aside class="dato">
+  <p class="dato-v">{valor}</p>
+  <div>
+    <p class="dato-l">{etiqueta}</p>
+    <div class="dato-p"><slot /></div>
+  </div>
+</aside>
+
+<style>
+  .dato { display: flex; gap: 22px; align-items: center; margin: 30px 0; padding: 20px 24px; background: var(--qb-paper-2); border-left: 5px solid var(--qb-blue); }
+  .dato-v { flex: none; font-family: var(--qb-mono); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1; color: var(--qb-blue); white-space: nowrap; }
+  .dato-l { font-family: var(--qb-mono); font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--qb-blue); }
+  .dato-p { margin-top: 4px; font-size: 16px; line-height: 1.45; color: var(--qb-ink); }
+  @media (max-width: 560px) { .dato { flex-direction: column; align-items: flex-start; gap: 10px; } }
+</style>

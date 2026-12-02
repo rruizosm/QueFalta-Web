@@ -1,0 +1,71 @@
+---
+title: "TAE y TIN: diferencias y cuál mirar en un préstamo, hipoteca o cuenta"
+description: "El TIN es el interés nominal; la TAE incluye la frecuencia de pago y, en préstamos, gastos y comisiones. Cuál comparar y cómo calcularla."
+bloque: inversion
+tema: TAE y TIN
+minutos: 6
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: anillos
+resumen:
+  - "El TIN es el interés pactado, sin contar cuántas veces se paga al año ni los gastos."
+  - "La TAE refleja el coste o la rentabilidad real en un año e incluye comisiones en los préstamos."
+  - "Para comparar productos parecidos, compara siempre la TAE."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+---
+import { tae, num } from '../../lib/economia/calc.js';
+
+export const frec = [['Anual', 1], ['Semestral', 2], ['Trimestral', 4], ['Mensual', 12]];
+export const taes = frec.map(([, m]) => tae(6, m));
+
+En cualquier oferta de préstamo, hipoteca, depósito o cuenta remunerada aparecen dos siglas: **TIN** y **TAE**. Se parecen, pero no son lo mismo, y confundirlas puede costarte dinero.
+
+## Qué es el TIN
+
+El **Tipo de Interés Nominal** es el porcentaje que se aplica al capital, tal cual se pacta. Si un depósito ofrece un 3 % TIN, ese es el interés base. No tiene en cuenta cada cuánto se pagan los intereses ni los gastos asociados.
+
+## Qué es la TAE
+
+La **Tasa Anual Equivalente** expresa en un único porcentaje el resultado real a un año:
+
+- Tiene en cuenta la **frecuencia** con la que se liquidan los intereses (mensual, trimestral, anual).
+- En los préstamos incluye además **comisiones y algunos gastos obligatorios**, como la comisión de apertura.
+
+Por eso la TAE es la cifra que permite comparar productos distintos en igualdad de condiciones.
+
+## Por qué la frecuencia cambia la TAE
+
+Si los intereses se pagan varias veces al año, cada pago empieza a generar intereses antes. Con un TIN del 6 %:
+
+<Grafico
+  titulo="TAE con un TIN del 6 % según la frecuencia de liquidación"
+  subtitulo="Sin comisiones"
+  tipo="barrash"
+  etiquetas={frec.map(([n]) => `Liquidación ${n.toLowerCase()}`)}
+  series={[{ nombre: 'TAE', valores: taes, color: 1 }]}
+  unidad="%"
+  decimales={2}
+  nota="Cálculo: (1 + TIN ÷ n)ⁿ − 1, con n liquidaciones al año."
+/>
+
+Con liquidación mensual, el 6 % TIN se convierte en un {num(taes[3], 2)} % TAE. La diferencia es pequeña con tipos bajos, pero crece con tipos altos y plazos largos.
+
+## En préstamos: la TAE delata las comisiones
+
+Dos préstamos con el mismo TIN pueden tener TAE muy distintas si uno cobra comisión de apertura o exige seguros. Si un préstamo te anuncia un TIN bajo pero la TAE es mucho más alta, hay costes escondidos detrás.
+
+<Aviso titulo="Lo que la TAE no incluye">
+  En las hipotecas, algunos gastos (como ciertos seguros no obligatorios o la tasación en determinadas condiciones) pueden quedar fuera de la TAE. Pide siempre la Ficha Europea de Información Normalizada (FEIN) y revisa el coste total.
+</Aviso>
+
+## Consejos
+
+1. **Compara TAE con TAE**: nunca compares el TIN de una oferta con la TAE de otra.
+2. **En préstamos, mira también el importe total adeudado**: es lo que pagarás de verdad.
+3. **Desconfía de un TIN muy bajo con TAE alta**: hay comisiones o productos vinculados.
+4. **En cuentas remuneradas, mira la TAE y el saldo máximo**: un 3 % TAE solo hasta 1.000 € rinde menos que un 2 % sin límite si tienes más dinero.
+5. **Comprueba si la TAE es promocional**: muchas ofertas bajan tras los primeros meses.
+6. **En hipotecas, compara la TAE con y sin bonificaciones**: los productos vinculados pueden costar más de lo que ahorras.
+7. **Recuerda los impuestos**: la TAE de un depósito es bruta; los intereses tributan en la base del ahorro.

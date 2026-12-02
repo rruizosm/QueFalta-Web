@@ -1,0 +1,81 @@
+---
+title: "Salario bruto y neto: cómo pasar de uno a otro y entender tu nómina"
+description: "Del bruto al neto se descuentan la Seguridad Social y la retención del IRPF. Cada concepto de la nómina, con ejemplo, y cómo saber si te retienen bien."
+bloque: ahorro
+tema: Nómina
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "El neto es el bruto menos las cotizaciones a la Seguridad Social y la retención del IRPF."
+  - "En 2026, un trabajador con contrato indefinido cotiza en torno al 6,5 % de su base."
+  - "La retención del IRPF es un adelanto: la cuenta definitiva se hace en la declaración de la renta."
+fuentes:
+  - nombre: "Seguridad Social, bases y tipos de cotización 2026"
+    url: "https://www.seg-social.es/"
+  - nombre: "Agencia Tributaria, calculadora de retenciones"
+    url: "https://sede.agenciatributaria.gob.es/"
+---
+import { eur } from '../../lib/economia/calc.js';
+
+export const bruto = 28000;
+export const ss = bruto * 0.065;
+export const retPct = 14;
+export const retencion = retPct / 100;
+export const irpf = bruto * retencion;
+export const neto = bruto - ss - irpf;
+
+Cuando negocias un sueldo se habla en **bruto anual**. Lo que llega a tu cuenta es el **neto**. Entre uno y otro hay dos descuentos principales que conviene entender.
+
+## Qué se descuenta de tu nómina
+
+### Cotizaciones a la Seguridad Social
+
+Financian pensiones, desempleo, bajas o formación. La empresa paga la mayor parte, pero una parte sale de tu nómina. En 2026, con contrato indefinido, la parte del trabajador es aproximadamente:
+
+| Concepto | Trabajador |
+| --- | --- |
+| Contingencias comunes | 4,70 % |
+| Desempleo (indefinido) | 1,55 % |
+| Formación profesional | 0,10 % |
+| Mecanismo de Equidad Intergeneracional (MEI) | 0,15 % |
+| **Total aproximado** | **6,50 %** |
+
+En contratos temporales, la cotización por desempleo es algo mayor. Las cotizaciones se calculan sobre una base que tiene un mínimo y un máximo.
+
+### Retención del IRPF
+
+Es un **adelanto del impuesto sobre la renta**. La empresa lo descuenta cada mes según tu sueldo y tu situación personal (hijos, discapacidad, tipo de contrato, etc.). No es el impuesto definitivo: en la declaración de la renta se hace la cuenta exacta y te sale a pagar o a devolver.
+
+## Un ejemplo con {eur(bruto)} brutos al año
+
+Supongamos una retención del IRPF del {retPct} %. El porcentaje real depende de tu situación: este es solo un supuesto.
+
+<Grafico
+  titulo={`Del bruto al neto: ${eur(bruto)} al año`}
+  subtitulo={`Contrato indefinido, retención supuesta del ${retPct} %`}
+  tipo="barrash"
+  etiquetas={['Salario bruto', 'Seguridad Social (6,5 %)', `Retención IRPF (${retPct} %)`, 'Salario neto']}
+  series={[{ nombre: 'Euros al año', valores: [bruto, Math.round(ss), Math.round(irpf), Math.round(neto)], color: 1 }]}
+  unidad="€"
+  decimales={0}
+  nota="Cifras aproximadas. Calcula tu retención real con la calculadora de la Agencia Tributaria."
+/>
+
+El neto anual serían unos {eur(neto)}: {eur(neto / 12)} al mes en 12 pagas o {eur(neto / 14)} en 14 pagas.
+
+<Aviso titulo="12 o 14 pagas no cambia lo que cobras al año">
+  Con 14 pagas cobras lo mismo al año, pero repartido en 12 mensualidades más dos extras. Si tu presupuesto es mensual, prorratea las pagas extra para no gastar de más los meses normales.
+</Aviso>
+
+## Consejos para entender y mejorar tu neto
+
+1. **Revisa tu nómina cada mes**: comprueba la base, las horas extra y los complementos.
+2. **Comunica cambios a la empresa** (hijos, discapacidad, hipoteca anterior a 2013, etc.) con el modelo 145: pueden reducir tu retención.
+3. **Usa la calculadora de retenciones de la Agencia Tributaria** para comprobar si te retienen lo adecuado.
+4. **Si cambias de trabajo o tienes dos pagadores**, prepárate: es habitual que la declaración salga a pagar.
+5. **Puedes pedir más retención** si prefieres no tener sorpresas en la renta.
+6. **Compara ofertas en neto**, no en bruto: un bruto mayor con peores condiciones puede dejarte menos dinero.
+7. **Revisa la retribución flexible**: algunos conceptos como el seguro médico o el transporte pueden tener ventajas fiscales si tu empresa la ofrece.
+8. **Guarda tus nóminas** y el certificado de retenciones: los necesitarás en la declaración.

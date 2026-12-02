@@ -1,0 +1,77 @@
+---
+title: "¿Depósito a plazo fijo o cuenta remunerada? Cuál te conviene"
+description: "Los dos son seguros y pagan intereses, pero funcionan distinto. Te explicamos sus diferencias, cuándo elegir cada uno y cómo combinarlos para ganar más."
+bloque: inversion
+tema: Depósitos
+minutos: 6
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: anillos
+resumen:
+  - "El depósito fija un tipo durante un plazo; la cuenta remunerada da liquidez pero el tipo puede cambiar."
+  - "Si crees que los tipos bajarán, un depósito te permite asegurar la rentabilidad."
+  - "Lo más eficaz suele ser combinarlos: liquidez en cuenta y el resto en depósitos escalonados."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "Fondo de Garantía de Depósitos"
+    url: "https://www.fgd.es/"
+---
+import { eur } from '../../lib/economia/calc.js';
+
+Cuentas remuneradas y depósitos a plazo fijo son los dos productos de ahorro más seguros que ofrecen los bancos. Ambos están cubiertos por el Fondo de Garantía de Depósitos hasta 100.000 € por titular y entidad. La diferencia está en **la liquidez y la estabilidad del tipo de interés**.
+
+## Las diferencias, de un vistazo
+
+| | Depósito a plazo fijo | Cuenta remunerada |
+| --- | --- | --- |
+| Disponibilidad | Bloqueado hasta el vencimiento (cancelar puede tener penalización) | Disponible siempre |
+| Tipo de interés | Fijo durante todo el plazo | Variable: el banco puede cambiarlo |
+| Plazos | De 1 mes a varios años | Sin plazo |
+| Ideal para | Dinero que no vas a necesitar en un tiempo conocido | Fondo de emergencia y ahorro flexible |
+| Fiscalidad | Rendimientos del capital mobiliario (retención del 19 %) | Igual |
+
+## Cuándo conviene cada uno
+
+- **Cuenta remunerada**: para el dinero que puedes necesitar en cualquier momento.
+- **Depósito**: para el dinero que sabes que no tocarás durante el plazo, sobre todo **si esperas que los tipos bajen**, porque te garantiza el tipo actual.
+
+## Un ejemplo con tipos que bajan
+
+Imagina 10.000 € durante dos años. La cuenta empieza pagando un 2,5 %, pero el banco la baja al 1,5 % el segundo año. El depósito a dos años asegura un 2,2 % fijo:
+
+export const cuenta = [0, 10000 * 0.025, 10250 * 0.015].map((v, i, a) => a.slice(0, i + 1).reduce((x, y) => x + y, 0));
+export const deposito = [0, 10000 * 0.022, 10220 * 0.022].map((v, i, a) => a.slice(0, i + 1).reduce((x, y) => x + y, 0));
+
+<Grafico
+  titulo="Intereses acumulados con 10.000 € en dos años"
+  subtitulo="Escenario de tipos que bajan (ejemplo)"
+  tipo="barras"
+  etiquetas={['Inicio', 'Año 1', 'Año 2']}
+  series={[
+    { nombre: 'Depósito al 2,2 % fijo', valores: deposito, color: 1 },
+    { nombre: 'Cuenta: 2,5 % y luego 1,5 %', valores: cuenta, color: 2 },
+  ]}
+  unidad="€"
+  decimales={0}
+  nota="Ejemplo con tipos supuestos e intereses reinvertidos, antes de impuestos."
+/>
+
+El primer año gana la cuenta, pero al final el depósito suma {eur(deposito.at(-1))} frente a {eur(cuenta.at(-1))}. Si los tipos hubieran subido, habría sido al revés: por eso la decisión depende de lo que esperes de los tipos.
+
+## La estrategia escalera
+
+En lugar de meter todo en un único depósito, se divide en varios con **vencimientos escalonados** (por ejemplo, a 3, 6, 9 y 12 meses). Cada vez que vence uno, decides si renovarlo o usar el dinero. Así tienes parte de la liquidez de una cuenta y parte del tipo fijo de un depósito.
+
+<Dato valor="Escalera">Dividir el ahorro en depósitos que vencen cada pocos meses reduce el riesgo de quedarte atrapado en un mal tipo o de necesitar el dinero de golpe.</Dato>
+
+## Consejos
+
+1. **Primero, el fondo de emergencia en una cuenta remunerada**; el resto, en depósitos si no lo vas a necesitar.
+2. **Comprueba la penalización por cancelar** un depósito antes de contratarlo.
+3. **Mira si el depósito se renueva automáticamente** y a qué tipo; a menudo es mucho peor.
+4. **Compara TAE, no TIN**, y comprueba cuándo se pagan los intereses.
+5. **Usa la escalera de vencimientos** si tienes una cantidad importante.
+6. **No superes 100.000 € por entidad y titular** si quieres toda la cobertura del FGD.
+7. **Desconfía de depósitos combinados** con fondos o acciones: no son depósitos puros y pueden tener riesgo.
+8. **Valora las Letras del Tesoro** como alternativa a los depósitos de 3 a 12 meses.

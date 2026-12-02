@@ -1,0 +1,60 @@
+---
+title: "Qué es el euríbor y para qué sirve: explicado sin tecnicismos"
+description: "El euríbor es el tipo al que se prestan dinero los bancos y la referencia de casi todas las hipotecas variables. Cómo funciona y su evolución."
+bloque: tipos
+tema: Euríbor
+minutos: 6
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "El euríbor es el tipo de interés medio al que los bancos de la zona euro se prestan dinero."
+  - "El euríbor a 12 meses es la referencia de la mayoría de hipotecas variables en España."
+  - "Se mueve sobre todo con las expectativas de los tipos del Banco Central Europeo."
+fuentes:
+  - nombre: "Banco Central Europeo, tipos del mercado monetario"
+    url: "https://data.ecb.europa.eu/"
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+---
+
+Si tienes una hipoteca variable, el euríbor decide cuánto pagas cada mes. Pero también afecta a los préstamos, a lo que te pagan por tus ahorros y, en general, al precio del dinero.
+
+## Qué es el euríbor
+
+Euríbor significa *Euro Interbank Offered Rate*: el **tipo de interés al que los bancos de la zona euro se prestan dinero entre sí**. Lo calcula y publica cada día hábil el EMMI (European Money Markets Institute) a partir de datos de un panel de bancos. Hay euríbor a distintos plazos (una semana, uno, tres, seis y doce meses); el que se usa en las hipotecas españolas es casi siempre el **euríbor a 12 meses**.
+
+Para las hipotecas no se usa el dato diario, sino la **media mensual**, que publica el Banco de España como índice oficial. En <Ultimo id="euribor_12m" periodo />, esa media fue del <Ultimo id="euribor_12m" />.
+
+<SerieReal
+  ids={['euribor_12m', 'bce_deposito']}
+  desde="2005-01"
+  titulo="Euríbor a 12 meses y tipo de depósito del BCE"
+  subtitulo="En %"
+  nombres={['Euríbor a 12 meses (media mensual)', 'Tipo de depósito del BCE']}
+  colores={[1, 'ref']}
+  discontinuas={[false, true]}
+  cero
+/>
+
+## De qué depende
+
+- **De los tipos del BCE**: es el factor principal. Si el BCE sube o baja sus tipos, el euríbor se mueve en la misma dirección.
+- **De las expectativas**: el euríbor a 12 meses mira hacia delante. Si los mercados esperan bajadas de tipos, empieza a bajar antes de que el BCE las apruebe.
+- **De la confianza entre bancos**: en momentos de crisis financiera, los bancos se fían menos entre sí y piden más interés.
+
+<Dato valor="Negativo">Entre 2016 y 2022 el euríbor a 12 meses estuvo por debajo de cero. En las hipotecas, el banco no paga intereses al cliente: el tipo aplicado no puede bajar de cero aunque la suma lo diera.</Dato>
+
+## Cómo se aplica a una hipoteca
+
+Una hipoteca variable se pacta como **euríbor + diferencial** (por ejemplo, euríbor + 0,8 %). Cada 6 o 12 meses, según el contrato, el banco revisa el tipo con el euríbor publicado (normalmente el de dos meses antes) y recalcula la cuota.
+
+## Consejos según el momento del euríbor
+
+1. **Antes de firmar una hipoteca, mira la tendencia**, no solo el dato del mes: el euríbor anticipa los movimientos del BCE.
+2. **Fíjate en el diferencial más que en el euríbor**: el euríbor es igual para todos; el diferencial es lo que negocias tú y te acompaña toda la vida del préstamo.
+3. **Calcula tu cuota con el euríbor un par de puntos más alto**: si no podrías pagarla, una variable es arriesgada para ti.
+4. **Revisa la fecha de tu revisión**: saber cuándo te revisan te permite prever la nueva cuota con antelación.
+5. **Con el euríbor alto, valora amortizar**: cada euro que adelantas deja de generar intereses al tipo actual.
+6. **Con el euríbor alto, también rinde el ahorro**: los depósitos y las cuentas remuneradas suelen pagar más.
+7. **Compara mixtas y fijas** cuando cambie el ciclo: el precio de fijar el tipo varía mucho según las expectativas.

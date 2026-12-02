@@ -1,0 +1,82 @@
+---
+title: "Gastos hormiga: los pequeños pagos que se comen tu sueldo"
+description: "Un café al día, una suscripción olvidada, el envío a domicilio. Cómo detectar los gastos hormiga, cuánto suman al año y cómo recortarlos sin agobios."
+bloque: ahorro
+tema: Gastos hormiga
+minutos: 6
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "Son gastos pequeños y frecuentes que, sumados, pesan mucho al cabo del año."
+  - "No se trata de eliminarlos todos, sino de elegir conscientemente cuáles merecen la pena."
+  - "Lo que se recorta tiene más efecto si se envía automáticamente al ahorro."
+fuentes:
+  - nombre: "Finanzas para Todos (Banco de España y CNMV)"
+    url: "https://www.finanzasparatodos.es/"
+---
+import { compuestoMensual, aportado, rango, eur } from '../../lib/economia/calc.js';
+
+export const ejemplos = ['Café fuera, 1,50 € cada día laborable', 'Snack de máquina, 1,20 € tres veces por semana', 'Dos suscripciones que no usas, 10 € al mes', 'Gastos de envío, 4 € a la semana', 'Comida a domicilio, 18 € a la semana'];
+export const anual = [1.5 * 220, 1.2 * 3 * 52, 10 * 12, 4 * 52, 18 * 52];
+export const mensual = anual.reduce((a, b) => a + b, 0) / 12;
+export const invertido = compuestoMensual(0, 3, 10, Math.round(mensual / 2));
+export const guardado = aportado(0, 10, Math.round(mensual / 2) * 12);
+
+Se llaman gastos hormiga porque, igual que las hormigas, son pequeños, constantes y casi invisibles. Uno solo no se nota; juntos pueden suponer cientos o miles de euros al año.
+
+## Cuánto suman al año
+
+Estos son ejemplos corrientes. Mira lo que supone cada uno al cabo de un año:
+
+<Grafico
+  titulo="Lo que cuestan al año algunos gastos pequeños"
+  subtitulo="Precios y frecuencias de ejemplo"
+  tipo="barrash"
+  etiquetas={ejemplos}
+  series={[{ nombre: 'Coste anual', valores: anual.map(Math.round), color: 2 }]}
+  unidad="€"
+  decimales={0}
+  nota="Cálculo: precio × veces al año (220 días laborables, 52 semanas)."
+/>
+
+Sumados, son unos {eur(mensual * 12)} al año, casi {eur(mensual)} al mes. No hace falta renunciar a todos: si recortaras **la mitad** y la ahorraras con un 3 % de rentabilidad, en diez años tendrías esto:
+
+<Grafico
+  titulo="Ahorrar la mitad de los gastos hormiga durante 10 años"
+  subtitulo={`${eur(Math.round(mensual / 2))} al mes (ejemplo)`}
+  etiquetas={rango(10, 'Año ')}
+  series={[
+    { nombre: 'Con un 3 % anual', valores: invertido, color: 1 },
+    { nombre: 'Solo lo apartado', valores: guardado, color: 'ref', discontinua: true },
+  ]}
+  unidad="€"
+  decimales={0}
+  cero
+  nota="Ejemplo calculado con capitalización mensual, sin impuestos."
+/>
+
+## Los más habituales
+
+- Café, bollería o snacks fuera de casa.
+- Suscripciones digitales que se renuevan solas.
+- Gastos de envío y pedidos pequeños a domicilio.
+- Comisiones bancarias o de cajeros.
+- Compras de impulso en la caja del súper.
+- Apps, juegos o «microcompras» dentro de aplicaciones.
+- Taxis o VTC en trayectos que podrías hacer de otro modo.
+
+<Aviso titulo="No es una lista de prohibiciones">
+  Si el café de la mañana es tu momento del día, puede valer cada céntimo. El objetivo es que cada gasto pequeño sea una decisión, no una costumbre que no ves.
+</Aviso>
+
+## Consejos para domarlos
+
+1. **Haz una auditoría de 30 días**: apunta todo gasto menor de 20 € y súmalo al final.
+2. **Revisa las suscripciones** en el extracto de la tarjeta y cancela las que no hayas usado en el último mes.
+3. **Elige tus favoritos**: quédate con los dos o tres caprichos que más disfrutas y recorta el resto.
+4. **Acumula pedidos**: agrupa compras online para no pagar envío cada vez.
+5. **Lleva café o comida de casa** algunos días de la semana, no necesariamente todos.
+6. **Aplica la regla de las 24 horas** a las compras por impulso online.
+7. **Desactiva los pagos con un clic** y elimina las tarjetas guardadas en apps que no necesitas.
+8. **Redirige el ahorro**: programa una transferencia mensual con lo que has recortado; si no, acabará gastándose en otra cosa.

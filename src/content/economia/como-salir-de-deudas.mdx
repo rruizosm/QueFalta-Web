@@ -1,0 +1,82 @@
+---
+title: "Cómo salir de deudas: método avalancha o bola de nieve, con números"
+description: "Si tienes varias deudas, el orden en que las pagas cambia cuánto tardas y cuánto pagas. Métodos avalancha y bola de nieve, con ejemplo y plan."
+bloque: deudas
+tema: Salir de deudas
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "Paga el mínimo de todas y destina el resto a una sola deuda cada vez."
+  - "Avalancha: primero la de interés más alto (pagas menos). Bola de nieve: primero la más pequeña (motiva más)."
+  - "Lo más importante es dejar de generar deuda nueva."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "Finanzas para Todos (Banco de España y CNMV)"
+    url: "https://www.finanzasparatodos.es/"
+---
+import { pagarDeudas, muestrear, eur } from '../../lib/economia/calc.js';
+
+export const deudas = [
+  { nombre: 'Tarjeta revolving', saldo: 2500, tae: 22, minimo: 60 },
+  { nombre: 'Préstamo del coche', saldo: 7000, tae: 8, minimo: 180 },
+  { nombre: 'Préstamo pequeño', saldo: 900, tae: 12, minimo: 40 },
+];
+export const presupuesto = 450;
+export const av = pagarDeudas(deudas, presupuesto, 'avalancha');
+export const bo = pagarDeudas(deudas, presupuesto, 'bola');
+export const largo = Math.max(av.total.length, bo.total.length);
+export const rellena = (a) => Array.from({ length: largo }, (_, i) => (i < a.length ? a[i] : 0));
+
+Cuando tienes varias deudas a la vez, es fácil sentir que nunca bajan. Ordenarlas y atacarlas con un método cambia el resultado: terminas antes y pagas menos intereses.
+
+## El primer paso: la foto completa
+
+Haz una lista con cada deuda: **saldo pendiente, TAE y cuota mínima**. Suma las cuotas mínimas y calcula cuánto puedes dedicar en total cada mes.
+
+| Deuda | Saldo | TAE | Cuota mínima |
+| --- | --- | --- | --- |
+| Tarjeta revolving | 2.500 € | 22 % | 60 € |
+| Préstamo del coche | 7.000 € | 8 % | 180 € |
+| Préstamo pequeño | 900 € | 12 % | 40 € |
+
+Supongamos que puedes dedicar {eur(presupuesto)} al mes en total: {eur(presupuesto - deudas.reduce((a, d) => a + d.minimo, 0))} más que la suma de los mínimos.
+
+## Los dos métodos
+
+- **Avalancha**: pagas el mínimo de todas y todo lo que sobra va a la deuda con **el interés más alto**. Matemáticamente es el que menos intereses paga.
+- **Bola de nieve**: lo que sobra va a la deuda **más pequeña**. Eliminas deudas antes y eso motiva a seguir.
+
+Cuando terminas con una deuda, su cuota se suma al ataque de la siguiente: por eso la bola «crece».
+
+<Grafico
+  titulo="Deuda total pendiente mes a mes"
+  subtitulo={`Tres deudas y ${eur(presupuesto)} al mes (ejemplo)`}
+  etiquetas={muestrear(rellena(av.total), 3).map((_, i) => `Mes ${i * 3}`)}
+  series={[
+    { nombre: 'Avalancha', valores: muestrear(rellena(av.total), 3), color: 1 },
+    { nombre: 'Bola de nieve', valores: muestrear(rellena(bo.total), 3), color: 2, discontinua: true },
+  ]}
+  unidad="€"
+  decimales={0}
+  cero
+  nota="Ejemplo calculado con el tipo mensual equivalente a cada TAE."
+/>
+
+Con avalancha terminas en {av.meses} meses y pagas {eur(av.intereses)} de intereses; con bola de nieve, en {bo.meses} meses y {eur(bo.intereses)}. La diferencia aquí es pequeña: **elige el que vayas a cumplir**.
+
+<Dato valor="Constancia">El mejor método es el que mantienes. Si necesitas ver resultados pronto para no rendirte, la bola de nieve puede funcionar mejor contigo.</Dato>
+
+## Consejos para salir de deudas
+
+1. **Deja de generar deuda nueva**: guarda las tarjetas y elimina los pagos aplazados.
+2. **Haz la lista completa** con saldos, TAE y mínimos; no puedes atacar lo que no ves.
+3. **Nunca dejes de pagar un mínimo**: los recargos y los ficheros de morosos empeoran todo.
+4. **Elige un método y automatiza los pagos**.
+5. **Busca dinero extra**: vender lo que no usas, horas extra o recortar gastos hormiga temporalmente.
+6. **Negocia con tus acreedores**: a veces aceptan rebajar el tipo o ampliar plazos si lo pides antes de impagar.
+7. **Valora unificar deudas** solo si el nuevo préstamo tiene una TAE claramente menor y no amplía mucho el plazo.
+8. **Ten un mini colchón** de unos cientos de euros para que un imprevisto no te obligue a usar otra vez la tarjeta.
+9. **Si no puedes con ello, pide ayuda**: asociaciones de consumidores y la Ley de Segunda Oportunidad existen para situaciones de insolvencia.

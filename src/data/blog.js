@@ -1,0 +1,64 @@
+// blog.js — contenido de la portada del blog (/noticias/).
+//
+// BORRADOR: la portada aún no tiene los datos reales del índice de la cesta.
+// Mientras BLOG_DRAFT sea true, el blog sale con noindex y las cifras de la
+// portada son marcadores ('X,X %'). Los artículos de «Economía explicada»
+// ya existen (src/content/economia/) y leen datos reales del INE y del BCE.
+// Al publicar: rellenar las cifras de la portada y pasar BLOG_DRAFT a false.
+export const BLOG_DRAFT = true;
+
+// Últimas noticias de la portada, en este orden (rejilla de 4 columnas): la
+// portada enseña solo las 4 primeras. La guía va fija la primera y después las
+// comparativas de la más nueva a la más antigua (las nuevas, en el 2.º hueco). Sin `href` el
+// hueco sale como «Muy pronto». Para publicar uno: rellenar href, minutos y fecha.
+export const NOTICIAS = [
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Guía',
+    titulo: '¿Cómo ahorrar en la cesta de la compra?',
+    entradilla: 'Lo que de verdad funciona, comprobado con los precios reales de 21 supermercados.',
+    actualizado: '2026-11-26',
+    minutos: 8,
+    href: '/noticias/economia-explicada/como-ahorrar-en-la-compra/',
+  },
+  {
+    seccion: 'Navidad',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde están más baratos los polvorones?',
+    entradilla: 'Los polvorones de almendra más baratos por kilo de cada supermercado, con los precios de esta semana.',
+    actualizado: '2026-12-02',
+    minutos: 4,
+    href: '/noticias/economia-explicada/donde-comprar-polvorones-mas-baratos/',
+  },
+  {
+    seccion: 'Navidad',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde está más barato el mazapán?',
+    entradilla: 'Las figuritas de mazapán más baratas por kilo de cada supermercado, con los precios de esta semana.',
+    actualizado: '2026-12-02',
+    minutos: 4,
+    href: '/noticias/economia-explicada/donde-comprar-mazapan-mas-barato/',
+  },
+  {
+    seccion: 'Navidad',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde está más barato el turrón?',
+    entradilla: 'El turrón blando y el duro más baratos por kilo de cada supermercado, con los precios de esta semana.',
+    actualizado: '2026-12-02',
+    minutos: 5,
+    href: '/noticias/economia-explicada/donde-comprar-turron-mas-barato/',
+  },
+  {
+    seccion: 'Navidad',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde está más barato el panettone?',
+    entradilla: 'El panettone más barato por kilo de cada supermercado, con los precios de esta semana.',
+    actualizado: '2026-12-02',
+    minutos: 4,
+    href: '/noticias/economia-explicada/donde-comprar-panettone-mas-barato/',
+  },
+];
+
+// Explicadores destacados en la portada (ids de src/content/economia/). El
+// resto se listan en /noticias/economia-explicada/.
+export const EXPLICADORES_PORTADA = ['que-es-el-ipc', 'que-es-la-inflacion', 'interes-compuesto', 'tae-y-tin'];

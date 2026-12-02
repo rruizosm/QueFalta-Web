@@ -1,0 +1,18 @@
+---
+// Último dato publicado de una serie oficial, en línea dentro del texto.
+//   <Ultimo id="ipc_general" />            → «4,9 %»
+//   <Ultimo id="ipc_general" periodo />    → «octubre de 2026»
+// Redactar el texto alrededor sin juzgar el valor (sube/baja), porque cambia solo.
+// Sin <style> ni saltos de línea: cualquier espacio de más se vería en la frase.
+// El estilo .ult-v vive en la página del artículo.
+import { getSerie, periodoLargo, fmtNum } from '../../lib/macro.js';
+import { fmt } from '../../lib/economia/grafico.js';
+
+interface Props { id: string; periodo?: boolean; decimales?: number }
+const { id, periodo = false, decimales } = Astro.props;
+const s: any = await getSerie(id);
+const p = s?.puntos?.at(-1);
+const dec = decimales ?? (s?.unidad === '%' || s?.unidad === '% PIB' ? (id.startsWith('euribor') || id.startsWith('bce') || id.startsWith('bono') ? 2 : 1) : 0);
+const txt = !p ? '—' : periodo ? periodoLargo(p.t) : s.unidad === '% PIB' ? `${fmtNum(p.v, dec)} % del PIB` : fmt(p.v, dec, s.unidad);
+---
+{periodo ? txt : <span class="ult-v">{txt}</span>}

@@ -1,0 +1,98 @@
+---
+title: "Letras del Tesoro: qué son, cómo comprarlas y cuánto rentan"
+description: "Las Letras del Tesoro son deuda del Estado a corto plazo. Cómo funcionan, cómo comprarlas paso a paso sin comisiones, cómo tributan y sus riesgos."
+bloque: inversion
+tema: Letras del Tesoro
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "Son préstamos al Estado a 3, 6, 9 o 12 meses, con un mínimo de 1.000 €."
+  - "Se compran por debajo de su valor y al vencimiento recibes los 1.000 € completos por letra."
+  - "Se pueden comprar directamente en el Tesoro Público, sin pasar por un banco."
+fuentes:
+  - nombre: "Tesoro Público"
+    url: "https://www.tesoro.es/"
+  - nombre: "CNMV, productos de renta fija pública"
+    url: "https://www.cnmv.es/"
+  - nombre: "Banco de España, subastas de deuda"
+    url: "https://www.bde.es/"
+---
+import { eur2 } from '../../lib/economia/calc.js';
+
+export const tipos = [2, 2.5, 3];
+export const precios = tipos.map((t) => Math.round((1000 / (1 + t / 100)) * 100) / 100);
+
+Las Letras del Tesoro son una de las formas más sencillas y seguras de que el ahorro rinda a corto plazo. Al comprarlas, **le prestas dinero al Estado** durante unos meses y te lo devuelve con intereses.
+
+## Cómo funcionan
+
+- **Plazos**: 3, 6, 9 y 12 meses.
+- **Importe**: cada letra tiene un valor de 1.000 €. Las peticiones son de 1.000 € o múltiplos.
+- **Al descuento**: no pagan intereses periódicos. Pagas menos de 1.000 € al comprarlas y al vencimiento recibes 1.000 € por letra. La diferencia es tu rendimiento.
+- **Subastas**: el Tesoro las emite en subastas periódicas con un calendario público.
+
+## Cuánto pagas por cada letra
+
+Con una letra a 12 meses, el precio de compra depende del tipo resultante de la subasta:
+
+<Grafico
+  titulo="Precio aproximado de una letra a 12 meses"
+  subtitulo="Por cada 1.000 € de valor nominal, según el tipo de interés"
+  tipo="barras"
+  etiquetas={tipos.map((t) => `Al ${String(t).replace('.', ',')} %`)}
+  series={[{ nombre: 'Precio de compra', valores: precios, color: 1 }]}
+  unidad="€"
+  decimales={2}
+  nota="Cálculo simplificado: 1.000 ÷ (1 + tipo). El Tesoro aplica la convención exacta de días del plazo."
+/>
+
+Con un tipo del 2,5 % pagarías unos {eur2(precios[1])} y recibirías 1.000 € al cabo de un año.
+
+## Lo que mueve su rentabilidad
+
+La rentabilidad de las Letras sigue de cerca a los tipos de interés del BCE y a las expectativas del mercado. Cuando el BCE sube tipos, las Letras pagan más; cuando los baja, menos.
+
+<SerieReal
+  ids={['bce_deposito']}
+  desde="2015-01"
+  titulo="Tipo de depósito del BCE"
+  subtitulo="La referencia de fondo de los tipos a corto plazo, en %"
+  nombres={['Facilidad de depósito del BCE']}
+  cero
+/>
+
+## Cómo comprarlas paso a paso
+
+1. **Entra en la web del Tesoro Público** (tesoro.es) y abre una **Cuenta Directa** con el Tesoro, con certificado digital o Cl@ve.
+2. **Consulta el calendario de subastas** y elige plazo.
+3. **Haz la petición** antes de la fecha límite: puedes pedir una oferta no competitiva, la más habitual para particulares, que acepta el tipo medio que salga de la subasta.
+4. **Transfiere el dinero** cuando te lo indiquen.
+5. **Al vencimiento**, recibes el importe en tu cuenta o lo reinviertes en nuevas letras.
+
+También puedes comprarlas a través de tu banco o de un bróker, normalmente con comisiones.
+
+<Aviso titulo="Comisiones">
+  Comprar directamente en el Tesoro no tiene comisión de compra. Al vencimiento puede haber un pequeño coste si el dinero se transfiere a otra entidad: consulta las tarifas vigentes en tesoro.es antes de operar.
+</Aviso>
+
+## Cómo tributan
+
+El rendimiento (la diferencia entre lo que pagas y lo que recibes) es un **rendimiento del capital mobiliario** que tributa en la base del ahorro de la declaración de la renta. A diferencia de los intereses de un depósito, **no se aplica retención** al cobrarlas: lo pagarás en la declaración del año del vencimiento.
+
+## Riesgos
+
+- **Muy bajo riesgo de impago**: es deuda del Estado español.
+- **No están cubiertas por el FGD**: el FGD cubre depósitos bancarios, no deuda pública.
+- **Si vendes antes del vencimiento** en el mercado secundario, el precio puede ser distinto del que esperabas.
+
+## Consejos
+
+1. **Úsalas para dinero que no necesitarás durante el plazo**.
+2. **Compara su rentabilidad con depósitos y cuentas** del momento: no siempre ganan.
+3. **Escalona plazos**: letras a 3, 6, 9 y 12 meses para tener vencimientos frecuentes.
+4. **Pide oferta no competitiva** si no quieres complicarte: aceptas el tipo medio de la subasta.
+5. **Apunta el vencimiento** y decide con tiempo si reinviertes.
+6. **Guarda el dinero de impuestos**: como no hay retención, te tocará pagar en la declaración.
+7. **Ojo con las comisiones de bancos y brókeres**: en importes pequeños pueden comerse buena parte del rendimiento.

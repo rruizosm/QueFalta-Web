@@ -1,0 +1,72 @@
+---
+title: "Fondo de emergencia: cuánto dinero tener y dónde guardarlo"
+description: "El fondo de emergencia es el colchón para imprevistos. Cuánto debería ser según tu situación, cómo construirlo y dónde guardarlo para que rinda."
+bloque: ahorro
+tema: Fondo de emergencia
+minutos: 6
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: anillos
+resumen:
+  - "Es dinero apartado solo para imprevistos: avería, despido, gasto médico."
+  - "La referencia habitual es de 3 a 6 meses de gastos imprescindibles, más si tu empleo es inestable."
+  - "Debe estar disponible al momento y sin riesgo: cuenta remunerada o depósito sin penalización."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "Fondo de Garantía de Depósitos"
+    url: "https://www.fgd.es/"
+---
+import { eur } from '../../lib/economia/calc.js';
+
+export const gastos = 1400;
+export const objetivo = gastos * 6;
+export const ritmos = [100, 200, 300, 500];
+export const meses = ritmos.map((r) => Math.ceil(objetivo / r));
+
+Una avería del coche, una nevera que se estropea, un despido inesperado. Sin un colchón, cualquiera de esas situaciones termina en una tarjeta de crédito o un préstamo caro. El fondo de emergencia es lo que te separa de esa espiral.
+
+## Cuánto debería ser
+
+La referencia más extendida es de **3 a 6 meses de gastos imprescindibles** (no de sueldo): vivienda, suministros, comida, transporte, seguros y cuotas de deudas.
+
+- **3 meses**: si tienes un empleo estable, dos sueldos en casa y pocas cargas.
+- **6 meses**: si eres el único ingreso, tienes hijos o una hipoteca.
+- **9 a 12 meses**: si eres autónomo, trabajas con contratos temporales o tus ingresos varían mucho.
+
+## Cuánto tardarás en tenerlo
+
+Si tus gastos imprescindibles son de {eur(gastos)} al mes, un fondo de 6 meses son {eur(objetivo)}. El tiempo que tardes depende de cuánto apartes:
+
+<Grafico
+  titulo={`Meses para reunir ${eur(objetivo)}`}
+  subtitulo="Según lo que ahorres cada mes (ejemplo)"
+  tipo="barrash"
+  etiquetas={ritmos.map((r) => `Ahorrando ${eur(r)} al mes`)}
+  series={[{ nombre: 'Meses', valores: meses, color: 1 }]}
+  unidad="meses"
+  decimales={0}
+  nota="Cálculo: objetivo ÷ ahorro mensual, sin contar intereses."
+/>
+
+No hace falta tenerlo entero para empezar a estar protegido: **el primer mes de gastos** ya evita la mayoría de pequeños sustos.
+
+## Dónde guardarlo
+
+El fondo de emergencia tiene que cumplir tres condiciones: **disponible al momento, sin riesgo y separado** del dinero del día a día.
+
+- **Sí**: cuenta remunerada sin comisiones, o depósitos que permitan cancelar sin penalización fuerte. Con la cobertura del Fondo de Garantía de Depósitos hasta 100.000 € por titular y entidad.
+- **No**: bolsa, criptomonedas o fondos de inversión, porque pueden estar en pérdidas justo cuando los necesites. Tampoco debajo del colchón, que pierde valor con la inflación.
+
+<Dato valor="Separado">Si el fondo está en la misma cuenta que los gastos del mes, acabará gastándose. Una cuenta aparte, sin tarjeta, ayuda mucho.</Dato>
+
+## Consejos para construirlo y mantenerlo
+
+1. **Calcula tus gastos imprescindibles reales** con tres meses de movimientos bancarios.
+2. **Fija un objetivo en euros y en meses** y ponle nombre a la cuenta.
+3. **Automatiza una aportación mensual**, aunque sea pequeña.
+4. **Dedica los ingresos extra**: pagas extra, devoluciones de Hacienda o una venta de segunda mano.
+5. **Úsalo solo para emergencias de verdad**: unas vacaciones no son una emergencia.
+6. **Repónlo en cuanto lo uses**, antes de volver a otros objetivos.
+7. **Revísalo una vez al año**: si tus gastos o tu situación cambian, el fondo también.
+8. **Que rinda algo**: una cuenta remunerada compensa al menos parte de la inflación sin perder liquidez.

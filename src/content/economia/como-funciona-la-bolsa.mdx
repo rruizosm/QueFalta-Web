@@ -1,0 +1,82 @@
+---
+title: "Cómo funciona la bolsa y qué es el IBEX 35, para principiantes"
+description: "Qué es una acción, cómo se forma el precio en bolsa, qué mide el IBEX 35 y qué errores evitar si es tu primera vez invirtiendo."
+bloque: tipos
+tema: Bolsa
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "Una acción es una pequeña parte de una empresa; su precio sube y baja según oferta y demanda."
+  - "El IBEX 35 es el índice de referencia de la bolsa española: agrupa a las 35 empresas más negociadas."
+  - "A largo plazo la bolsa ha tendido a crecer, pero con caídas fuertes por el camino."
+fuentes:
+  - nombre: "CNMV, guías del inversor"
+    url: "https://www.cnmv.es/"
+  - nombre: "BME, Bolsas y Mercados Españoles"
+    url: "https://www.bolsasymercados.es/"
+---
+import { compuestoMensual, aportado, rango, eur } from '../../lib/economia/calc.js';
+
+export const ap = aportado(0, 20, 1200);
+export const a3 = compuestoMensual(0, 3, 20, 100);
+export const a5 = compuestoMensual(0, 5, 20, 100);
+export const a7 = compuestoMensual(0, 7, 20, 100);
+
+La bolsa es un mercado donde se compran y venden participaciones de empresas. Suena lejano, pero tu plan de pensiones, tu fondo de inversión o el de tu banco probablemente invierten en ella.
+
+## Qué es una acción
+
+Cuando compras una acción te conviertes en **propietario de una pequeña parte de una empresa**. Ganas dinero de dos formas:
+
+- **Revalorización**: si el precio sube y vendes por encima de lo que pagaste.
+- **Dividendos**: el reparto de parte de los beneficios entre los accionistas, si la empresa decide hacerlo.
+
+El precio cambia continuamente porque depende de cuántos quieren comprar y cuántos quieren vender. A corto plazo influyen noticias, rumores y emociones; a largo plazo, sobre todo, los beneficios de la empresa.
+
+## Qué es el IBEX 35
+
+Es el **índice de referencia de la bolsa española**: un número que resume cómo evolucionan las 35 empresas más negociadas en las bolsas españolas, ponderadas por su tamaño. Un comité técnico revisa su composición periódicamente, así que las empresas entran y salen. Cuando oyes que «el IBEX sube un 1 %», significa que ese conjunto ha subido de media un 1 %.
+
+<Dato valor="35">Empresas que forman el IBEX 35. Si una deja de cumplir los requisitos de tamaño y negociación, la sustituye otra.</Dato>
+
+## Lo que hace el tiempo
+
+Nadie sabe lo que hará la bolsa el año que viene. Lo que sí se sabe es el efecto del tiempo y de la rentabilidad media sobre una inversión periódica. Con 100 € al mes durante 20 años:
+
+<Grafico
+  titulo="100 € al mes durante 20 años"
+  subtitulo="Según la rentabilidad media anual (supuestos, no previsiones)"
+  etiquetas={rango(20, 'Año ')}
+  series={[
+    { nombre: 'Rentabilidad media del 7 %', valores: a7, color: 1 },
+    { nombre: 'Del 5 %', valores: a5, color: 2 },
+    { nombre: 'Del 3 %', valores: a3, color: 3 },
+    { nombre: 'Solo lo aportado', valores: ap, color: 'ref', discontinua: true },
+  ]}
+  unidad="€"
+  decimales={0}
+  cero
+  nota="Ejemplo calculado con capitalización mensual y sin comisiones ni impuestos. La bolsa real no sube en línea recta: hay años de caídas fuertes."
+/>
+
+Has aportado {eur(ap.at(-1))}. Con una rentabilidad media del 5 %, el resultado sería de unos {eur(a5.at(-1))}. Pero ojo: en la realidad, por el camino habrá años de caídas del 20 % o más.
+
+## El riesgo, explicado sin rodeos
+
+- **Una sola empresa puede quebrar**; un índice entero de empresas, es mucho menos probable que desaparezca.
+- **La bolsa puede caer mucho y tardar años en recuperarse**. Por eso solo debe ir a bolsa dinero que no vayas a necesitar en bastantes años.
+- **Lo que no se vende no es pérdida realizada**, pero si necesitas el dinero justo en una caída, la pérdida será real.
+
+## Consejos si empiezas
+
+1. **Antes de invertir, ten un fondo de emergencia** y ninguna deuda cara.
+2. **Invierte solo dinero que no necesitarás en al menos 5 a 10 años**.
+3. **Diversifica**: mejor un fondo indexado o un ETF que agrupe cientos de empresas que dos o tres acciones sueltas.
+4. **Aporta de forma periódica**: invertir cada mes reduce el riesgo de entrar todo en un mal momento.
+5. **Vigila las comisiones**: un 1,5 % anual se come una parte enorme de la rentabilidad a largo plazo.
+6. **No inviertas en lo que no entiendes**: productos apalancados, derivados o «chollos» que prometen rentabilidades garantizadas.
+7. **No mires la cotización cada día**: las oscilaciones diarias invitan a decisiones impulsivas.
+8. **Comprueba que la entidad está registrada en la CNMV** antes de darle un euro.
+9. **Recuerda Hacienda**: las ganancias y los dividendos tributan en la base del ahorro de la declaración de la renta.

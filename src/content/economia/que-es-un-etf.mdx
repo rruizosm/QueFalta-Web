@@ -1,0 +1,91 @@
+---
+title: "Qué es un ETF y en qué se diferencia de un fondo indexado"
+description: "Un ETF es un fondo que cotiza en bolsa como una acción. Cómo funciona, ventajas e inconvenientes frente a los fondos indexados y cómo tributa en España."
+bloque: inversion
+tema: ETF
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "Un ETF es un fondo de inversión que se compra y vende en bolsa durante la sesión."
+  - "Suele tener comisiones muy bajas y replica un índice, igual que un fondo indexado."
+  - "En España no se puede traspasar sin tributar: cada venta paga impuestos."
+fuentes:
+  - nombre: "CNMV, fondos cotizados (ETF)"
+    url: "https://www.cnmv.es/"
+  - nombre: "CNMV, ficha sobre traspasos entre fondos"
+    url: "https://www.cnmv.es/"
+---
+
+ETF significa *Exchange Traded Fund*: un **fondo cotizado**. Es un fondo de inversión, normalmente indexado, que en lugar de suscribirse y reembolsarse a través de una gestora, **se compra y se vende en bolsa** como si fuera una acción.
+
+## Cómo funciona
+
+- Compras participaciones del ETF en tu bróker, al precio que marca el mercado en ese momento.
+- El ETF invierte en los valores del índice que replica (por ejemplo, un índice mundial de acciones).
+- Puedes venderlo en cualquier momento de la sesión bursátil.
+
+## ETF frente a fondo indexado
+
+| | ETF | Fondo indexado |
+| --- | --- | --- |
+| Dónde se compra | En bolsa, a través de un bróker | En la gestora o comercializadora |
+| Precio | Cambia durante toda la sesión | Uno al día (valor liquidativo) |
+| Comisiones de gestión | Muy bajas | Bajas |
+| Costes por operación | Comisión del bróker en cada compra y venta | Normalmente sin comisión de compra |
+| Traspaso sin tributar | **No** | **Sí** |
+| Aportaciones periódicas pequeñas | Pueden encarecerse por las comisiones de compra | Muy cómodas |
+
+<Dato valor="Sin traspaso">Desde 2022, los ETF quedaron fuera del régimen de traspasos en España: cambiar de ETF obliga a vender y tributar por la ganancia.</Dato>
+
+## El efecto de no poder traspasar
+
+Si dentro de unos años quieres cambiar de un ETF a otro, tendrás que **vender, pagar impuestos por la ganancia y volver a comprar** con menos dinero. Con un fondo indexado, el traspaso aplaza el impuesto y todo el capital sigue trabajando. Para un inversor que va a mantener la inversión muchos años y quizá reorganizarla, esta diferencia pesa.
+
+Un ejemplo: una inversión de 20.000 € que vale 28.000 € (8.000 € de ganancia) y que se cambia de producto. Con el ETF se pagan los impuestos de la ganancia en ese momento (19 % sobre los primeros 6.000 € y 21 % sobre el resto: 1.560 €); con el fondo, el traspaso los aplaza. Después, los dos siguen diez años al 6 % anual:
+
+export const etfTras = 28000 - 1560;
+export const fondoTras = 28000;
+
+<Grafico
+  titulo="Cambiar de producto: ETF frente a fondo traspasable"
+  subtitulo="28.000 € con 8.000 € de ganancia, después 10 años al 6 % (ejemplo)"
+  tipo="barras"
+  etiquetas={['Justo después del cambio', 'A los 10 años']}
+  series={[
+    { nombre: 'Fondo (traspaso sin tributar)', valores: [fondoTras, Math.round(fondoTras * 1.06 ** 10)], color: 1 },
+    { nombre: 'ETF (vende y tributa)', valores: [etfTras, Math.round(etfTras * 1.06 ** 10)], color: 2 },
+  ]}
+  unidad="€"
+  decimales={0}
+  nota="Tramos de la base del ahorro aplicados a la ganancia: 19 % hasta 6.000 € y 21 % de 6.000 a 50.000 €. En el fondo, el impuesto se pagará al reembolsar al final."
+/>
+
+El impuesto no desaparece con el fondo: se paga al final. Pero mientras tanto, ese dinero sigue invertido y generando rentabilidad.
+
+## Cuándo puede tener sentido un ETF
+
+- Si quieres un índice o una temática que **solo existe como ETF**.
+- Si haces **pocas compras de importe alto**, de modo que la comisión del bróker pesa poco.
+- Si valoras poder comprar y vender en un momento concreto del día.
+
+## Tipos de ETF a vigilar
+
+- **De acumulación o de distribución**: los primeros reinvierten los dividendos; los segundos los pagan (y tributan cada vez).
+- **Físicos o sintéticos**: los primeros compran los valores; los segundos replican con derivados.
+- **Apalancados e inversos**: multiplican o invierten el movimiento del índice. **No son para principiantes**: pueden perder mucho muy deprisa.
+
+<Aviso titulo="Comprueba si está registrado">
+  Para que un minorista en España pueda comprarlo, el ETF debe estar registrado para su comercialización y disponer de su documento de datos fundamentales en español. Tu bróker te lo indicará.
+</Aviso>
+
+## Consejos
+
+1. **Si vas a aportar poco cada mes, compara con un fondo indexado**: suele ser más cómodo y barato.
+2. **Mira el coste total (TER)** y las comisiones del bróker por compra, venta y custodia.
+3. **Prefiere ETF de acumulación** si no necesitas cobrar dividendos: aplazas impuestos.
+4. **Elige índices amplios** y evita la tentación de temáticas de moda.
+5. **Evita los apalancados e inversos** salvo que sepas exactamente cómo funcionan.
+6. **Planifica a largo plazo**: cada venta tributa, así que cambiar a menudo sale caro.
+7. **Revisa la divisa**: un ETF en dólares añade riesgo de tipo de cambio a tu inversión.

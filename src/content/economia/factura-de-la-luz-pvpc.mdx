@@ -1,0 +1,77 @@
+---
+title: "PVPC o mercado libre: cómo elegir tarifa de luz y pagar menos"
+description: "Te explicamos cómo funciona el PVPC, en qué se diferencia del mercado libre, cómo leer tu factura de la luz y qué hacer para que te cueste menos."
+bloque: precios
+tema: Factura de la luz
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "El PVPC es la tarifa regulada: su precio varía cada día según el mercado mayorista y los futuros."
+  - "En el mercado libre pactas un precio con la comercializadora, normalmente fijo durante un tiempo."
+  - "La potencia contratada y el horario de consumo pesan tanto como la tarifa."
+fuentes:
+  - nombre: "CNMC, comparador de ofertas de energía"
+    url: "https://www.cnmc.es/"
+  - nombre: "INE, IPC: electricidad, gas y otros combustibles"
+    url: "https://www.ine.es/"
+  - nombre: "OCU, precio de la luz"
+    url: "https://www.ocu.org/"
+---
+
+La factura de la luz es uno de los gastos fijos que más ha variado en los últimos años. Elegir bien la tarifa y ajustar la potencia puede suponer una diferencia importante a final de año.
+
+<SerieReal
+  ids={['ipc_electricidad']}
+  desde="2019-01"
+  titulo="Así ha cambiado el precio de la energía del hogar"
+  subtitulo="IPC de electricidad, gas y otros combustibles, variación anual en %"
+  nombres={['Electricidad, gas y otros combustibles']}
+  colores={[4]}
+/>
+
+## Las partes de tu factura
+
+- **Término de potencia**: lo que pagas por tener contratados ciertos kW disponibles, consumas o no. Se paga por kW y día.
+- **Término de energía**: lo que pagas por cada kWh consumido.
+- **Impuestos**: impuesto especial sobre la electricidad e IVA.
+- **Alquiler del contador** y, en su caso, otros servicios que hayas contratado.
+
+## Qué es el PVPC
+
+El **Precio Voluntario para el Pequeño Consumidor** es la tarifa regulada para hogares con hasta 10 kW de potencia. Solo la ofrecen las comercializadoras de referencia. Su precio no es fijo: cambia cada día según el mercado mayorista. Desde 2024 la fórmula mezcla el precio diario con precios de los mercados de futuros, para suavizar los picos.
+
+Ventajas: no hay márgenes comerciales ocultos y, en periodos de precios bajos, suele ser de las opciones más baratas. Además, es requisito para pedir el **bono social eléctrico**, que en 2026 descuenta un 42,5 % a los consumidores vulnerables y un 57,5 % a los vulnerables severos.
+
+Inconvenientes: el precio varía y en momentos de crisis energética puede dispararse.
+
+## Qué es el mercado libre
+
+Contratas con una comercializadora un precio por kWh (y por potencia), normalmente **fijo durante 12 meses**. Da previsibilidad, pero ojo con las ofertas con descuentos solo el primer año, los servicios añadidos (mantenimientos, seguros) y las permanencias.
+
+## Los tramos horarios importan
+
+En la tarifa doméstica 2.0TD el precio de la energía cambia según la hora:
+
+<Grafico
+  titulo="Horas del día por tramo, de lunes a viernes"
+  subtitulo="Tarifa 2.0TD (hora peninsular). Sábados, domingos y festivos nacionales: todo el día valle"
+  tipo="barrash"
+  etiquetas={['Valle (0 a 8 h)', 'Llano (8-10, 14-18 y 22-24 h)', 'Punta (10-14 y 18-22 h)']}
+  series={[{ nombre: 'Horas al día', valores: [8, 8, 8], color: 1 }]}
+  unidad="h"
+  decimales={0}
+  nota="En valle la energía es más barata y en punta, más cara."
+/>
+
+## Consejos para pagar menos de luz
+
+1. **Ajusta la potencia contratada**: mira en tu distribuidora la potencia máxima que has usado. Si nunca pasas de 3,5 kW y tienes 5,75, estás pagando de más todos los días.
+2. **Mueve consumos al valle**: lavadora, lavavajillas, termo y carga del coche, por la noche o el fin de semana.
+3. **Compara con el simulador de la CNMC**: es público y neutral, y te dice cuánto pagarías con cada oferta según tu consumo real.
+4. **Lee la letra pequeña del mercado libre**: precio tras el primer año, permanencias y servicios que encarecen la factura.
+5. **Si cumples requisitos, pide el bono social**: exige estar en PVPC, pero el descuento es grande.
+6. **Revisa la tarifa una vez al año**: lo que era barato el año pasado puede no serlo hoy.
+7. **Desconfía de las llamadas comerciales**: no des datos de tu contrato (CUPS, DNI) por teléfono si no has llamado tú.
+8. **Ataca los consumos fantasma**: aparatos en espera, cargadores enchufados y equipos antiguos suman todo el año.

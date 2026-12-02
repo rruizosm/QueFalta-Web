@@ -1,0 +1,201 @@
+---
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import { getCollection } from 'astro:content';
+import { BLOG_DRAFT, NOTICIAS, EXPLICADORES_PORTADA } from '../../data/blog.js';
+import { urlArticulo, BASE_ECONOMIA } from '../../lib/economia/bloques.js';
+
+const economia = await getCollection('economia');
+const EXPLICADORES = EXPLICADORES_PORTADA
+  .map((id) => economia.find((a) => a.id === id))
+  .filter((a) => a !== undefined)
+  .map((a) => ({
+    tema: a.data.tema,
+    titulo: a.data.title,
+    minutos: a.data.minutos,
+    actualizado: a.data.actualizado,
+    ilustracion: a.data.ilustracion,
+    href: urlArticulo(a.id),
+  }));
+
+// Foto de portada del artículo al que apunta una noticia (si la tiene).
+const imagenDe = (href?: string) => economia.find((a) => href && href.endsWith(`/${a.id}/`))?.data.imagen;
+
+const fecha = (iso: string | null) => iso
+  ? new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Madrid' })
+      .format(new Date(`${iso}T12:00:00`)).replace('.', '')
+  : '[fecha]';
+
+const title = 'Noticias de QuéFalta — Cesta y economía explicada';
+const abs = (href: string) => new URL(href, Astro.site).href;
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Noticias de QuéFalta',
+    url: abs('/noticias/'),
+    inLanguage: 'es-ES',
+    isPartOf: { '@type': 'WebSite', name: 'QuéFalta', url: Astro.site?.href },
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: NOTICIAS.filter((n) => n.href).slice(0, 4).map((n, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(n.href!), name: n.titulo })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: Astro.site?.href },
+      { '@type': 'ListItem', position: 2, name: 'Noticias', item: abs('/noticias/') },
+    ],
+  },
+];
+const description = 'Cómo ahorrar en la cesta de la compra y la inflación explicada, con los precios reales de 21 supermercados.';
+---
+
+<BlogLayout
+  title={title}
+  description={description}
+  noindex={BLOG_DRAFT}
+  jsonld={jsonld}
+  crumbs={[{ name: 'Inicio', url: '/' }, { name: 'Noticias' }]}
+  hero={{ titulo: 'Noticias', entradilla: 'Dónde está más barato cada producto, cómo ahorrar en la compra y la economía explicada con datos oficiales.' }}
+>
+  <div class="qb-wrap">
+    <!-- Últimas noticias: tres huecos. El primero es la guía principal; los
+         otros dos son marcadores hasta que haya artículos (NOTICIAS en blog.js). -->
+    <section class="sec sec-first" id="cesta" aria-labelledby="noticias-h">
+      <div class="sec-h">
+        <h2 id="noticias-h" class="qb-panel-h">Últimas noticias</h2>
+      </div>
+      <ul class="cards cards-4">
+        {NOTICIAS.slice(0, 4).map((n, i) => {
+          const img = imagenDe(n.href);
+          return (
+          <li class="card">
+            {img ? (
+              <img class="card-img" src={img.src} alt="" width="1600" height="900" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />
+            ) : (
+            <div class="ill" aria-hidden="true">
+              <svg viewBox="0 0 549 170"><line x1="40" y1="150" x2="509" y2="150" stroke="currentColor" stroke-width="2" /><path d="M40 146 L509 110" fill="none" stroke="#8E8676" stroke-width="3" stroke-dasharray="8 8" /><path d="M40 146 C200 140 330 120 400 90 S480 40 509 24" fill="none" stroke={n.href ? '#2f6cb5' : '#C9C1AE'} stroke-width="5" stroke-linecap="round" /></svg>
+            </div>
+            )}
+            <p class="kicker">{n.seccion}{n.tipo ? ` · ${n.tipo}` : ''}</p>
+            <h3 class="card-h">{n.href ? <a href={n.href}>{n.titulo}</a> : n.titulo}</h3>
+            {n.entradilla && <p class="card-dek">{n.entradilla}</p>}
+            <p class="meta">
+              {n.href
+                ? <>{n.minutos} min · Actualizado el <time datetime={n.actualizado}>{fecha(n.actualizado)}</time></>
+                : 'Muy pronto'}
+            </p>
+          </li>
+          );
+        })}
+      </ul>
+    </section>
+
+    <!-- Economía explicada -->
+    <section class="sec" id="economia" aria-labelledby="economia-h">
+      <div class="sec-h">
+        <h2 id="economia-h" class="qb-panel-h">Economía explicada</h2>
+        <a class="sec-aside sec-link" href={BASE_ECONOMIA}>Ver los {economia.length} artículos →</a>
+      </div>
+      <ul class="cards cards-4">
+        {EXPLICADORES.map((e) => (
+          <li class="card">
+            <div class="ill" aria-hidden="true">
+              {e.ilustracion === 'barras' && (
+                <svg viewBox="0 0 549 170"><g fill="#C9C1AE"><rect x="60" y="100" width="44" height="50" /><rect x="130" y="80" width="44" height="70" /><rect x="200" y="90" width="44" height="60" /><rect x="340" y="70" width="44" height="80" /><rect x="410" y="86" width="44" height="64" /></g><rect x="270" y="30" width="44" height="120" fill="#2f6cb5" /><line x1="40" y1="150" x2="509" y2="150" stroke="currentColor" stroke-width="2" /></svg>
+              )}
+              {e.ilustracion === 'curva' && (
+                <svg viewBox="0 0 549 170"><line x1="40" y1="150" x2="509" y2="150" stroke="currentColor" stroke-width="2" /><path d="M40 146 L509 110" fill="none" stroke="#8E8676" stroke-width="3" stroke-dasharray="8 8" /><path d="M40 146 C200 140 330 120 400 90 S480 40 509 24" fill="none" stroke="#2f6cb5" stroke-width="5" stroke-linecap="round" /></svg>
+              )}
+              {e.ilustracion === 'anillos' && (
+                <svg viewBox="0 0 549 170"><circle cx="210" cy="85" r="52" fill="none" stroke="#C9C1AE" stroke-width="14" /><circle cx="340" cy="85" r="52" fill="none" stroke="#2f6cb5" stroke-width="14" stroke-dasharray="240 400" /></svg>
+              )}
+            </div>
+            <p class="kicker">{e.tema}</p>
+            <h3 class="card-h">{e.href ? <a href={e.href}>{e.titulo}</a> : e.titulo}</h3>
+            <p class="meta">{e.minutos} min · Actualizado el <time datetime={e.actualizado}>{fecha(e.actualizado)}</time></p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <!-- Newsletter -->
+    <div class="row2">
+      <aside class="news" id="newsletter" aria-labelledby="news-h">
+        <p class="index-e">Newsletter</p>
+        <h2 class="news-h" id="news-h">El informe del mes, en tu correo</h2>
+        <p class="news-p">Índice de la cesta e IPC explicado. Un correo al mes, sin publicidad encubierta.</p>
+        <!-- Sin alta todavía: el formulario queda desactivado hasta conectar el envío. -->
+        <form class="news-form" onsubmit="return false">
+          <label class="sr-only" for="news-mail">Tu correo electrónico</label>
+          <input id="news-mail" type="email" placeholder="tu@correo.es" autocomplete="email" disabled />
+          <button type="submit" disabled>Muy pronto</button>
+        </form>
+      </aside>
+    </div>
+  </div>
+</BlogLayout>
+
+<style>
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  .index-e { font-family: var(--qb-mono); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--qb-night-blue); }
+
+  /* Secciones */
+  .sec { margin-top: 64px; scroll-margin-top: 24px; }
+  .sec-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; border-top: 2px solid var(--qb-ink); padding-top: 12px; }
+  .sec-first { margin-top: 28px; }
+  .card-dek { font-size: 16px; line-height: 1.45; color: var(--qb-ink-2); margin-top: 8px; }
+  .sec-aside { font-size: 14px; font-weight: 600; color: var(--qb-ink-3); }
+  .sec-link { color: var(--qb-blue); }
+  .sec-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Tarjetas (DESIGN §4.6): esquinas rectas, borde fino, todo pulsable. */
+  .cards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 14px; margin-top: 18px; }
+  /* Últimas noticias: 4 / 2 / 1 columnas, para que no quede una tarjeta sola. */
+  .cards-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cards-4 .ill { aspect-ratio: 16 / 9; } /* misma altura que las fotos */
+  @media (max-width: 1100px) { .cards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .cards-4 { grid-template-columns: minmax(0, 1fr); } }
+  .card { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--qb-rule); padding-bottom: 18px; transition: transform 0.45s var(--qf-ease), border-color 0.3s var(--qf-ease), box-shadow 0.45s var(--qf-ease); }
+  .card > :not(.ill, .card-img) { padding-inline: 18px; }
+  /* Foto de portada: decorativa (alt vacío), el título ya dice de qué va. */
+  .card-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--qb-paper-2); }
+  .ill { background: var(--qb-paper-2); aspect-ratio: 16 / 7; color: var(--ink); }
+  .ill svg { display: block; width: 100%; height: 100%; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-blue); }
+  .card .kicker { margin-top: 16px; }
+  .card-h { font: 900 clamp(20px, 1.6vw, 24px)/1.15 var(--qb-sans); letter-spacing: -0.025em; margin-top: 6px; text-wrap: balance; }
+  .card-h a { text-decoration: none; }
+  .card-h a::after { content: ''; position: absolute; inset: 0; }
+  @media (hover: hover) {
+    .card:has(a):hover { transform: translateY(-6px); border-color: var(--ink); box-shadow: 0 24px 48px -28px rgba(11, 13, 16, 0.55); }
+    .card:has(a):hover .card-h a { text-decoration: underline; text-decoration-color: var(--qb-blue); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  .meta { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); margin-top: 8px; }
+
+  .row2 { max-width: 640px; }
+  .row2 > * { min-width: 0; }
+  .row2 .news { margin-top: 64px; }
+
+  .news { background: var(--qb-night); color: var(--qb-night-ink); padding: 30px; }
+  .news-h { font: 900 clamp(22px, 2.2vw, 30px)/1.05 var(--qb-sans); letter-spacing: -0.035em; text-transform: uppercase; margin-top: 10px; text-wrap: balance; }
+  .news-p { font-size: 15px; line-height: 1.5; color: var(--qb-night-soft); margin-top: 10px; }
+  .news-form { display: flex; gap: 10px; margin-top: 20px; }
+  .news-form input { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: var(--qb-night-ink); background: var(--qb-night-2); border: 1px solid #2A3E5C; border-radius: 999px; padding: 11px 14px; }
+  .news-form input::placeholder { color: var(--qb-night-soft); }
+  .news-form button { font: inherit; font-size: 15px; font-weight: 700; color: var(--qb-paper); background: var(--qb-blue); border: 0; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; font-weight: 800; padding: 11px 18px; cursor: not-allowed; opacity: 0.85; }
+
+  @media (max-width: 1024px) {
+    .row2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .row2 .news { margin-top: 40px; }
+  }
+  @media (max-width: 720px) {
+    .sec { margin-top: 48px; }
+    .news { padding: 24px 20px; }
+    .news-h { font-size: 26px; }
+  }
+</style>

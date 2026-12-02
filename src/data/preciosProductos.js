@@ -14,7 +14,10 @@ export const CATEGORIES = [
   { id: 'frescos', name: 'Frescos' },
   { id: 'bebidas', name: 'Bebidas' },
   { id: 'hogar', name: 'Hogar' },
+  { id: 'navidad', name: 'Navidad' },
 ];
+
+const NOT_TURRON = ['cacahuete', 'helado', 'postre', 'lechera', 'leche', 'natillas', 'yogur', 'delicias', 'flan', 'mousse', 'barquillos', 'barquillo', 'torta', 'tortitas', 'azucar', 'azucares', 'chocolate', 'choco', 'crujiente', 'coco', 'yema', 'nata', 'nueces', 'pistacho', 'praline', 'mazapan', 'guirlache', 'vegano', 'avellana', 'souffle', 'fruta', 'crema', 'trufa', 'licor', 'galleta', 'galletas', 'mini', 'surtido', 'bombones'];
 
 export const PRODUCTS = [
   { slug: 'leche-entera', name: 'Leche entera', category: 'lacteos', query: 'leche entera', must: ['leche', 'entera'], not: NOT_DAIRY, unit: 'l', range: [0.5, 2.5], note: 'Comparamos brik o botella de leche de vaca UHT y fresca, sin variantes sin lactosa ni ecológicas.' },
@@ -53,4 +56,10 @@ export const PRODUCTS = [
   { slug: 'zumo-de-naranja', name: 'Zumo de naranja', category: 'bebidas', query: 'zumo de naranja', must: ['zumo', 'naranja'], not: ['mango', 'pina', 'melocoton', 'multifrutas', 'manzana', 'zanahoria', 'limon', 'sin', 'plátano', 'platano', 'exprimido', 'fresco', 'bebida', 'refresco', 'agua', 'refrescante', 'mandarina', 'light'], unit: 'l', range: [0.6, 4], note: 'Precio por litro de zumo de naranja en brik.' },
 
   { slug: 'papel-higienico', name: 'Papel higiénico', category: 'hogar', query: 'papel higienico', must: ['papel', 'higienico'], not: ['humedo', 'humedas', 'infantil', 'wc'], unit: 'ud', range: [0.12, 1.2], note: 'Precio por rollo. Compara también el número de capas y la longitud.' },
+  // Navidad. «panet» casa con panettone y panetone (las palabras se comparan por el principio).
+  { slug: 'panettone', name: 'Panettone', category: 'navidad', query: 'panettone', must: ['panet'], not: ['mini', 'minipanettone', 'minipanettones', 'sin', 'gluten', 'infusion', 'turron', 'lacasitos', 'marsmellow', 'pandoro', 'panettiere', 'pack', 'pompadour'], unit: 'kg', range: [4, 40], note: 'Precio por kilo de panettone entero (clásico, de frutas o de chocolate), sin minis ni versiones sin gluten.' },
+  { slug: 'turron-blando', name: 'Turrón blando', category: 'navidad', query: 'turron blando', queries: ['turron blando', 'turron jijona'], must: ['turron'], any: ['blando', 'jijona'], not: NOT_TURRON, unit: 'kg', range: [6, 80], note: 'Precio por kilo de turrón blando o de Jijona de almendra, sin variantes de chocolate, sin azúcar ni de cacahuete.' },
+  { slug: 'mazapan', name: 'Mazapán', category: 'navidad', query: 'mazapan', must: ['mazapan'], not: ['turron', 'chocolate', 'choco', 'cobertura', 'bañado', 'bañadas', 'gluten', 'sin', 'azucar', 'surtido', 'surtidos', 'bombones', 'polvorones', 'mantecados', 'lote', 'pack', 'cesta', 'cadiz', 'anguila', 'roscon', 'tarta', 'pastel', 'yema', 'yemas', 'relleno', 'rellenas', 'masa', 'trufa', 'licor'], unit: 'kg', range: [5, 60], note: 'Precio por kilo de figuritas o pastas de mazapán, sin variantes con chocolate, sin azúcar ni surtidos.' },
+  { slug: 'polvorones', name: 'Polvorones', category: 'navidad', query: 'polvorones', must: ['polvoron'], not: ['chocolate', 'choco', 'cacao', 'sin', 'azucar', 'gluten', 'surtido', 'surtidos', 'lote', 'pack', 'cesta', 'turron', 'helado', 'limon', 'coco', 'cafe', 'fresa', 'naranja', 'vino', 'caramelo', 'avellana', 'pistacho', 'yema', 'cabello', 'navarros', 'galleta', 'galletas', 'speculoos', 'duo', 'tableta'], unit: 'kg', range: [4, 25], note: 'Precio por kilo de polvorones de almendra clásicos, sin variantes de sabores, de chocolate ni sin azúcar.' },
+  { slug: 'turron-duro', name: 'Turrón duro', category: 'navidad', query: 'turron duro', queries: ['turron duro', 'turron alicante'], must: ['turron'], any: ['duro', 'alicante'], not: NOT_TURRON, unit: 'kg', range: [6, 80], note: 'Precio por kilo de turrón duro o de Alicante de almendra, sin variantes de chocolate, sin azúcar ni de cacahuete.' },
 ];

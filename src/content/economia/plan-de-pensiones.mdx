@@ -1,0 +1,79 @@
+---
+title: "Plan de pensiones: cuánto desgrava, cuándo compensa y sus trampas"
+description: "Un plan de pensiones individual reduce tu base imponible hasta 1.500 € al año. Cuánto ahorras según tu sueldo, cómo tributa el rescate y cuándo no compensa."
+bloque: inversion
+tema: Plan de pensiones
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "Las aportaciones a un plan individual reducen la base imponible hasta 1.500 € al año."
+  - "Al rescatarlo, tributa como rendimiento del trabajo: la ventaja es un aplazamiento, no una exención."
+  - "Compensa más cuanto mayor es tu tipo marginal hoy y menor el que tendrás al jubilarte."
+fuentes:
+  - nombre: "Agencia Tributaria, reducciones por aportaciones a sistemas de previsión social"
+    url: "https://sede.agenciatributaria.gob.es/"
+  - nombre: "Dirección General de Seguros y Fondos de Pensiones"
+    url: "https://dgsfp.mineco.gob.es/"
+---
+import { eur } from '../../lib/economia/calc.js';
+
+export const marginales = [19, 24, 30, 37, 45];
+
+El plan de pensiones es uno de los productos más anunciados a final de año, con el gancho de «desgravar en la renta». Tiene ventajas reales, pero también letra pequeña que conviene conocer antes de aportar.
+
+## Cuánto puedes aportar y desgravar
+
+- **Plan individual**: hasta **1.500 € al año**, con el límite adicional del 30 % de tus rendimientos netos del trabajo y de actividades económicas.
+- **Plan de empleo** (el que promueve tu empresa): el límite conjunto puede llegar a **10.000 € al año** sumando aportaciones de la empresa y del trabajador, en las condiciones que fija la ley.
+- **Autónomos**: pueden sumar al límite individual aportaciones a planes de empleo simplificados para autónomos, hasta un total de 5.750 €.
+
+## Cuánto ahorras en la renta
+
+Las aportaciones **reducen tu base imponible**, no tu cuota directamente. El ahorro es la aportación por tu tipo marginal. Con 1.500 € aportados:
+
+<Grafico
+  titulo="Ahorro en la declaración por aportar 1.500 €"
+  subtitulo="Según tu tipo marginal del IRPF (ejemplo)"
+  tipo="barras"
+  etiquetas={marginales.map((m) => `Marginal ${m} %`)}
+  series={[{ nombre: 'Ahorro fiscal', valores: marginales.map((m) => 1500 * m / 100), color: 1 }]}
+  unidad="€"
+  decimales={0}
+  nota="Cálculo: 1.500 × tipo marginal. El tipo marginal exacto depende de tu comunidad autónoma y de tu base liquidable."
+/>
+
+Con un marginal del 30 %, aportar 1.500 € te ahorra {eur(450)} en la declaración de ese año.
+
+## La trampa: el rescate también tributa
+
+Cuando cobras el plan (al jubilarte o en los otros supuestos de liquidez), lo que recibes tributa como **rendimiento del trabajo** en la base general, sumado a tu pensión pública. Por eso la ventaja real es:
+
+- **Aplazar el impuesto** y que ese dinero siga invertido mientras tanto.
+- **Ganar con la diferencia de tipos**: si al aportar tu marginal es del 37 % y al cobrar del 24 %, ganas la diferencia. Si es al revés, pierdes.
+
+<Aviso titulo="Cuidado con rescatarlo todo de golpe">
+  Cobrar el plan entero en un solo año puede disparar tu tipo marginal ese año. Repartir el rescate en varios ejercicios suele reducir mucho el impuesto.
+</Aviso>
+
+## Cuándo se puede cobrar
+
+- Jubilación, incapacidad, fallecimiento o dependencia.
+- Paro de larga duración y enfermedad grave, en las condiciones legales.
+- **Aportaciones con más de diez años de antigüedad**: desde 2025 pueden rescatarse las aportaciones que tengan al menos diez años.
+
+## Las comisiones importan
+
+Muchos planes cobran comisiones de gestión y depósito elevadas que se comen buena parte de la ventaja fiscal. Compara siempre el coste total y la rentabilidad histórica de varios años.
+
+## Consejos
+
+1. **Compensa si tu tipo marginal hoy es alto** y esperas que sea más bajo al jubilarte.
+2. **Si tu marginal es bajo**, la ventaja es pequeña y pierdes liquidez: quizá te compense más un fondo indexado.
+3. **Aprovecha el plan de empleo de tu empresa** si aporta por ti: es dinero extra.
+4. **Compara comisiones**: un plan con comisiones bajas puede valer más que la deducción.
+5. **Puedes traspasar tu plan** a otro con mejores condiciones sin coste fiscal.
+6. **Planifica el rescate** en varios años y combinado con tu pensión pública.
+7. **No aportes a última hora sin mirar el producto**: la prisa de diciembre es la mejor aliada de los planes caros.
+8. **Ten en cuenta la liquidez**: es dinero que, en general, no podrás usar en años.

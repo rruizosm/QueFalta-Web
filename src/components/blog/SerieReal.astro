@@ -1,0 +1,104 @@
+---
+// Gráfico con datos oficiales (INE/BCE) leídos al compilar (src/lib/macro.js).
+// Se actualiza solo en cada compilación de la web.
+//   <SerieReal ids={['ipc_general','ipc_alimentos']} desde="2019-01" titulo="…" />
+// `calculo`:
+//   'diferencia_pb' → (serie 1 − serie 2) × 100, en puntos básicos (prima de riesgo)
+//   'variacion'     → variación % respecto al dato anterior (p. ej. PIB trimestral)
+//   'base100'       → cada serie reescalada a 100 en el primer periodo mostrado
+import Grafico from './Grafico.astro';
+import { getSerie, periodoCorto, periodoLargo, FUENTE_URL } from '../../lib/macro.js';
+
+interface Props {
+  ids: string[];
+  titulo: string;
+  subtitulo?: string;
+  desde?: string;
+  nombres?: string[];
+  colores?: (1 | 2 | 3 | 4 | 'ref')[];
+  discontinuas?: boolean[];
+  tipo?: 'linea' | 'barras';
+  calculo?: 'diferencia_pb' | 'variacion' | 'base100';
+  nombreCalculo?: string;
+  referencias?: { valor: number; texto: string }[];
+  nota?: string;
+  decimales?: number;
+  cero?: boolean;
+}
+const { ids, titulo, subtitulo, desde = '2015-01', nombres, colores, discontinuas, tipo = 'linea', calculo, nombreCalculo, referencias, nota, decimales, cero } = Astro.props;
+
+const datos = (await Promise.all(ids.map((id) => getSerie(id)))).filter(Boolean) as any[];
+const ok = datos.length === ids.length;
+
+let etiquetas: string[] = [];
+let series: { nombre: string; valores: (number | null)[]; color?: any; discontinua?: boolean }[] = [];
+// «% PIB» se queda en «%» en el gráfico (el subtítulo ya lo dice): la etiqueta
+// final larga no cabe en el móvil.
+let unidad = datos[0]?.unidad === '% PIB' ? '%' : (datos[0]?.unidad ?? '');
+let ultimo = '';
+
+if (ok) {
+  // Eje común: la unión ordenada de periodos desde `desde`.
+  const desdeQ = desde.replace(/-(\d{2})$/, (_, m) => `-T${Math.ceil(Number(m) / 3)}`);
+  const periodos = [...new Set(datos.flatMap((d) => d.puntos.map((p: any) => p.t)))]
+    .filter((t) => (t.includes('-T') ? t >= desdeQ : t >= desde))
+    .sort();
+  const mapa = datos.map((d) => new Map(d.puntos.map((p: any) => [p.t, p.v])));
+  const vals = mapa.map((m) => periodos.map((t) => (m.has(t) ? (m.get(t) as number) : null)));
+
+  if (calculo === 'diferencia_pb') {
+    etiquetas = periodos.map(periodoCorto);
+    series = [{ nombre: nombreCalculo ?? 'Diferencia', valores: periodos.map((_, i) => (vals[0][i] != null && vals[1][i] != null ? Math.round((vals[0][i]! - vals[1][i]!) * 100) : null)), color: colores?.[0] ?? 1 }];
+    unidad = 'pb';
+  } else if (calculo === 'variacion') {
+    // Se calcula con el dato anterior aunque quede fuera del rango mostrado.
+    const todos = datos[0].puntos;
+    const idx = new Map(todos.map((p: any, i: number) => [p.t, i]));
+    etiquetas = periodos.map(periodoCorto);
+    series = [{ nombre: nombreCalculo ?? 'Variación', valores: periodos.map((t) => {
+      const i = idx.get(t) as number;
+      return i > 0 ? Number((((todos[i].v / todos[i - 1].v) - 1) * 100).toFixed(2)) : null;
+    }), color: colores?.[0] ?? 1 }];
+    unidad = '%';
+  } else if (calculo === 'base100') {
+    etiquetas = periodos.map(periodoCorto);
+    series = datos.map((d, i) => {
+      const base = vals[i].find((v) => v != null) as number;
+      return { nombre: nombres?.[i] ?? d.nombre, valores: vals[i].map((v) => (v == null ? null : Number(((v / base) * 100).toFixed(2)))), color: colores?.[i], discontinua: discontinuas?.[i] };
+    });
+    unidad = '';
+  } else {
+    etiquetas = periodos.map(periodoCorto);
+    series = datos.map((d, i) => ({ nombre: nombres?.[i] ?? d.nombre, valores: vals[i], color: colores?.[i], discontinua: discontinuas?.[i] }));
+  }
+  const ult = datos.map((d) => d.puntos.at(-1)?.t).sort().at(-1);
+  ultimo = ult ? periodoLargo(ult) : '';
+}
+
+const fuentes = [...new Set(datos.map((d) => d.fuente))];
+const fuenteTxt = fuentes.map((f) => (f === 'INE' ? 'INE (Instituto Nacional de Estadística)' : 'Banco Central Europeo')).join(' y ');
+const notaFinal = [nota, ultimo && `Último dato: ${ultimo}. Se actualiza automáticamente.`].filter(Boolean).join(' ');
+---
+
+{ok ? (
+  <Grafico
+    titulo={titulo}
+    subtitulo={subtitulo}
+    tipo={tipo}
+    etiquetas={etiquetas}
+    series={series}
+    unidad={unidad}
+    decimales={decimales ?? (unidad === 'pb' ? 0 : unidad === 'M€' ? 0 : 1)}
+    fuente={fuenteTxt}
+    nota={notaFinal}
+    referencias={referencias}
+    cero={cero}
+    filasTabla={36}
+  />
+) : (
+  <p class="g-missing">El gráfico «{titulo}» no está disponible ahora mismo. Puedes consultar los datos en {fuentes.map((f) => <a href={FUENTE_URL[f as 'INE' | 'BCE']}>{f}</a>)}.</p>
+)}
+
+<style>
+  .g-missing { margin: 28px 0; padding: 16px 18px; border: 1px dashed var(--qb-rule); font-size: 15px; color: var(--qb-ink-2); }
+</style>

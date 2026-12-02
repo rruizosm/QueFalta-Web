@@ -1,0 +1,77 @@
+---
+title: "Fondos indexados: qué son y por qué las comisiones lo cambian todo"
+description: "Un fondo indexado copia un índice como el MSCI World o el S&P 500 con comisiones bajas. Te explicamos cómo funcionan, sus ventajas fiscales y cómo empezar."
+bloque: inversion
+tema: Fondos indexados
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "Un fondo indexado replica un índice en lugar de intentar batirlo, y por eso cobra poco."
+  - "A largo plazo, la diferencia de comisiones puede suponer miles de euros."
+  - "En España, los fondos se pueden traspasar entre sí sin tributar hasta que reembolsas."
+fuentes:
+  - nombre: "CNMV, guía sobre fondos de inversión"
+    url: "https://www.cnmv.es/"
+  - nombre: "CNMV, ficha sobre traspasos entre fondos"
+    url: "https://www.cnmv.es/"
+---
+import { conComision, compuesto, rango, eur } from '../../lib/economia/calc.js';
+
+export const bajo = conComision(10000, 6, 0.2, 30, 1200);
+export const alto = conComision(10000, 6, 1.8, 30, 1200);
+
+Un fondo de inversión tradicional tiene un gestor que elige qué comprar para intentar ganar más que el mercado. Un **fondo indexado** hace algo más sencillo: **copia un índice** (por ejemplo, las principales empresas de los países desarrollados) y se conforma con obtener lo mismo que él, menos una comisión pequeña.
+
+## Por qué funcionan
+
+- **Comisiones bajas**: como no hay que pagar a un equipo que elija valores, el coste anual suele ser una fracción de un fondo gestionado activamente.
+- **Diversificación inmediata**: con un solo fondo inviertes en cientos o miles de empresas.
+- **Resultado previsible respecto al índice**: vas a obtener lo que haga el mercado, ni más ni menos.
+
+Además, muchos estudios muestran que la mayoría de los fondos de gestión activa no consiguen batir a su índice de forma sostenida a largo plazo, sobre todo después de comisiones.
+
+## La comisión, el enemigo silencioso
+
+Supón 10.000 € iniciales más 100 € al mes durante 30 años, con una rentabilidad bruta del 6 % anual. La única diferencia es la comisión total:
+
+<Grafico
+  titulo="El mismo mercado, distinta comisión"
+  subtitulo="10.000 € + 1.200 € al año, rentabilidad bruta del 6 % (ejemplo)"
+  etiquetas={rango(30, 'Año ')}
+  series={[
+    { nombre: 'Comisión del 0,2 % (indexado)', valores: bajo, color: 1 },
+    { nombre: 'Comisión del 1,8 % (gestión activa cara)', valores: alto, color: 2 },
+  ]}
+  unidad="€"
+  decimales={0}
+  cero
+  nota="Ejemplo calculado restando la comisión a la rentabilidad cada año; sin impuestos. La rentabilidad real de la bolsa no es constante."
+/>
+
+Al cabo de 30 años, la diferencia es de unos {eur(bajo.at(-1) - alto.at(-1))}. Todo por una comisión que, año a año, parecía pequeña.
+
+## La ventaja fiscal de los fondos en España
+
+Los fondos de inversión (también los indexados) permiten el **traspaso**: mover el dinero de un fondo a otro **sin tributar** por las ganancias hasta que finalmente lo retiras. Los ETF, aunque son parecidos, no tienen esta ventaja.
+
+<Dato valor="Traspaso">Puedes cambiar de fondo sin pagar impuestos hasta el reembolso final. El dinero nunca debe pasar por tu cuenta corriente.</Dato>
+
+## Riesgos que no hay que olvidar
+
+- Un fondo indexado de bolsa **sube y baja con el mercado**: puede caer un 30 % en un mal año.
+- No es un producto para dinero que puedas necesitar a corto plazo.
+- El índice importa: uno de un solo país o sector está menos diversificado que uno mundial.
+
+## Consejos para empezar
+
+1. **Ten antes un fondo de emergencia** y ninguna deuda cara.
+2. **Elige un índice amplio**: uno mundial diversifica más que uno de un solo país.
+3. **Mira el coste total (TER o gastos corrientes)**, no solo la comisión de gestión.
+4. **Comprueba la clase del fondo**: el mismo fondo puede tener clases con comisiones distintas.
+5. **Aporta de forma periódica** y automática, sin intentar adivinar el mejor momento.
+6. **Mantén el horizonte**: piensa en diez años o más.
+7. **Aprovecha el traspaso** para reorganizar tu cartera sin pagar impuestos.
+8. **No mires la cotización cada día**: lo importante es la tendencia de años.
+9. **Asegúrate de que el fondo está registrado en la CNMV** y de que la comercializadora es una entidad autorizada.

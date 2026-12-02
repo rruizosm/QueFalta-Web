@@ -1,0 +1,70 @@
+---
+title: "Marcas blancas: ¿son iguales que las de fabricante? Lo que debes saber"
+description: "Las marcas blancas pueden ahorrarte mucho en la compra. Te explicamos quién las fabrica, cuándo compensan y cómo elegirlas sin perder calidad."
+bloque: precios
+tema: Marcas blancas
+minutos: 6
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "La marca blanca la vende la cadena de supermercados; muchas veces la fabrica una empresa que también hace marcas conocidas."
+  - "El ahorro está sobre todo en básicos: leche, legumbres, arroz, conservas o limpieza."
+  - "Compara la etiqueta: ingredientes, porcentajes y precio por kilo."
+fuentes:
+  - nombre: "Ministerio de Agricultura, Pesca y Alimentación"
+    url: "https://www.mapa.gob.es/"
+  - nombre: "OCU, estudios de supermercados"
+    url: "https://www.ocu.org/"
+---
+import { eur } from '../../lib/economia/calc.js';
+
+Durante años se vio la marca blanca como la opción «barata y peor». Hoy ocupa buena parte de los carros de la compra en España, y muchas veces es difícil distinguirla del producto de fabricante.
+
+## Qué es una marca blanca
+
+Es un producto que se vende con la marca del supermercado o con una marca propia de la cadena, en lugar de la marca del fabricante. La cadena encarga su fabricación a un proveedor, a menudo una empresa especializada que **también produce para otras marcas**. En el envase suele aparecer quién lo fabrica o un código que lo identifica.
+
+## Por qué es más barata
+
+- **Menos publicidad**: no paga grandes campañas en televisión.
+- **Menos intermediarios**: la cadena negocia directamente con el fabricante grandes volúmenes.
+- **Envases y surtido más sencillos**: menos variedades, menos diseño.
+
+Que sea más barata no implica necesariamente peor calidad: depende del producto y del pliego de condiciones que fija cada cadena.
+
+## Cuánto se puede ahorrar: un ejemplo
+
+Imagina una familia que compra cada mes 40 € en básicos (leche, legumbres, arroz, pasta, conservas, limpieza). Si la marca blanca de esos productos sale entre un 20 % y un 35 % más barata, el ahorro anual es este:
+
+export const ahorros = [20, 25, 30, 35].map((p) => Math.round(40 * 12 * p / 100));
+
+<Grafico
+  titulo="Ahorro al año pasando 40 € al mes de básicos a marca blanca"
+  subtitulo="Según cuánto más barata sea la marca blanca (ejemplo)"
+  tipo="barras"
+  etiquetas={['20 % más barata', '25 %', '30 %', '35 %']}
+  series={[{ nombre: 'Ahorro anual', valores: ahorros, color: 1 }]}
+  unidad="€"
+  decimales={0}
+  nota="Ejemplo calculado: 40 € × 12 meses × diferencia de precio. Los porcentajes son supuestos, no una media del mercado."
+/>
+
+Con una diferencia del 30 %, son unos {eur(ahorros[2])} al año solo en esos básicos. Aplicado a toda la compra, la cifra crece.
+
+## Dónde compensa y dónde mirar con lupa
+
+- **Suele compensar**: leche, huevos, harina, arroz, legumbres, azúcar, sal, conservas de verdura, congelados sencillos, papel y limpieza.
+- **Mira la etiqueta con calma**: productos donde la receta cambia mucho la calidad, como embutidos (porcentaje de carne), zumos (con o sin azúcar añadido), chocolate (porcentaje de cacao) o aceites (tipo y categoría).
+
+<Dato valor="Ingredientes">Los ingredientes aparecen ordenados de mayor a menor cantidad. Comparar las dos listas te dice más que la marca.</Dato>
+
+## Consejos para elegir bien
+
+1. **Compara el precio por kilo**: a veces la marca de fabricante en oferta sale más barata que la blanca.
+2. **Lee los ingredientes y los porcentajes**: el primer ingrediente y su porcentaje deciden la calidad.
+3. **Prueba de una en una**: cambia un producto cada semana y quédate con los que te convenzan.
+4. **Empieza por los básicos sin receta**: harina, arroz, legumbres secas o leche apenas cambian de una marca a otra.
+5. **Compara entre cadenas**: la marca blanca de cada súper es distinta y los precios también.
+6. **Fíjate en la información nutricional**: sal, azúcares y grasas saturadas pueden variar mucho entre productos parecidos.
+7. **No te cases con una marca**: lo más barato hoy puede no serlo dentro de tres meses.

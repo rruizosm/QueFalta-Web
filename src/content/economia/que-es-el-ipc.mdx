@@ -1,0 +1,95 @@
+---
+title: "Qué es el IPC y cómo te afecta: explicado con datos"
+description: "El IPC mide cuánto suben los precios de lo que compran los hogares. Te explicamos cómo se calcula, para qué se usa y cómo protegerte cuando sube."
+bloque: precios
+tema: IPC
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "El IPC compara el precio de una cesta fija de bienes y servicios con el de hace un año."
+  - "Se usa para revalorizar pensiones, actualizar alquileres antiguos y negociar salarios."
+  - "Tu inflación personal puede ser muy distinta: depende de en qué gastas tú."
+fuentes:
+  - nombre: "INE, Índice de Precios de Consumo"
+    url: "https://www.ine.es/"
+  - nombre: "Eurostat, Índice de Precios de Consumo Armonizado"
+    url: "https://ec.europa.eu/eurostat"
+---
+
+Cada mes, cuando el INE publica el IPC, los titulares hablan de si «la inflación sube» o «se modera». Detrás de esa cifra hay una pregunta muy concreta: **¿cuánto más caro es hoy lo que compra un hogar medio que hace un año?** Entenderla te ayuda a saber si tu sueldo, tu pensión o tus ahorros están ganando o perdiendo poder de compra.
+
+## Qué es el IPC
+
+El Índice de Precios de Consumo (IPC) es un indicador que elabora el Instituto Nacional de Estadística (INE) para medir la evolución de los precios de los bienes y servicios que consumen los hogares en España. Cuando se dice que «el IPC está en el 3 %», se habla casi siempre de la **variación anual**: la cesta cuesta un 3 % más que el mismo mes del año anterior.
+
+En el último dato publicado (<Ultimo id="ipc_general" periodo />), el IPC general fue del <Ultimo id="ipc_general" /> y el de alimentos y bebidas no alcohólicas, del <Ultimo id="ipc_alimentos" />.
+
+<SerieReal
+  ids={['ipc_general', 'ipc_alimentos']}
+  desde="2015-01"
+  titulo="IPC general frente al IPC de alimentos"
+  subtitulo="Variación anual, en %"
+  colores={[1, 2]}
+  referencias={[{ valor: 2, texto: 'Objetivo del BCE: 2 %' }]}
+/>
+
+## Cómo se calcula
+
+El INE no mira todos los precios del país, sino una **cesta representativa** de productos y servicios: comida, ropa, luz, transporte, alquiler, ocio, restaurantes… A cada grupo le da un peso (la «ponderación») según cuánto gastan de media los hogares en él. Si los hogares dedican mucho más dinero a la comida que a la ropa, una subida de los alimentos mueve mucho más el IPC.
+
+El proceso, simplificado:
+
+- Los técnicos del INE recogen cada mes los precios de miles de productos en establecimientos de todo el país.
+- Calculan cuánto ha variado el precio de cada producto.
+- Combinan esas variaciones según el peso de cada grupo en el gasto.
+- El resultado es un índice (base 100 en el año de referencia) y sus variaciones mensual y anual.
+
+Desde enero de 2026 el IPC usa una **nueva base (2025)** y una clasificación de gasto actualizada (ECOICOP versión 2), lo que permite que la cesta refleje mejor cómo se consume hoy.
+
+<Dato valor="Mensual">El INE publica un dato adelantado a final de cada mes y el definitivo a mediados del mes siguiente.</Dato>
+
+## IPC general, subyacente y armonizado
+
+- **IPC general**: incluye todo.
+- **Inflación subyacente**: quita los alimentos no elaborados y los productos energéticos, que son los más volátiles. Sirve para ver la tendencia de fondo.
+- **IPCA (armonizado)**: se calcula con la misma metodología en toda la zona euro y es el que mira el Banco Central Europeo para fijar los tipos de interés.
+
+## Por qué tu inflación no es la del IPC
+
+El IPC es una media. Si tú gastas proporcionalmente más en comida, en luz o en alquiler que el hogar medio, tu inflación personal será distinta. En los últimos años, distintas partidas han ido a ritmos muy diferentes:
+
+<SerieReal
+  ids={['ipc_alimentos', 'ipc_alquiler', 'ipc_general']}
+  desde="2019-01"
+  titulo="No todo sube al mismo ritmo"
+  subtitulo="Variación anual por grupo de gasto, en %"
+  nombres={['Alimentos', 'Alquiler de vivienda', 'IPC general']}
+  colores={[2, 3, 'ref']}
+  discontinuas={[false, false, true]}
+/>
+
+Una familia que destina buena parte de su presupuesto a la compra del súper notó mucho más la subida de los alimentos que alguien que come fuera a menudo. Por eso conviene calcular **tu propia inflación**, aunque sea de forma aproximada.
+
+<Aviso tipo="ejemplo" titulo="Cómo estimar tu inflación personal">
+  Apunta lo que gastas al mes en tres o cuatro grandes partidas (compra, energía, vivienda, transporte). Multiplica el peso de cada partida en tu gasto por la subida de su precio y suma. Si el 40 % de tu gasto es comida y los alimentos suben un 5 %, solo esa partida ya aporta 2 puntos a tu inflación.
+</Aviso>
+
+## Para qué se usa el IPC
+
+- **Pensiones**: se revalorizan cada año con la media del IPC de los doce meses anteriores a diciembre.
+- **Alquileres**: los contratos firmados antes del 26 de mayo de 2023 se actualizan con el IPC si así lo pactaron; los posteriores, con el índice de referencia del INE (IRAV).
+- **Salarios**: muchos convenios incluyen cláusulas de revisión ligadas al IPC.
+- **Política monetaria**: el BCE sube o baja los tipos de interés según la inflación de la zona euro.
+
+## Consejos para protegerte cuando sube el IPC
+
+1. **Calcula tu inflación personal** una vez al año con tus propias partidas: te dirá si tus ingresos se están quedando atrás.
+2. **Revisa la compra donde más pesa**: compara precios por kilo o por litro, no por envase, y prueba marcas blancas en productos básicos.
+3. **No dejes ahorros parados en una cuenta al 0 %**: con inflación positiva pierden poder de compra cada mes. Busca una cuenta remunerada o un depósito con garantía del FGD.
+4. **Negocia tu salario con datos**: lleva el IPC acumulado desde tu última subida a la conversación.
+5. **Comprueba la actualización del alquiler**: mira la fecha de tu contrato y qué índice pactaste antes de aceptar una subida.
+6. **Separa lo puntual de lo estructural**: si sube por la energía, quizá baje; si sube la subyacente, la subida será más duradera.
+7. **Revisa contratos con precios indexados**: luz, gas o seguros pueden subir automáticamente cada año.
+8. **Mira la tendencia, no un solo mes**: un dato aislado engaña; tres o cuatro meses seguidos marcan dirección.

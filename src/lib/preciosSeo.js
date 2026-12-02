@@ -21,6 +21,8 @@ export function matches(item, config) {
   const words = tokens(item.name);
   const hasWord = (w) => words.some((t) => t === w || t.startsWith(w));
   if (!config.must.every(hasWord)) return false;
+  // `any`: al menos una de estas palabras (p. ej. turrón «blando» o «de Jijona»).
+  if (config.any && !config.any.some(hasWord)) return false;
   return !config.not.some((w) => words.includes(w));
 }
 
@@ -47,6 +49,19 @@ async function pool(tasks, size) {
   }));
 }
 
+/**
+ * La opción más barata de una cadena. `queries` permite buscar varias veces
+ * (los catálogos llaman al mismo producto de formas distintas); por defecto, `query`.
+ */
+async function cheapestIn(store, config) {
+  const seen = new Map();
+  for (const q of config.queries ?? [config.query]) {
+    const items = await withRetries(() => searchStore(store, q, REFERENCE_CP[store], { limit: SEARCH_LIMIT }));
+    for (const i of items) if (matches(i, config)) seen.set(i.uid, i);
+  }
+  return [...seen.values()].sort((a, b) => a.ppu - b.ppu || a.price - b.price)[0];
+}
+
 function summarize(config, offers) {
   const rows = [...offers].sort((a, b) => a.ppu - b.ppu || a.price - b.price);
   const best = rows[0];
@@ -70,8 +85,7 @@ async function load() {
   let failures = 0;
   const tasks = PRODUCTS.flatMap((config) => STORES.map((store) => async () => {
     try {
-      const items = await withRetries(() => searchStore(store, config.query, REFERENCE_CP[store], { limit: SEARCH_LIMIT }));
-      const cheapest = items.filter((i) => matches(i, config)).sort((a, b) => a.ppu - b.ppu || a.price - b.price)[0];
+      const cheapest = await cheapestIn(store, config);
       if (cheapest) offers.get(config.slug).push(cheapest);
     } catch {
       failures += 1;
@@ -95,4 +109,37 @@ let cached = null;
 export function loadPrecios() {
   cached ??= load().catch((error) => { cached = null; throw error; });
   return cached;
+}
+
+const single = new Map();
+
+/**
+ * Un solo producto de /precios/ (los artículos del blog citan su ranking sin
+ * cargar todos). Mismas reglas que la página: null si no llega a MIN_STORES.
+ */
+export function loadPrecio(slug) {
+  if (!single.has(slug)) {
+    single.set(slug, (async () => {
+      if (cached) return { updated: (await cached).updated, product: (await cached).products.find((p) => p.slug === slug) ?? null };
+      const config = PRODUCTS.find((p) => p.slug === slug);
+      if (!config) throw new Error(`/precios/: no existe el producto «${slug}».`);
+      if (!apiConfigured) throw new Error('Faltan PUBLIC_SUPABASE_URL y PUBLIC_SUPABASE_ANON_KEY.');
+      const offers = [];
+      let failures = 0;
+      await pool(STORES.map((store) => async () => {
+        try {
+          const cheapest = await cheapestIn(store, config);
+          if (cheapest) offers.push(cheapest);
+        } catch {
+          failures += 1;
+        }
+      }), CONCURRENCY);
+      if (failures > STORES.length * 0.1) throw new Error(`/precios/${slug}/: fallaron ${failures} de ${STORES.length} consultas.`);
+      return {
+        updated: new Date().toISOString().slice(0, 10),
+        product: offers.length >= MIN_STORES ? summarize(config, offers) : null,
+      };
+    })().catch((error) => { single.delete(slug); throw error; }));
+  }
+  return single.get(slug);
 }

@@ -1,0 +1,77 @@
+---
+title: "Poder adquisitivo: cómo saber si tu sueldo realmente ha subido"
+description: "Que tu nómina suba no significa que puedas comprar más. Te enseñamos a calcular tu poder adquisitivo real con el IPC y a defenderlo."
+bloque: precios
+tema: Poder adquisitivo
+minutos: 6
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "El poder adquisitivo es lo que puedes comprar con tu dinero, no la cifra de la nómina."
+  - "Si tu sueldo sube menos que el IPC, en realidad has perdido poder de compra."
+  - "Con el índice del IPC puedes calcular la subida que necesitas para no perder."
+fuentes:
+  - nombre: "INE, Índice de Precios de Consumo"
+    url: "https://www.ine.es/"
+---
+import { rango } from '../../lib/economia/calc.js';
+
+Que te suban el sueldo un 2 % suena bien. Pero si los precios han subido un 4 %, a final de año **puedes comprar menos que antes**. Eso es el poder adquisitivo: la cantidad de bienes y servicios que puedes comprar con tus ingresos.
+
+## Salario nominal y salario real
+
+- **Salario nominal**: la cifra que aparece en tu nómina.
+- **Salario real**: esa cifra corregida por la inflación. Es la que importa.
+
+La cuenta rápida: si tu sueldo sube un 2 % y la inflación es del 4 %, tu salario real baja aproximadamente un 2 %. (La cuenta exacta es 1,02 / 1,04 − 1, un −1,9 %).
+
+## Cuánto han subido los precios desde 2015
+
+El IPC también se publica como índice. Si lo ponemos a 100 en enero de 2015, vemos cuánto más cuesta hoy la misma cesta:
+
+<SerieReal
+  ids={['ipc_indice']}
+  desde="2015-01"
+  calculo="base100"
+  titulo="Nivel de precios desde 2015"
+  subtitulo="Índice del IPC, enero de 2015 = 100"
+  nombres={['Nivel de precios']}
+  decimales={1}
+/>
+
+Si el índice marca, por ejemplo, 130, lo que costaba 100 € en 2015 cuesta hoy 130 €. Para mantener tu poder de compra, tu sueldo debería haber crecido en la misma proporción.
+
+## Ejemplo: cuánto deberías cobrar hoy
+
+Imagina un sueldo que lleva cinco años congelado mientras la inflación va al 3 % anual:
+
+export const precios = [100, 103, 106.09, 109.27, 112.55, 115.93];
+export const sueldoReal = precios.map((p) => Number(((100 / p) * 100).toFixed(1)));
+
+<Grafico
+  titulo="Un sueldo congelado con inflación del 3 %"
+  subtitulo="Poder de compra del sueldo, año 0 = 100 (ejemplo)"
+  tipo="barras"
+  etiquetas={rango(5, 'Año ')}
+  series={[{ nombre: 'Poder de compra', valores: sueldoReal, color: 1 }]}
+  decimales={1}
+  cero
+  nota="Ejemplo calculado: 100 dividido entre el nivel de precios acumulado."
+/>
+
+En cinco años se pierde alrededor de un 14 % de poder de compra. Para recuperarlo, la subida necesaria no es del 14 %, sino de casi un **16 %**, porque hay que compensar la subida acumulada de precios (115,93 / 100).
+
+<Aviso tipo="ejemplo" titulo="Calcula tu propia pérdida">
+  Busca en el INE el índice del IPC del mes de tu última subida salarial y el del último mes publicado. Divide el segundo entre el primero: si sale 1,12, los precios han subido un 12 % y tu sueldo debería haber subido al menos eso para no perder.
+</Aviso>
+
+## Consejos para defender tu poder adquisitivo
+
+1. **Haz la cuenta una vez al año** con el índice del IPC: así sabrás si estás ganando o perdiendo.
+2. **Negocia con el dato en la mano**: pide la subida acumulada de precios desde tu última revisión, no solo la del último año.
+3. **Revisa tu convenio**: muchos incluyen cláusulas de revisión salarial ligadas al IPC.
+4. **Recorta donde más ha subido tu gasto**, no donde es más fácil: suele estar en la compra, la energía o la vivienda.
+5. **Pon tus ahorros a rendir**: un ahorro al 0 % pierde poder adquisitivo igual que un sueldo congelado.
+6. **Invierte en ti**: formación y certificaciones son la vía más directa para subir de nivel salarial.
+7. **Compara ofertas de empleo con el salario real**: un cambio que mejora un 5 % con inflación del 4 % es, en la práctica, una mejora del 1 %.

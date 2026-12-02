@@ -1,0 +1,80 @@
+---
+title: "Tarjetas revolving: por qué la deuda no baja y cómo salir de ella"
+description: "Con una tarjeta revolving pagas una cuota pequeña, pero los intereses altos hacen que la deuda casi no baje. Cómo funcionan, cuándo son usura y cómo salir."
+bloque: deudas
+tema: Tarjetas revolving
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "Una revolving aplaza la deuda en cuotas pequeñas con intereses muy altos."
+  - "Con cuotas bajas, casi todo lo que pagas son intereses y la deuda apenas baja."
+  - "El Supremo considera usura una TAE más de 6 puntos por encima de la media de estas tarjetas."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "Tribunal Supremo, sentencia 258/2023 sobre tarjetas revolving"
+    url: "https://www.poderjudicial.es/"
+---
+import { deudaCuotaFija, muestrear, eur } from '../../lib/economia/calc.js';
+
+export const deuda = 3000;
+export const taeRev = 22;
+export const c60 = deudaCuotaFija(deuda, taeRev, 60);
+export const c100 = deudaCuotaFija(deuda, taeRev, 100);
+export const c200 = deudaCuotaFija(deuda, taeRev, 200);
+export const meses = 120;
+export const pad = (arr) => Array.from({ length: meses + 1 }, (_, i) => (i < arr.length ? arr[i] : 0));
+
+Una tarjeta revolving parece cómoda: compras y pagas «una cuota pequeña al mes». El problema está en lo que no se ve: con intereses muy altos y cuotas bajas, **la deuda puede tardar muchísimos años en desaparecer**, o no hacerlo nunca si sigues usando la tarjeta.
+
+## Cómo funciona
+
+- Tienes un límite de crédito y pagas una **cuota fija o un porcentaje** de la deuda cada mes.
+- Lo que no pagas se aplaza y **genera intereses**, que se suman a la deuda.
+- Cada vez que compras, el crédito disponible baja; cada vez que pagas, vuelve a subir. Por eso se llama *revolving*: la deuda «gira» y se renueva.
+
+## El efecto de la cuota pequeña
+
+Supón una deuda de {eur(deuda)} con una TAE del {taeRev} % y que no vuelves a usar la tarjeta. Según la cuota que pagues:
+
+<Grafico
+  titulo={`Cómo baja una deuda de ${eur(deuda)} al ${taeRev} % TAE`}
+  subtitulo="Saldo pendiente según la cuota mensual (ejemplo, sin nuevas compras)"
+  etiquetas={Array.from({ length: meses / 6 + 1 }, (_, i) => `Mes ${i * 6}`)}
+  series={[
+    { nombre: 'Cuota de 60 €', valores: muestrear(pad(c60.saldos), 6), color: 2 },
+    { nombre: 'Cuota de 100 €', valores: muestrear(pad(c100.saldos), 6), color: 4 },
+    { nombre: 'Cuota de 200 €', valores: muestrear(pad(c200.saldos), 6), color: 1 },
+  ]}
+  unidad="€"
+  decimales={0}
+  cero
+  nota="Ejemplo calculado con el tipo mensual equivalente a la TAE. Los primeros diez años."
+/>
+
+| Cuota mensual | Tiempo para liquidarla | Intereses pagados |
+| --- | --- | --- |
+| 60 € | {c60.saldada ? `${c60.meses} meses` : 'más de 50 años'} | {eur(c60.pagado - deuda)} |
+| 100 € | {c100.meses} meses | {eur(c100.pagado - deuda)} |
+| 200 € | {c200.meses} meses | {eur(c200.pagado - deuda)} |
+
+Con 60 € al mes, casi toda la cuota se va en intereses y la deuda baja poquísimo. Con 200 €, en {c200.meses} meses.
+
+## ¿Cuándo es usura?
+
+En 2023 el Tribunal Supremo fijó un criterio: un interés de tarjeta revolving es **usurario si supera en más de 6 puntos porcentuales el tipo medio** de estas operaciones que publica el Banco de España para la fecha del contrato. Si lo es, el contrato es nulo y solo tienes que devolver el capital prestado: te deben devolver los intereses pagados de más.
+
+<Dato valor="+6 puntos">Si la TAE de tu tarjeta superaba en más de 6 puntos la media que publica el Banco de España para estas tarjetas cuando la contrataste, puede ser usura.</Dato>
+
+## Consejos para salir de una revolving
+
+1. **Deja de usar la tarjeta** desde hoy: cada compra alarga la deuda.
+2. **Sube la cuota todo lo que puedas**: es lo único que de verdad acorta la deuda.
+3. **Pide al banco cambiar a pago a fin de mes** o a un plan de amortización con cuota más alta.
+4. **Busca un préstamo personal con TAE mucho más baja** para cancelar la revolving, solo si no vas a volver a usar la tarjeta.
+5. **Revisa el contrato y la TAE de cuando lo firmaste**: compárala con la media del Banco de España para esa fecha.
+6. **Reclama si crees que es usura**: primero al banco por escrito; después, a un abogado o asociación de consumidores.
+7. **Pide el cuadro de amortización**: tienes derecho a saber cuánto debes de capital y cuánto de intereses.
+8. **Cuidado con las ofertas de «aplazar compras» en el móvil**: muchas convierten la tarjeta en revolving.

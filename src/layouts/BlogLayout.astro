@@ -1,0 +1,157 @@
+---
+// Marco de las páginas de Noticias (/noticias/). Sigue el lenguaje visual de la web
+// (DESIGN.md, referencia /supermercados/): barra y pie globales de Layout,
+// Outfit, azul como único acento, beige y tinta, esquinas rectas.
+//   crumbs: migas (la última es la página actual, sin enlace).
+//   hero:   cabecera azul con h1 y entradilla (portada y secciones). Los
+//           artículos no la llevan: su h1 va en el propio artículo.
+import Layout from './Layout.astro';
+import AdBand from '../components/AdBand.astro';
+
+interface Crumb { name: string; url?: string }
+interface Props {
+  title: string;
+  description: string;
+  noindex?: boolean;
+  jsonld?: object | object[];
+  crumbs?: Crumb[];
+  hero?: { titulo: string; entradilla?: string };
+  /** Imagen social (og:image), p. ej. la foto de portada del artículo. */
+  image?: string;
+  imageAlt?: string;
+}
+const { title, description, noindex = false, jsonld, crumbs = [], hero, image, imageAlt } = Astro.props;
+
+// Secciones de Noticias: pastillas bajo la cabecera, la actual en azul.
+const SECCIONES = [
+  { label: 'Últimas noticias', href: '/noticias/' },
+  { label: 'Economía explicada', href: '/noticias/economia-explicada/' },
+];
+const path = Astro.url.pathname;
+const actual = SECCIONES.findLast((s) => path.startsWith(s.href))?.href;
+---
+
+<Layout title={title} description={description} noindex={noindex} jsonld={jsonld} image={image} imageAlt={imageAlt}>
+  <AdBand />
+  <div class="qb">
+    <a class="qb-skip" href="#contenido">Saltar al contenido</a>
+
+    {crumbs.length > 0 && (
+      <nav class="qb-crumbs" aria-label="Migas de pan">
+        <ol>
+          {crumbs.map((c, i) => (
+            <>
+              {i > 0 && <li aria-hidden="true">›</li>}
+              <li aria-current={i === crumbs.length - 1 ? 'page' : undefined}>{c.url && i < crumbs.length - 1 ? <a href={c.url}>{c.name}</a> : c.name}</li>
+            </>
+          ))}
+        </ol>
+      </nav>
+    )}
+
+    {hero && (
+      <header class="qb-hero">
+        <h1 class="qb-hero-t">{hero.titulo}</h1>
+        {hero.entradilla && <p class="qb-hero-lead">{hero.entradilla}</p>}
+      </header>
+    )}
+
+    <nav class="qb-secs" aria-label="Secciones de Noticias">
+      {SECCIONES.map((s) => (
+        <a href={s.href} class:list={['qb-pill', { 'is-on': s.href === actual }]} aria-current={s.href === actual && path === s.href ? 'page' : undefined}>{s.label}</a>
+      ))}
+    </nav>
+
+    <div id="contenido">
+      <slot />
+    </div>
+  </div>
+</Layout>
+
+<style is:global>
+  /* Los componentes del blog usan --qb-*: aquí se apuntan a los tokens de la
+     web (qf-design.css y Layout.astro), así siguen el tema claro/oscuro. */
+  .qb {
+    --qb-paper: var(--paper);
+    --qb-paper-2: var(--qf-beige);
+    --qb-surface: var(--qf-beige);
+    --qb-ink: var(--ink);
+    --qb-ink-2: var(--qf-muted);
+    --qb-ink-3: var(--qf-muted);
+    --qb-rule: var(--qf-line);
+    --qb-blue: var(--accent);
+    --qb-blue-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+    --qb-night: var(--qf-ink);
+    --qb-night-2: #1a1d22;
+    --qb-night-rule: rgba(255, 255, 255, 0.14);
+    --qb-night-ink: #ffffff;
+    --qb-night-soft: #b9bec7;
+    --qb-night-blue: var(--qf-ink-blue);
+    --qb-serif: var(--qf-font);
+    --qb-sans: var(--qf-font);
+    --qb-mono: var(--qf-font);
+    --qb-pad: clamp(16px, 3.5vw, 48px);
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 20px var(--qb-pad) 64px;
+    color: var(--qb-ink);
+    font-family: var(--qf-font);
+    font-size: 16px;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+  }
+  .qb a { color: inherit; }
+  .qb :focus-visible { outline: 2px solid var(--qb-blue); outline-offset: 3px; }
+  /* El contenido ya va dentro del margen de .qb. */
+  .qb-wrap { max-width: none; margin: 0; padding: 0; }
+
+  .qb-skip { position: absolute; left: -9999px; top: 8px; background: var(--qf-ink); color: #fff !important; padding: 8px 14px; z-index: 10; }
+  .qb-skip:focus { left: 12px; }
+
+  /* Migas (DESIGN §4.1) */
+  .qb-crumbs ol {
+    display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0 0 18px; padding: 0;
+    font: 700 12px/1.3 var(--qf-font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--qf-muted);
+  }
+  .qb-crumbs a { color: var(--ink); text-decoration: none; }
+
+  /* Cabecera azul (DESIGN §4.2) */
+  .qb-hero {
+    background: var(--accent); color: #fff;
+    padding: clamp(17px, 2.05vw, 28px) clamp(14px, 2.56vw, 36px);
+    display: grid; gap: 8px;
+  }
+  .qb-hero-t {
+    margin: 0; font: 900 clamp(17px, 2.18vw, 32px)/1 var(--qf-font); letter-spacing: -0.035em;
+    text-transform: uppercase; text-wrap: balance; color: #fff;
+  }
+  .qb-hero-lead { margin: 0; max-width: 576px; font-size: 15.6px; line-height: 1.5; color: #fff; }
+
+  /* Secciones: pastillas (DESIGN §4.7) */
+  .qb-secs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .qb-pill {
+    display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 999px;
+    border: 1.5px solid var(--qf-line); font: 800 12px/1 var(--qf-font); letter-spacing: 0.08em; text-transform: uppercase;
+    text-decoration: none; transition: border-color 0.3s var(--qf-ease), background 0.3s var(--qf-ease), color 0.3s var(--qf-ease);
+  }
+  .qb-pill.is-on { background: var(--accent); border-color: var(--accent); color: #fff !important; }
+
+  /* Cabecera de bloque (DESIGN §4.5): raya gruesa + título en mayúsculas 900. */
+  .qb .qb-panel-h {
+    font: 900 clamp(21px, 2.08vw, 30px)/1.05 var(--qf-font); letter-spacing: -0.035em; text-transform: uppercase; text-wrap: balance;
+  }
+
+  @media (hover: hover) {
+    .qb-crumbs a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .qb-pill:not(.is-on):hover { border-color: var(--ink); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .qb-pill { transition: none; }
+  }
+  @media (max-width: 600px) {
+    .qb-hero { padding: 14px 12px; }
+    .qb-hero-t { font-size: clamp(15px, 4.64vw, 22px); }
+    .qb-secs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .qb-pill { flex: none; }
+  }
+</style>

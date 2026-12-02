@@ -1,0 +1,79 @@
+---
+title: "Cómo ahorrar dinero cada mes aunque ganes poco: 12 hábitos que funcionan"
+description: "Ahorrar no depende solo de cuánto ganas. Te damos un método sencillo y 12 hábitos concretos para conseguir que cada mes sobre algo, con ejemplos y cifras."
+bloque: ahorro
+tema: Ahorro
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "El truco es ahorrar al principio del mes, no lo que sobre al final."
+  - "Pequeñas cantidades constantes acaban siendo mucho dinero gracias al tiempo."
+  - "Los mayores ahorros están en los gastos fijos: vivienda, seguros, energía y compra."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "CNMV y Banco de España, plan Finanzas para Todos"
+    url: "https://www.finanzasparatodos.es/"
+---
+import { compuestoMensual, aportado, rango, eur } from '../../lib/economia/calc.js';
+
+export const solo50 = aportado(0, 10, 600);
+export const r50 = compuestoMensual(0, 3, 10, 50);
+export const r100 = compuestoMensual(0, 3, 10, 100);
+export const r200 = compuestoMensual(0, 3, 10, 200);
+
+«A final de mes no me sobra nada» es la frase más repetida cuando se habla de ahorro. Y tiene una explicación: si ahorras lo que sobra, casi nunca sobra. La clave está en darle la vuelta al orden.
+
+## El método: págate primero
+
+El día que cobras, mueve una cantidad fija a una cuenta de ahorro **antes de gastar nada**. Lo que queda es tu presupuesto para el mes. Así el ahorro deja de depender de la fuerza de voluntad.
+
+- Empieza con una cantidad que no duela: 30, 50 o 100 €.
+- Programa una **transferencia automática** el día de cobro.
+- Súbela un poco cada vez que te suban el sueldo o termines de pagar algo.
+
+## Lo que hacen las pequeñas cantidades
+
+<Grafico
+  titulo="Lo que se acumula ahorrando cada mes durante 10 años"
+  subtitulo="Con una rentabilidad del 3 % anual (ejemplo)"
+  etiquetas={rango(10, 'Año ')}
+  series={[
+    { nombre: '200 € al mes', valores: r200, color: 1 },
+    { nombre: '100 € al mes', valores: r100, color: 2 },
+    { nombre: '50 € al mes', valores: r50, color: 3 },
+  ]}
+  unidad="€"
+  decimales={0}
+  cero
+  nota="Ejemplo calculado con capitalización mensual, sin impuestos."
+/>
+
+Con solo 50 € al mes, en 10 años habrías apartado {eur(solo50.at(-1))}, que con un 3 % de rentabilidad se convierten en unos {eur(r50.at(-1))}. Con 200 € al mes, unos {eur(r200.at(-1))}.
+
+## Dónde está el dinero que se escapa
+
+<Aviso tipo="ejemplo" titulo="Haz esta prueba un mes">
+  Apunta todo lo que gastas durante 30 días, también los cafés, las suscripciones y los pedidos a domicilio. Al final, agrupa por categorías. Casi siempre aparecen dos o tres partidas que no imaginabas tan grandes.
+</Aviso>
+
+## 12 hábitos que funcionan
+
+1. **Automatiza el ahorro** el día de cobro: es el hábito que más diferencia marca.
+2. **Separa cuentas**: una para gastos del mes y otra para ahorro, mejor si es remunerada y no tiene tarjeta asociada.
+3. **Revisa tus suscripciones** cada trimestre: plataformas, gimnasio, aplicaciones que no usas.
+4. **Renegocia los seguros** cada año: pide presupuesto a otras compañías y usa la oferta para negociar.
+5. **Ajusta tu tarifa de luz y la potencia contratada**: es un ahorro que se repite todos los meses.
+6. **Haz la compra con lista y menú semanal**: menos compras impulsivas y menos comida tirada.
+7. **Compara el precio por kilo** y prueba marcas blancas en básicos.
+8. **Aplica la regla de las 48 horas** a cualquier compra no planificada: si dos días después la sigues queriendo, cómprala.
+9. **Cocina en cantidad y congela**: reduce la tentación de pedir comida a domicilio.
+10. **Revisa las comisiones bancarias**: hay cuentas sin comisiones que cumplen la misma función.
+11. **Ahorra los «extras»**: pagas extra, devoluciones de Hacienda o regalos van directos al ahorro.
+12. **Ponle nombre a tu ahorro**: «fondo de emergencia», «viaje», «entrada del piso». Un objetivo concreto motiva más que una cifra.
+
+## Y cuando ya ahorras
+
+Primero construye un **fondo de emergencia**. Después, pon a trabajar lo que no vayas a necesitar pronto: cuentas remuneradas, depósitos o Letras del Tesoro para el corto plazo, y una inversión diversificada para el largo.

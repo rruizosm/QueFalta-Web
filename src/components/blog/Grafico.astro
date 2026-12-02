@@ -1,0 +1,283 @@
+---
+// Gráfico del blog. El dibujo es SVG (viewBox 0-1000 estirado, trazos sin
+// escalar) y TODO el texto es HTML, para que se lea igual en el móvil.
+// Tipos: «linea» (series temporales), «barras» (columnas agrupadas) y
+// «barrash» (barras horizontales de categorías, solo HTML).
+// Accesibilidad: título, leyenda con ≥2 series, etiquetas directas en el
+// último punto, tooltip con ratón/toque y tabla de datos en <details>.
+import { fmt, escalaY, indicesEtiquetas } from '../../lib/economia/grafico.js';
+
+type Serie = { nombre: string; valores: (number | null)[]; color?: 1 | 2 | 3 | 4 | 'ref'; discontinua?: boolean };
+interface Props {
+  titulo: string;
+  subtitulo?: string;
+  tipo?: 'linea' | 'barras' | 'barrash';
+  etiquetas: string[];
+  series: Serie[];
+  unidad?: string;
+  decimales?: number;
+  fuente?: string;
+  nota?: string;
+  cero?: boolean;
+  referencias?: { valor: number; texto: string }[];
+  maxEtiquetas?: number;
+  /** Filas máximas de la tabla de datos (las más recientes). */
+  filasTabla?: number;
+}
+const {
+  titulo, subtitulo, tipo = 'linea', etiquetas, series, unidad = '', decimales = 1,
+  fuente, nota, cero, referencias = [], maxEtiquetas = 6, filasTabla = 40,
+} = Astro.props;
+
+const n = etiquetas.length;
+const color = (s: Serie, i: number) => s.color === 'ref' ? 'ref' : String(s.color ?? i + 1);
+const todos = series.flatMap((s) => s.valores);
+const { lo, hi, ticks, dec: decEje } = escalaY(todos, { cero: cero ?? tipo !== 'linea', extra: referencias.map((r) => r.valor) });
+const yPct = (v: number) => ((hi - v) / (hi - lo)) * 100;
+const y1000 = (v: number) => yPct(v) * 10;
+
+// Líneas: x en 0-1000; cortes en los null.
+const xLinea = (i: number) => (n === 1 ? 500 : (i / (n - 1)) * 1000);
+function pathLinea(vals: (number | null)[]) {
+  let d = '';
+  let pen = false;
+  vals.forEach((v, i) => {
+    if (v == null) { pen = false; return; }
+    d += `${pen ? 'L' : 'M'}${xLinea(i).toFixed(2)} ${y1000(v).toFixed(2)} `;
+    pen = true;
+  });
+  return d.trim();
+}
+
+// Columnas agrupadas.
+const banda = 1000 / Math.max(n, 1);
+const huecoGrupo = banda * 0.28;
+const anchoBarra = (banda - huecoGrupo) / Math.max(series.length, 1);
+const y0 = y1000(Math.max(lo, Math.min(0, hi)));
+
+// Etiquetas directas al final de cada línea (≤4 series), con empuje anti-choque.
+type Fin = { i: number; s: number; v: number; top: number };
+const finales: Fin[] = [];
+if (tipo === 'linea' && series.length <= 4) {
+  series.forEach((s, si) => {
+    for (let i = s.valores.length - 1; i >= 0; i--) {
+      const v = s.valores[i];
+      if (v != null) { finales.push({ i, s: si, v, top: yPct(v) }); break; }
+    }
+  });
+  finales.sort((a, b) => a.top - b.top);
+  for (let k = 1; k < finales.length; k++) {
+    if (finales[k].top - finales[k - 1].top < 9) finales[k].top = finales[k - 1].top + 9;
+  }
+}
+
+const xIdx = indicesEtiquetas(n, maxEtiquetas);
+const maxH = Math.max(...series.flatMap((s) => s.valores.map((v) => Math.abs(v ?? 0))), 0) || 1;
+
+const datos = JSON.stringify({
+  tipo,
+  etiquetas,
+  series: series.map((s, i) => ({ nombre: s.nombre, c: color(s, i), v: s.valores.map((v) => fmt(v, decimales, unidad)) })),
+});
+
+const filas = etiquetas.map((e, i) => ({ e, vals: series.map((s) => fmt(s.valores[i], decimales, unidad)) }));
+const filasMostradas = filas.slice(-filasTabla);
+---
+
+<figure class="g" data-grafico>
+  <figcaption class="g-cap">
+    <span class="g-t">{titulo}</span>
+    {subtitulo && <span class="g-s">{subtitulo}</span>}
+  </figcaption>
+
+  {series.length > 1 && (
+    <ul class="g-legend" aria-hidden="true">
+      {series.map((s, i) => (
+        <li><span class:list={['g-sw', `c-${color(s, i)}`, { dash: s.discontinua, bar: tipo !== 'linea' }]}></span>{s.nombre}</li>
+      ))}
+    </ul>
+  )}
+
+  {tipo === 'barrash' ? (
+    <div class="g-hbars" role="img" aria-label={`${titulo}. Los valores están en la tabla de datos.`}>
+      {etiquetas.map((e, i) => (
+        <div class="g-hrow">
+          <span class="g-hlab">{e}</span>
+          <div class="g-hbarset">
+            {series.map((s, si) => {
+              const v = s.valores[i] ?? 0;
+              return (
+                <div class="g-htrack">
+                  <span class:list={['g-hbar', `c-${color(s, si)}`]} style={`width:${Math.max((Math.abs(v) / maxH) * 100, 0.6)}%`}></span>
+                  <span class="g-hval">{fmt(s.valores[i], decimales, unidad)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div class="g-frame">
+      <div class="g-yaxis" aria-hidden="true">
+        {ticks.map((t) => <span style={`top:${yPct(t)}%`}>{fmt(t, decEje, unidad)}</span>)}
+      </div>
+      <div class="g-plot" role="img" aria-label={`${titulo}. Los valores están en la tabla de datos.`}>
+        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+          {ticks.map((t) => <line class:list={['g-grid', { zero: t === 0 }]} x1="0" x2="1000" y1={y1000(t)} y2={y1000(t)} />)}
+          {referencias.map((r) => <line class="g-ref" x1="0" x2="1000" y1={y1000(r.valor)} y2={y1000(r.valor)} />)}
+          {tipo === 'linea'
+            ? series.map((s, si) => <path class:list={['g-line', `s-${color(s, si)}`, { dash: s.discontinua }]} d={pathLinea(s.valores)} />)
+            : etiquetas.map((_, i) => series.map((s, si) => {
+                const v = s.valores[i];
+                if (v == null) return null;
+                const x = i * banda + huecoGrupo / 2 + si * anchoBarra;
+                const yv = y1000(v);
+                return <rect class:list={['g-bar', `f-${color(s, si)}`]} x={x + 1} width={Math.max(anchoBarra - 2, 1)} y={Math.min(yv, y0)} height={Math.max(Math.abs(y0 - yv), 1)} />;
+              }))}
+        </svg>
+        {referencias.map((r) => <span class="g-reflab" style={`top:${yPct(r.valor)}%`}>{r.texto}</span>)}
+        {finales.map((f) => (
+          <>
+            <span class:list={['g-dot', `c-${color(series[f.s], f.s)}`]} style={`left:${xLinea(f.i) / 10}%;top:${yPct(f.v)}%`}></span>
+            <span class="g-end" style={`top:${f.top}%`}>{fmt(f.v, decimales, unidad)}</span>
+          </>
+        ))}
+        <span class="g-cross" hidden></span>
+        <div class="g-tip" hidden></div>
+      </div>
+      <div class="g-xaxis" aria-hidden="true">
+        {xIdx.map((i) => {
+          const left = tipo === 'linea' ? xLinea(i) / 10 : ((i + 0.5) * banda) / 10;
+          const pos = i === 0 && tipo === 'linea' ? 'first' : i === n - 1 && tipo === 'linea' ? 'last' : '';
+          return <span class={pos} style={`left:${left}%`}>{etiquetas[i]}</span>;
+        })}
+      </div>
+    </div>
+  )}
+
+  {(fuente || nota) && (
+    <p class="g-foot">{fuente && <span>Fuente: {fuente}.</span>} {nota && <span>{nota}</span>}</p>
+  )}
+
+  <details class="g-table">
+    <summary>Ver los datos</summary>
+    <div class="g-table-scroll">
+      <table>
+        <thead><tr><th scope="col"></th>{series.map((s) => <th scope="col">{s.nombre}</th>)}</tr></thead>
+        <tbody>{filasMostradas.map((f) => <tr><th scope="row">{f.e}</th>{f.vals.map((v) => <td>{v}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+    {filas.length > filasMostradas.length && <p class="g-table-note">Se muestran los {filasMostradas.length} datos más recientes de {filas.length}.</p>}
+  </details>
+
+  <script type="application/json" class="g-data" set:html={datos} />
+</figure>
+
+<script>
+  // Tooltip y cruceta: un único manejador por gráfico, con ratón o dedo.
+  function iniciar(fig: HTMLElement) {
+    const plot = fig.querySelector<HTMLElement>('.g-plot');
+    const tip = fig.querySelector<HTMLElement>('.g-tip');
+    const cross = fig.querySelector<HTMLElement>('.g-cross');
+    const raw = fig.querySelector('.g-data')?.textContent;
+    if (!plot || !tip || !cross || !raw) return;
+    const d = JSON.parse(raw) as { tipo: string; etiquetas: string[]; series: { nombre: string; c: string; v: string[] }[] };
+    const n = d.etiquetas.length;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
+    const mostrar = (clientX: number) => {
+      const r = plot.getBoundingClientRect();
+      const x = Math.min(Math.max(clientX - r.left, 0), r.width);
+      const i = d.tipo === 'linea'
+        ? Math.round((x / r.width) * (n - 1))
+        : Math.min(n - 1, Math.floor((x / r.width) * n));
+      const left = d.tipo === 'linea' ? (n === 1 ? 50 : (i / (n - 1)) * 100) : ((i + 0.5) / n) * 100;
+      cross.style.left = `${left}%`;
+      cross.hidden = false;
+      tip.innerHTML = `<strong>${esc(d.etiquetas[i])}</strong>` + d.series.map((s) =>
+        `<span><i class="g-sw c-${s.c}"></i>${esc(s.nombre)}<b>${esc(s.v[i])}</b></span>`).join('');
+      tip.hidden = false;
+      const derecha = left > 55;
+      tip.style.left = derecha ? '' : `calc(${left}% + 12px)`;
+      tip.style.right = derecha ? `calc(${100 - left}% + 12px)` : '';
+    };
+    const ocultar = () => { tip.hidden = true; cross.hidden = true; };
+    plot.addEventListener('pointermove', (e) => mostrar(e.clientX));
+    plot.addEventListener('pointerdown', (e) => mostrar(e.clientX));
+    plot.addEventListener('pointerleave', ocultar);
+  }
+  document.querySelectorAll<HTMLElement>('[data-grafico]').forEach(iniciar);
+</script>
+
+<style>
+  .g {
+    --c1: #2f6cb5; --c2: #d0652b; --c3: #1a9a72; --c4: #c99000; --cref: #8E8676;
+    margin: 36px 0; padding: 22px 22px 16px; background: var(--surface); border: 1px solid var(--qb-rule, #D8D1C1);
+  }
+  .g-cap { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
+  .g-t { font-family: var(--qb-sans); font-weight: 900; font-size: 20px; line-height: 1.2; letter-spacing: -0.025em; color: var(--qb-ink); }
+  .g-s { font-size: 14px; color: var(--qb-ink-3); }
+  .g-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 12px; padding: 0; font-size: 14px; color: var(--qb-ink-2); }
+  .g-legend li { display: flex; align-items: center; gap: 8px; margin: 0; }
+  .g-sw { display: inline-block; width: 18px; height: 3px; border-radius: 2px; background: var(--c); flex: none; }
+  .g-sw.bar { height: 10px; width: 10px; border-radius: 3px; }
+  .g-sw.dash { background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 8px); }
+  .c-1 { --c: var(--c1); } .c-2 { --c: var(--c2); } .c-3 { --c: var(--c3); } .c-4 { --c: var(--c4); } .c-ref { --c: var(--cref); }
+
+  .g-frame { position: relative; padding: 0 64px 28px 52px; }
+  .g-plot { position: relative; height: 260px; touch-action: pan-y; cursor: crosshair; }
+  .g-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .g-grid { stroke: #E4DDCC; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .g-grid.zero { stroke: #A79F8C; }
+  .g-ref { stroke: var(--qb-ink-2); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+  .g-line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .g-line.dash { stroke-dasharray: 6 5; }
+  .s-1 { stroke: var(--c1); } .s-2 { stroke: var(--c2); } .s-3 { stroke: var(--c3); } .s-4 { stroke: var(--c4); } .s-ref { stroke: var(--cref); }
+  .g-bar { shape-rendering: crispEdges; }
+  .f-1 { fill: var(--c1); } .f-2 { fill: var(--c2); } .f-3 { fill: var(--c3); } .f-4 { fill: var(--c4); } .f-ref { fill: var(--cref); }
+
+  .g-yaxis { position: absolute; left: 0; top: 0; bottom: 28px; width: 46px; }
+  .g-yaxis span { position: absolute; right: 0; transform: translateY(-50%); font-family: var(--qb-mono); font-size: 12px; color: var(--qb-ink-3); white-space: nowrap; }
+  .g-xaxis { position: absolute; left: 52px; right: 64px; bottom: 0; height: 22px; }
+  .g-xaxis span { position: absolute; bottom: 0; transform: translateX(-50%); font-family: var(--qb-mono); font-size: 12px; color: var(--qb-ink-3); white-space: nowrap; }
+  .g-xaxis span.first { transform: none; }
+  .g-xaxis span.last { transform: translateX(-100%); }
+  .g-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #FDFBF6; }
+  .g-end { position: absolute; left: calc(100% + 10px); transform: translateY(-50%); font-family: var(--qb-mono); font-size: 13px; font-weight: 600; color: var(--qb-ink); white-space: nowrap; }
+  .g-reflab { position: absolute; right: 4px; transform: translateY(-120%); font-size: 12px; color: var(--qb-ink-2); background: var(--surface); padding: 0 4px; }
+  .g-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--qb-ink-2); pointer-events: none; }
+  .g-tip { position: absolute; top: 6px; z-index: 2; min-width: 150px; max-width: 240px; padding: 9px 11px; background: var(--qb-night, #0D1726); color: #F1F5FA; border-radius: 8px; font-size: 13px; line-height: 1.35; pointer-events: none; box-shadow: 0 6px 18px rgba(13, 23, 38, 0.25); }
+  .g-tip :global(strong) { display: block; margin-bottom: 4px; font-family: var(--qb-mono); font-weight: 600; color: #9FB3CC; }
+  .g-tip :global(span) { display: flex; align-items: center; gap: 6px; }
+  .g-tip :global(b) { margin-left: auto; padding-left: 10px; font-family: var(--qb-mono); }
+  .g-tip :global(.g-sw) { width: 10px; height: 10px; border-radius: 3px; }
+  .g-tip :global(.c-1) { --c: #5B9BE6; } .g-tip :global(.c-2) { --c: #E8844F; } .g-tip :global(.c-3) { --c: #3CC394; } .g-tip :global(.c-4) { --c: #E2AE2E; } .g-tip :global(.c-ref) { --c: #B5AD9A; }
+
+  .g-hbars { display: flex; flex-direction: column; gap: 10px; }
+  .g-hrow { display: grid; grid-template-columns: minmax(0, 34%) 1fr; gap: 14px; align-items: center; }
+  .g-hlab { font-size: 14.5px; line-height: 1.3; color: var(--qb-ink); }
+  .g-hbarset { display: flex; flex-direction: column; gap: 3px; }
+  .g-htrack { display: flex; align-items: center; gap: 8px; }
+  .g-hbar { display: block; height: 16px; border-radius: 0 4px 4px 0; background: var(--c); }
+  .g-hval { font-family: var(--qb-mono); font-size: 13px; color: var(--qb-ink); white-space: nowrap; }
+
+  .g-foot { margin-top: 14px; font-size: 13px; line-height: 1.45; color: var(--qb-ink-3); }
+  .g-table { margin-top: 10px; font-size: 13.5px; }
+  .g-table summary { cursor: pointer; color: var(--qb-blue); font-weight: 600; width: max-content; }
+  .g-table-scroll { max-height: 320px; overflow: auto; margin-top: 8px; }
+  .g-table table { border-collapse: collapse; width: 100%; font-family: var(--qb-mono); font-size: 13px; }
+  .g-table th, .g-table td { text-align: right; padding: 5px 10px; border-bottom: 1px solid #E4DDCC; white-space: nowrap; }
+  .g-table th:first-child { text-align: left; }
+  .g-table thead th { font-family: var(--qb-sans); font-weight: 700; color: var(--qb-ink-2); position: sticky; top: 0; background: var(--surface); }
+  .g-table-note { margin-top: 6px; color: var(--qb-ink-3); }
+
+  @media (max-width: 720px) {
+    .g { padding: 16px 14px 12px; margin: 28px -6px; }
+    .g-frame { padding: 0 54px 26px 42px; }
+    .g-yaxis { width: 38px; }
+    .g-xaxis { left: 42px; right: 54px; }
+    .g-plot { height: 210px; }
+    .g-hrow { grid-template-columns: minmax(0, 40%) 1fr; gap: 10px; }
+    .g-hlab { font-size: 13.5px; }
+  }
+</style>

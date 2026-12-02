@@ -1,0 +1,72 @@
+---
+title: "Inflación subyacente: qué es y por qué importa más de lo que parece"
+description: "La inflación subyacente quita del IPC la energía y los alimentos frescos. Por qué la miran los bancos centrales y qué te dice sobre tus precios."
+bloque: precios
+tema: Inflación subyacente
+minutos: 6
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "La subyacente excluye los alimentos no elaborados y los productos energéticos."
+  - "Al quitar lo más volátil, muestra la tendencia de fondo de los precios."
+  - "Si la subyacente sube, la subida de precios será más duradera."
+fuentes:
+  - nombre: "INE, IPC por grupos especiales"
+    url: "https://www.ine.es/"
+  - nombre: "Banco Central Europeo"
+    url: "https://www.ecb.europa.eu/"
+---
+
+Cuando el petróleo se dispara o una sequía encarece la fruta, el IPC general salta, pero esos movimientos pueden deshacerse en pocos meses. Para ver lo que pasa **por debajo del ruido**, el INE calcula la inflación subyacente.
+
+## Qué es la inflación subyacente
+
+Es el IPC general **sin los alimentos no elaborados ni los productos energéticos** (carburantes, electricidad, gas). Son las partidas que más suben y bajan por factores externos: el clima, las guerras, el precio internacional del crudo.
+
+En <Ultimo id="ipc_subyacente" periodo />, la inflación subyacente fue del <Ultimo id="ipc_subyacente" />, frente al <Ultimo id="ipc_general" /> del IPC general.
+
+<SerieReal
+  ids={['ipc_general', 'ipc_subyacente']}
+  desde="2015-01"
+  titulo="IPC general y subyacente"
+  subtitulo="Variación anual, en %"
+  colores={[1, 2]}
+  referencias={[{ valor: 2, texto: 'Objetivo del BCE: 2 %' }]}
+/>
+
+Fíjate en cómo se comportan: el general tiene picos y valles bruscos; la subyacente se mueve más despacio, pero cuando sube **tarda mucho en bajar**.
+
+## Por qué importa
+
+- **Indica persistencia**: si la subyacente sube, la inflación ya se ha contagiado a servicios, ropa, restaurantes o reparaciones, y eso no se corrige solo.
+- **Guía a los bancos centrales**: el BCE presta mucha atención a la inflación de fondo para decidir si sube o baja los tipos de interés.
+- **Anticipa salarios y precios**: una subyacente alta suele traer subidas en convenios y en precios de servicios al año siguiente.
+
+## La energía, el gran factor volátil
+
+Para entender por qué se excluye la energía, basta ver cómo se mueve:
+
+<SerieReal
+  ids={['ipc_energia', 'ipc_subyacente']}
+  desde="2019-01"
+  titulo="Energía frente a subyacente"
+  subtitulo="Variación anual, en %"
+  nombres={['Productos energéticos', 'Subyacente']}
+  colores={[4, 2]}
+/>
+
+Mientras la energía oscila decenas de puntos, la subyacente apenas se mueve unos pocos. Si solo miráramos el general, confundiríamos una subida pasajera del petróleo con un problema de precios generalizado.
+
+<Aviso titulo="Que no se excluya no significa que no te afecte">
+  La subyacente es una herramienta de análisis. Tú sigues pagando la luz, la gasolina y la fruta: para tu bolsillo, lo que cuenta es tu propia cesta.
+</Aviso>
+
+## Cómo usar este dato en tus decisiones
+
+1. **Si sube el general pero no la subyacente**, probablemente es un efecto de energía o alimentos frescos: puede ser temporal.
+2. **Si sube la subyacente**, prepárate para precios más altos durante más tiempo y revisa tu presupuesto con margen.
+3. **Antes de fijar un tipo de interés** (hipoteca, depósito), mira la subyacente: da pistas de hacia dónde irán los tipos.
+4. **En una negociación salarial**, la subyacente es un argumento sólido: refleja el encarecimiento de servicios que no vuelve atrás.
+5. **Para contratos de energía**, mira el IPC energético: es el que explica los saltos de tus facturas.
+6. **No reacciones a un solo mes**: los datos mensuales tienen ruido; la tendencia de tres a seis meses es más fiable.

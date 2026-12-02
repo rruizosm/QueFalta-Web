@@ -1,0 +1,87 @@
+---
+title: "Cómo tributan tus ahorros e inversiones en la declaración de la renta"
+description: "Intereses, dividendos, fondos, acciones y criptos tributan en la base del ahorro del IRPF (19 %-30 %). Tramos, retenciones y cómo pagar menos legalmente."
+bloque: inversion
+tema: Fiscalidad del ahorro
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: barras
+resumen:
+  - "Los rendimientos del ahorro tributan aparte del sueldo, en la base del ahorro, del 19 % al 30 %."
+  - "Los bancos retienen un 19 % de intereses y dividendos como adelanto del impuesto."
+  - "Las pérdidas pueden compensar ganancias y el traspaso de fondos aplaza el impuesto."
+fuentes:
+  - nombre: "Agencia Tributaria, IRPF: base imponible del ahorro"
+    url: "https://sede.agenciatributaria.gob.es/"
+  - nombre: "BOE, Ley 35/2006 del IRPF"
+    url: "https://www.boe.es/"
+---
+import { eur, num } from '../../lib/economia/calc.js';
+
+export const tramos = [[6000, 19], [50000, 21], [200000, 23], [300000, 27], [Infinity, 30]];
+export function impuesto(b) {
+  let resto = b, desde = 0, total = 0;
+  for (const [hasta, t] of tramos) { const tramo = Math.min(resto, hasta - desde); if (tramo <= 0) break; total += tramo * t / 100; resto -= tramo; desde = hasta; }
+  return total;
+}
+export const ejemplos = [1000, 10000, 60000, 250000];
+
+En la declaración de la renta hay dos «cajas»: la **base general** (sueldos, pensiones, alquileres…) y la **base del ahorro**. Casi todo lo que ganan tus ahorros e inversiones va a la segunda, con sus propios tipos.
+
+## Los tramos de la base del ahorro
+
+| Base del ahorro | Tipo |
+| --- | --- |
+| Hasta 6.000 € | 19 % |
+| De 6.000 a 50.000 € | 21 % |
+| De 50.000 a 200.000 € | 23 % |
+| De 200.000 a 300.000 € | 27 % |
+| Más de 300.000 € | 30 % |
+
+Los tipos son progresivos **por tramos**: cada tramo paga su tipo, no todo al tipo más alto. El 30 % para más de 300.000 € se aplica desde la declaración del ejercicio 2025.
+
+<Grafico
+  titulo="Impuesto y tipo medio según lo que ganes en el año"
+  subtitulo="Base del ahorro, régimen común"
+  tipo="barrash"
+  etiquetas={ejemplos.map((e) => `Ganancia de ${eur(e)}`)}
+  series={[{ nombre: 'Tipo medio efectivo', valores: ejemplos.map((e) => Number((impuesto(e) / e * 100).toFixed(1))), color: 1 }]}
+  unidad="%"
+  decimales={1}
+  nota="Cálculo aplicando cada tramo a su parte de la ganancia."
+/>
+
+Por ejemplo, con 10.000 € de ganancias en el año pagarías {eur(impuesto(10000))}: un tipo medio del {num(impuesto(10000) / 100)} %.
+
+## Qué va a la base del ahorro
+
+- **Intereses** de cuentas, depósitos y Letras (rendimientos del capital mobiliario).
+- **Dividendos** de acciones y fondos de reparto.
+- **Ganancias y pérdidas** al vender acciones, fondos, ETF, criptomonedas u oro.
+
+Los **planes de pensiones** son la excepción: al rescatarlos tributan en la base general, como un sueldo.
+
+## Retenciones: el adelanto
+
+Al cobrar intereses o dividendos, el banco retiene un **19 %** y se lo ingresa a Hacienda. En la declaración se hace la cuenta definitiva: si tus rendimientos del ahorro superan los 6.000 €, pagarás algo más. Las Letras del Tesoro no tienen retención.
+
+## Pérdidas que compensan
+
+- Las **pérdidas patrimoniales** (vender por debajo de lo que compraste) restan de las ganancias del mismo año.
+- Si sobra pérdida, puede compensar hasta un **25 %** de los rendimientos del capital mobiliario (intereses, dividendos), y viceversa.
+- Lo que no se compense se puede arrastrar **durante los cuatro años siguientes**.
+
+<Dato valor="FIFO">Si vendes parte de unas acciones o participaciones compradas en momentos distintos, Hacienda considera que vendes primero las más antiguas.</Dato>
+
+## Consejos para pagar menos (legalmente)
+
+1. **Usa el traspaso entre fondos**: cambias de fondo sin tributar hasta el reembolso final.
+2. **Compensa ganancias con pérdidas** en el mismo año si vas a vender.
+3. **No olvides las pérdidas de años anteriores**: se pueden aplicar durante cuatro años.
+4. **Reparte las ventas grandes en varios años** si te mantiene en tramos más bajos.
+5. **Prefiere productos de acumulación** si no necesitas las rentas: aplazas el impuesto.
+6. **Revisa el borrador**: a veces faltan datos de brókeres extranjeros o de criptomonedas.
+7. **Guarda los justificantes de compra**: el precio de adquisición es tu escudo frente a pagar de más.
+8. **Ojo con la regla de recompra**: si vendes con pérdidas y recompras lo mismo en los dos meses anteriores o posteriores (un año si no cotiza), no podrás compensar esa pérdida todavía.
+9. **Consulta a un asesor** si tienes situaciones complejas: herencias, inversiones en el extranjero o grandes importes.

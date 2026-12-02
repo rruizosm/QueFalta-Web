@@ -1,0 +1,74 @@
+---
+title: "Cómo afecta el euríbor a tu hipoteca: calcula tu nueva cuota"
+description: "Si tienes una hipoteca variable, cada revisión depende del euríbor. Te enseñamos a calcular cuánto sube o baja tu cuota y cómo prepararte."
+bloque: tipos
+tema: Euríbor e hipoteca
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "Tu tipo de interés es el euríbor más el diferencial pactado en la escritura."
+  - "La cuota se recalcula en cada revisión, normalmente cada 6 o 12 meses."
+  - "Al principio de la hipoteca, un punto de euríbor pesa mucho más en la cuota."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "Banco Central Europeo, euríbor (media mensual)"
+    url: "https://data.ecb.europa.eu/"
+---
+import { cuota, eur, eur2 } from '../../lib/economia/calc.js';
+
+export const capital = 150000;
+export const anios = 25;
+export const dif = 0.8;
+export const escenarios = [0, 1, 2, 3, 4];
+export const cuotas = escenarios.map((e) => cuota(capital, e + dif, anios));
+
+En una hipoteca variable, la cuota no es fija: cada cierto tiempo el banco la recalcula con el euríbor del momento. Saber hacer esa cuenta te evita sustos y te permite decidir con tiempo si amortizar, cambiar de hipoteca o ajustar tu presupuesto.
+
+## La fórmula de tu tipo de interés
+
+**Tipo aplicado = euríbor + diferencial.** El diferencial (por ejemplo, 0,8 %) está en tu escritura y no cambia. El euríbor es el índice oficial de un mes concreto, normalmente el publicado uno o dos meses antes de la revisión. El último dato mensual es del <Ultimo id="euribor_12m" /> (<Ultimo id="euribor_12m" periodo />).
+
+## Cuánto cambia la cuota
+
+Tomemos una hipoteca de {eur(capital)} a {anios} años con un diferencial del {dif} %, recién firmada. Esta sería la cuota mensual según el euríbor:
+
+<Grafico
+  titulo="Cuota mensual según el euríbor"
+  subtitulo={`Hipoteca de ${eur(capital)} a ${anios} años, euríbor + ${dif} % (ejemplo)`}
+  tipo="barras"
+  etiquetas={escenarios.map((e) => `Euríbor ${e} %`)}
+  series={[{ nombre: 'Cuota mensual', valores: cuotas, color: 1 }]}
+  unidad="€"
+  decimales={0}
+  nota="Ejemplo calculado con el sistema de amortización francés."
+/>
+
+Con el euríbor al 0 % la cuota sería de {eur2(cuotas[0])}; con el euríbor al 3 %, de {eur2(cuotas[3])}. Son {eur(cuotas[3] - cuotas[0])} más al mes, más de {eur((cuotas[3] - cuotas[0]) * 12)} al año.
+
+## Por qué pesa más al principio
+
+En el sistema francés, al principio de la hipoteca casi toda la cuota son intereses, porque debes mucho capital. Por eso una subida del euríbor se nota más en los primeros años y menos cuando ya has devuelto buena parte del préstamo.
+
+<Aviso tipo="ejemplo" titulo="Cómo calcular tu nueva cuota">
+  Necesitas tres datos: el capital pendiente (lo ves en tu banca online), los meses que te quedan y el nuevo tipo (euríbor + diferencial). Cualquier simulador de hipotecas, incluido el del Banco de España, te da la cuota con esos datos.
+</Aviso>
+
+## Qué puedes hacer si sube
+
+- **Amortizar anticipadamente**: reduces el capital pendiente y, con él, los intereses futuros. En hipotecas variables la comisión por amortizar está limitada por ley.
+- **Negociar o subrogar**: cambiar las condiciones con tu banco o llevarte la hipoteca a otro.
+- **Pasar a tipo fijo o mixto**: la ley facilita y abarata el cambio de variable a fijo.
+- **Alargar el plazo**: baja la cuota, pero pagarás más intereses en total. Solo como último recurso.
+
+## Consejos para no llevarte sustos
+
+1. **Apunta tu fecha de revisión** en el calendario y calcula la nueva cuota un par de meses antes.
+2. **Ten un colchón para la cuota**: si una subida de un punto te desequilibra, empieza a ahorrar la diferencia ya.
+3. **Simula escenarios de euríbor más alto** antes de firmar: si no podrías pagar la cuota con el euríbor dos puntos por encima, piénsalo dos veces.
+4. **Negocia el diferencial, no las vinculaciones**: un diferencial más bajo te ahorra durante toda la vida de la hipoteca; los seguros y productos vinculados pueden comerse la rebaja.
+5. **Compara con una hipoteca fija** cada vez que cambie el ciclo de tipos.
+6. **Si amortizas, elige bien entre plazo y cuota**: reducir plazo ahorra más intereses; reducir cuota da más alivio mensual.
+7. **Revisa la escritura**: comprueba el índice de referencia, el diferencial y cada cuánto se revisa.

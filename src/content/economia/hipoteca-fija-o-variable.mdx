@@ -1,0 +1,86 @@
+---
+title: "Hipoteca fija o variable: cuál conviene, con números"
+description: "La fija da tranquilidad; la variable puede salir más barata o más cara según el euríbor. Decide con escenarios y conoce las hipotecas mixtas."
+bloque: deudas
+tema: Hipoteca
+minutos: 8
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "La fija paga lo mismo toda la vida; la variable cambia con el euríbor."
+  - "La variable sale mejor si el euríbor se mantiene bajo; la fija protege si sube."
+  - "Decide por tu margen para aguantar subidas, no por intentar adivinar el euríbor."
+fuentes:
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+  - nombre: "Banco Central Europeo, euríbor (media mensual)"
+    url: "https://data.ecb.europa.eu/"
+---
+import { cuota, interesesTotales, eur, eur2 } from '../../lib/economia/calc.js';
+
+export const capital = 200000;
+export const anios = 25;
+export const fija = 2.9;
+export const dif = 0.8;
+export const escenarios = [1.5, 2.5, 3.5, 4.5];
+
+Es la gran pregunta al firmar una hipoteca. No hay una respuesta universal: depende de los tipos del momento, de tu margen para aguantar subidas y de cuánto valoras la tranquilidad.
+
+## Cómo funciona cada una
+
+- **Fija**: el tipo de interés no cambia en toda la vida del préstamo. Sabes desde el primer día lo que pagarás.
+- **Variable**: el tipo es euríbor + diferencial, y se revisa cada 6 o 12 meses.
+- **Mixta**: unos años a tipo fijo (por ejemplo, 5 o 10) y el resto variable.
+
+## Con números: escenarios de euríbor
+
+Una hipoteca de {eur(capital)} a {anios} años. La fija, al {String(fija).replace('.', ',')} %; la variable, euríbor + {String(dif).replace('.', ',')} %. Si el euríbor se quedara fijo en cada uno de estos valores durante toda la vida del préstamo:
+
+<Grafico
+  titulo="Intereses totales: fija frente a variable"
+  subtitulo={`${eur(capital)} a ${anios} años; fija al ${String(fija).replace('.', ',')} %, variable euríbor + ${String(dif).replace('.', ',')} % (supuestos)`}
+  tipo="barras"
+  etiquetas={escenarios.map((e) => `Euríbor medio ${String(e).replace('.', ',')} %`)}
+  series={[
+    { nombre: 'Fija', valores: escenarios.map(() => interesesTotales(capital, fija, anios)), color: 1 },
+    { nombre: 'Variable', valores: escenarios.map((e) => interesesTotales(capital, e + dif, anios)), color: 2 },
+  ]}
+  unidad="€"
+  decimales={0}
+  nota="Cálculo simplificado con un euríbor constante durante todo el plazo; en la realidad varía en cada revisión."
+/>
+
+Con un euríbor medio del 1,5 %, la variable ahorraría intereses; por encima de un 2,1 % de media, saldría más cara que la fija. Nadie sabe cuál será el euríbor medio de los próximos 25 años: por eso se habla de **escenarios**, no de previsiones.
+
+<SerieReal
+  ids={['euribor_12m']}
+  desde="2005-01"
+  titulo="Así se ha movido el euríbor en 20 años"
+  subtitulo="Euríbor a 12 meses, media mensual en %"
+  nombres={['Euríbor a 12 meses']}
+  cero
+/>
+
+## La pregunta clave: ¿podrías pagar la subida?
+
+Calcula la cuota de la variable con el euríbor dos o tres puntos por encima del actual. Con este ejemplo, la cuota pasaría de {eur2(cuota(capital, 1.5 + dif, anios))} (euríbor al 1,5 %) a {eur2(cuota(capital, 4.5 + dif, anios))} (euríbor al 4,5 %). Si esa diferencia te ahoga, la fija o la mixta son más prudentes para ti.
+
+<Dato valor="Cambiar">La ley facilita pasar de variable a fija durante la vida del préstamo, con comisiones limitadas. Elegir variable hoy no te condena para siempre.</Dato>
+
+## Cuándo encaja cada una
+
+- **Fija**: ingresos justos o poco margen, plazos largos, tipos fijos razonables en el mercado, quieres dormir tranquilo.
+- **Variable**: margen holgado en tu presupuesto, plazo corto o intención de amortizar pronto, diferencial bajo.
+- **Mixta**: quieres estabilidad los primeros años (los de más intereses) y aceptas riesgo después.
+
+## Consejos para decidir
+
+1. **Simula la variable con el euríbor 2 o 3 puntos más alto** antes de firmar.
+2. **Compara la TAE de las dos ofertas**, incluyendo productos vinculados.
+3. **En la fija, mira la comisión por amortizar** anticipadamente: suele ser más alta que en la variable.
+4. **En la variable, negocia el diferencial**: es lo único que depende de ti.
+5. **En la mixta, fíjate en el tipo del periodo variable**, no solo en el tramo fijo inicial.
+6. **Valora tu plazo**: cuanto más largo, más incertidumbre en una variable.
+7. **No decidas por el euríbor de este mes**: mira su historia y tu capacidad de aguantar.
+8. **Pide la FEIN** (Ficha Europea de Información Normalizada) y compárala con calma.

@@ -1,0 +1,21 @@
+---
+// Recuadro de aviso o ejemplo resuelto.
+//   <Aviso titulo="Ojo">…</Aviso>            (aviso, fondo arena)
+//   <Aviso tipo="ejemplo" titulo="…">…</Aviso> (ejemplo con cuentas, borde azul)
+interface Props { titulo?: string; tipo?: 'aviso' | 'ejemplo' }
+const { titulo, tipo = 'aviso' } = Astro.props;
+---
+<aside class:list={['av', `av-${tipo}`]}>
+  {titulo && <p class="av-t">{titulo}</p>}
+  <div class="av-b"><slot /></div>
+</aside>
+
+<style>
+  .av { margin: 28px 0; padding: 18px 22px; }
+  .av-aviso { background: var(--qb-paper-2); }
+  .av-ejemplo { background: var(--surface); border: 1px solid var(--qb-rule); border-top: 3px solid var(--qb-blue); }
+  .av-t { font-weight: 700; font-size: 15px; color: var(--qb-ink); margin-bottom: 6px; }
+  .av-b { font-size: 16px; line-height: 1.55; color: var(--qb-ink-2); }
+  .av-b :global(p + p) { margin-top: 8px; }
+  .av-b :global(ul), .av-b :global(ol) { margin: 8px 0 0 20px; }
+</style>

@@ -1,0 +1,76 @@
+---
+title: "Subida del alquiler: cuánto te pueden subir y con qué índice"
+description: "Los contratos desde el 26 de mayo de 2023 se actualizan con el IRAV del INE; los anteriores, normalmente con el IPC. Cómo calcular la subida legal."
+bloque: deudas
+tema: Alquiler
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "La renta solo se actualiza una vez al año, en la fecha pactada, y si el contrato lo prevé."
+  - "Contratos desde el 26 de mayo de 2023: índice de referencia del INE (IRAV). Anteriores: lo pactado, normalmente el IPC."
+  - "El casero debe comunicar la subida por escrito; sin cláusula de actualización, no hay subida."
+fuentes:
+  - nombre: "INE, Índice de Referencia para la Actualización Anual de los Contratos de Arrendamiento de Vivienda"
+    url: "https://www.ine.es/"
+  - nombre: "BOE, Ley 29/1994 de Arrendamientos Urbanos y Ley 12/2023 por el derecho a la vivienda"
+    url: "https://www.boe.es/"
+---
+import { eur, eur2 } from '../../lib/economia/calc.js';
+
+export const renta = 900;
+export const pcts = [2, 2.5, 3, 4];
+
+Cada año, cuando se cumple el aniversario del contrato, muchos inquilinos reciben un aviso de subida. Saber qué índice se aplica y cómo se calcula te permite comprobar si la subida es correcta.
+
+## Qué índice se aplica
+
+- **Contratos firmados desde el 26 de mayo de 2023**: si prevén actualización, se usa el **Índice de Referencia para la Actualización Anual de los Contratos de Arrendamiento de Vivienda (IRAV)**, que publica el INE cada mes. Se creó para evitar que las rentas siguieran subidas puntuales muy altas del IPC.
+- **Contratos anteriores**: se aplica lo que diga el contrato, normalmente el IPC del mes de referencia. Si el contrato no dice nada, la renta no se actualiza.
+
+En algunos periodos se han aprobado topes temporales a la actualización. Comprueba si hay alguno vigente en la fecha de tu revisión.
+
+## Cómo se calcula
+
+**Nueva renta = renta actual × (1 + índice)**. Con una renta de {eur(renta)} al mes:
+
+<Grafico
+  titulo={`Subida mensual de un alquiler de ${eur(renta)}`}
+  subtitulo="Según el índice que se aplique (ejemplo)"
+  tipo="barras"
+  etiquetas={pcts.map((p) => `Índice ${String(p).replace('.', ',')} %`)}
+  series={[{ nombre: 'Euros más al mes', valores: pcts.map((p) => renta * p / 100), color: 1 }]}
+  unidad="€"
+  decimales={2}
+  nota="Cálculo: renta × índice. El índice correcto es el del mes que fije tu contrato."
+/>
+
+Con un 3 %, pagarías {eur2(renta * 0.03)} más al mes: {eur2(renta * 1.03)} en total, unos {eur(renta * 0.03 * 12)} más al año.
+
+## Cómo han evolucionado las rentas
+
+<SerieReal
+  ids={['ipc_alquiler', 'ipc_general']}
+  desde="2018-01"
+  titulo="Alquiler de vivienda e IPC general"
+  subtitulo="Variación anual en %"
+  nombres={['Alquiler de vivienda (IPC)', 'IPC general']}
+  colores={[3, 'ref']}
+  discontinuas={[false, true]}
+/>
+
+El componente de alquiler del IPC refleja cómo cambian las rentas que pagan los inquilinos con contrato en vigor.
+
+<Dato valor="1 vez al año">La renta solo puede actualizarse en cada aniversario del contrato y si este lo prevé. El arrendador debe notificar la nueva renta por escrito.</Dato>
+
+## Consejos para inquilinos
+
+1. **Lee tu contrato**: fecha de firma, si hay cláusula de actualización y qué índice dice.
+2. **Comprueba el índice en la web del INE** para el mes que corresponda.
+3. **Haz la cuenta tú**: renta actual × (1 + índice); si te piden más, pide explicación por escrito.
+4. **Exige la notificación por escrito** y guarda los recibos.
+5. **Sin cláusula de actualización, no hay subida**: el casero no puede imponerla.
+6. **En la renovación de un contrato nuevo** las reglas pueden ser distintas: infórmate de si tu zona es tensionada.
+7. **Si no estás de acuerdo**, consulta a la oficina de vivienda de tu ayuntamiento o comunidad, o a una asociación de inquilinos o de consumidores.
+8. **Incluye la subida en tu presupuesto** antes de que llegue: calcúlala un par de meses antes.

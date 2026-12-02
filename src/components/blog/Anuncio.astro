@@ -1,0 +1,14 @@
+---
+// Franja de anuncio dentro del cuerpo de un artículo. En las comparativas de
+// producto va bajo el título (h3) del primer ranking: <RankingPrecios anuncio />.
+// Suelto, en cualquier punto del .mdx: Misma unidad que la cabecera: todo el ancho × 250 px
+// (100 px en móvil), con el hueco reservado para que la página no salte.
+//   ### ¿Dónde está más barato el turrón esta semana?
+//   <Anuncio />
+import { AdWide } from '../comparador/AdInFeed.jsx';
+---
+<AdWide client:visible className="cmp-ad-wide art-ad" always compactMobile />
+
+<style>
+  :global(.art-ad) { max-width: none; margin: 18px 0 6px; padding-top: 0; }
+</style>

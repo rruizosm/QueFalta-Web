@@ -1,0 +1,78 @@
+---
+title: "La regla 50/30/20: cómo repartir tu sueldo con un ejemplo real"
+description: "50 % para necesidades, 30 % para deseos y 20 % para ahorro. Te explicamos cómo aplicar la regla 50/30/20 a tu nómina y cómo adaptarla si no te llega."
+bloque: ahorro
+tema: Presupuesto
+minutos: 6
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: anillos
+resumen:
+  - "50 % de tus ingresos netos para necesidades, 30 % para deseos y 20 % para ahorro o deudas."
+  - "Es un punto de partida, no una ley: con alquileres altos, los porcentajes se adaptan."
+  - "Lo importante es que el ahorro tenga un porcentaje fijo y salga primero."
+fuentes:
+  - nombre: "Plan de Educación Financiera, Finanzas para Todos"
+    url: "https://www.finanzasparatodos.es/"
+  - nombre: "Banco de España, Portal del Cliente Bancario"
+    url: "https://clientebancario.bde.es/"
+---
+import { compuestoMensual, rango, eur } from '../../lib/economia/calc.js';
+
+export const neto = 1600;
+export const reparto = [neto * 0.5, neto * 0.3, neto * 0.2];
+export const ahorro10 = compuestoMensual(0, 3, 10, neto * 0.2);
+
+La regla 50/30/20 es la forma más sencilla de organizar un sueldo sin hojas de cálculo complicadas. Reparte tus **ingresos netos** (lo que cobras de verdad, después de impuestos) en tres bolsas.
+
+## Las tres bolsas
+
+- **50 % necesidades**: vivienda (alquiler o hipoteca), suministros, compra básica, transporte al trabajo, seguros obligatorios, cuotas mínimas de deudas.
+- **30 % deseos**: ocio, restaurantes, ropa que no necesitas, viajes, suscripciones, caprichos.
+- **20 % ahorro y deudas**: fondo de emergencia, ahorro para objetivos, inversión y amortización extra de deudas.
+
+## Un ejemplo con {eur(neto)} netos al mes
+
+<Grafico
+  titulo={`Cómo se repartirían ${eur(neto)} netos`}
+  subtitulo="Regla 50/30/20 (ejemplo)"
+  tipo="barrash"
+  etiquetas={['Necesidades (50 %)', 'Deseos (30 %)', 'Ahorro y deudas (20 %)']}
+  series={[{ nombre: 'Euros al mes', valores: reparto, color: 1 }]}
+  unidad="€"
+  decimales={0}
+/>
+
+Esos {eur(reparto[2])} al mes de ahorro, con una rentabilidad del 3 %, serían unos {eur(ahorro10.at(-1))} en diez años.
+
+<Grafico
+  titulo="El 20 % ahorrado cada mes durante 10 años"
+  subtitulo={`${eur(reparto[2])} al mes con un 3 % anual (ejemplo)`}
+  etiquetas={rango(10, 'Año ')}
+  series={[{ nombre: 'Ahorro acumulado', valores: ahorro10, color: 1 }]}
+  unidad="€"
+  decimales={0}
+  cero
+  nota="Ejemplo calculado con capitalización mensual, sin impuestos."
+/>
+
+## Cuando el 50 % no llega
+
+En muchas ciudades españolas, solo el alquiler puede superar la mitad del sueldo. No pasa nada por adaptar la regla:
+
+- **60/20/20**: si la vivienda es cara, recorta deseos, no ahorro.
+- **70/20/10**: en momentos difíciles, aunque sea un 10 %, mantén el hábito de ahorrar.
+- **50/20/30**: si tienes deudas caras, sube el último bloque para quitártelas antes.
+
+<Dato valor="Primero el 20 %">La regla funciona si el ahorro sale el día de cobro con una transferencia automática, no si se ahorra «lo que sobra».</Dato>
+
+## Consejos para aplicarla de verdad
+
+1. **Calcula sobre el neto real**, incluyendo el prorrateo de las pagas extra si las cobras aparte.
+2. **Clasifica con honestidad**: el móvil de última generación o el coche más caro de lo necesario son deseos, aunque los uses a diario.
+3. **Automatiza el 20 %**: transferencia programada el día de cobro a una cuenta aparte.
+4. **Revisa el reparto cada tres meses** con tus movimientos bancarios reales.
+5. **Si una bolsa se pasa, recorta en la de deseos** antes de tocar el ahorro.
+6. **Usa cuentas separadas o «huchas»** del banco para que cada bolsa tenga su sitio.
+7. **Cuando te suban el sueldo**, sube primero el ahorro: así evitas que los gastos crezcan solos.
+8. **Con deudas caras**, dedica el 20 % (o más) a eliminarlas antes de invertir.

@@ -1,0 +1,80 @@
+---
+title: "Cómo invertir con poco dinero: guía para empezar con 50 € al mes"
+description: "No hace falta ser rico para invertir. Te explicamos por dónde empezar con poco dinero, qué productos permiten aportaciones pequeñas y qué errores evitar."
+bloque: inversion
+tema: Empezar a invertir
+minutos: 7
+publicado: "2026-11-26"
+actualizado: "2026-11-26"
+ilustracion: curva
+resumen:
+  - "Antes de invertir: fondo de emergencia y cero deudas caras."
+  - "Fondos indexados y planes de ahorro periódico permiten empezar con pocas decenas de euros al mes."
+  - "Con poco dinero, las comisiones pesan más: elige productos baratos."
+fuentes:
+  - nombre: "CNMV, guías del inversor"
+    url: "https://www.cnmv.es/"
+  - nombre: "Finanzas para Todos (Banco de España y CNMV)"
+    url: "https://www.finanzasparatodos.es/"
+---
+import { compuestoMensual, aportado, rango, eur } from '../../lib/economia/calc.js';
+
+export const ap = aportado(0, 25, 600);
+export const r = compuestoMensual(0, 5, 25, 50);
+
+«Invertir es para quien tiene dinero» es un mito. Hoy se puede empezar con cantidades pequeñas. Lo importante no es cuánto, sino **empezar con un orden y mantener la constancia**.
+
+## El orden correcto
+
+1. **Fondo de emergencia**: unos meses de gastos en una cuenta remunerada.
+2. **Fuera deudas caras**: tarjetas revolving o préstamos al consumo con intereses altos.
+3. **Objetivos a corto plazo** (menos de 3 años): cuentas, depósitos o Letras, sin riesgo.
+4. **Objetivos a largo plazo**: aquí entra la inversión en mercados.
+
+## Lo que hacen 50 € al mes
+
+<Grafico
+  titulo="50 € al mes durante 25 años"
+  subtitulo="Con una rentabilidad media supuesta del 5 % anual"
+  etiquetas={rango(25, 'Año ')}
+  series={[
+    { nombre: 'Con un 5 % anual', valores: r, color: 1 },
+    { nombre: 'Solo lo aportado', valores: ap, color: 'ref', discontinua: true },
+  ]}
+  unidad="€"
+  decimales={0}
+  cero
+  nota="Ejemplo calculado con capitalización mensual, sin comisiones ni impuestos. Los mercados no suben en línea recta."
+/>
+
+Habrías aportado {eur(ap.at(-1))}; con un 5 % medio, el resultado serían unos {eur(r.at(-1))}. El tiempo hace casi tanto como tus aportaciones.
+
+## Dónde empezar con poco
+
+- **Fondos indexados**: muchas gestoras permiten aportaciones periódicas pequeñas, sin comisión de compra y con traspaso sin impuestos.
+- **Planes de inversión periódica en ETF**: algunos brókeres permiten aportaciones automáticas pequeñas; revisa las comisiones de cada compra.
+- **Letras del Tesoro**: desde 1.000 €, para objetivos de meses.
+- **Cuentas remuneradas**: sin mínimo, para el corto plazo.
+
+<Aviso titulo="Con poco dinero, las comisiones pesan el doble">
+  Una comisión fija de 2 € por compra es un 0,2 % en una aportación de 1.000 €, pero un 4 % en una de 50 €. Elige productos sin comisión por aportación si vas a invertir cantidades pequeñas.
+</Aviso>
+
+## Errores típicos del principiante
+
+- Buscar el producto que «más rinde» sin mirar el riesgo.
+- Entrar en criptomonedas o productos complejos porque lo hace todo el mundo.
+- Vender en la primera caída.
+- Seguir consejos de redes sociales sin comprobar quién los da.
+- Invertir el dinero que necesitarás en meses.
+
+## Consejos para empezar bien
+
+1. **Automatiza una aportación mensual** el día de cobro, aunque sean 30 o 50 €.
+2. **Elige un fondo indexado amplio y barato** como primera inversión.
+3. **Revisa el coste total** del producto y las comisiones por aportación.
+4. **Comprueba en la CNMV** que la entidad y el producto están registrados.
+5. **Sube la aportación** cada vez que te suban el sueldo.
+6. **No mires el saldo cada día**: revísalo una o dos veces al año.
+7. **Aprende mientras inviertes**: las guías de la CNMV y de Finanzas para Todos son gratuitas y neutrales.
+8. **Piensa en años, no en meses**: la inversión en bolsa es para objetivos a largo plazo.
