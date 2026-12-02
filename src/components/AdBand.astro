@@ -1,0 +1,9 @@
+---
+// Franja de anuncio de arriba de cada página (la misma que lleva el catálogo
+// de cada súper): todo el ancho × 250 px (100 en móvil), siempre en el mismo
+// sitio, entre el navbar y las migas. Va con su propio CSS para no cargar
+// comparador.css en páginas que no lo usan.
+import { AdWide } from './comparador/AdInFeed.jsx';
+import '../styles/ad-band.css';
+---
+<div class="cmp-ad-band"><AdWide client:load className="cmp-ad-wide" always compactMobile /></div>

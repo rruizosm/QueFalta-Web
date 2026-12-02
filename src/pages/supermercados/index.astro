@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import AdBand from '../../components/AdBand.astro';
 import { STORES } from '../../data/supermercados.js';
 import { STORE_REGIONS, REGION_NAMES } from '../../data/comparadorZonas.js';
 import { CATALOG_OFFERS, offersPagePath } from '../../lib/ofertas.js';
@@ -125,6 +126,7 @@ const fmt = (iso) => {
   jsonld={jsonld}
 >
 
+  <AdBand />
   <div class="sx">
     <nav class="sx-crumbs" aria-label="Migas de pan">
       <ol>

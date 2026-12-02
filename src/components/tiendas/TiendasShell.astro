@@ -2,6 +2,7 @@
 // Armazón común de las páginas de tiendas: migas, cabecera, lateral opcional,
 // FAQ, fuente de los datos y CTA. Pone al día el «abierta ahora» en el navegador.
 import Layout from '../../layouts/Layout.astro';
+import AdBand from '../AdBand.astro';
 import { fechaLarga } from '../../lib/tiendasFormato.js';
 import '../../styles/tiendas.css';
 
@@ -28,6 +29,7 @@ const schemas = [
 <Layout title={title} description={description} jsonld={schemas} noindex={noindex}>
   <link slot="head" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap" />
 
+  <AdBand />
   <div class:list={["qt", rootClass]}>
     <nav class="qt-crumbs" aria-label="Migas de pan">
       <ol>

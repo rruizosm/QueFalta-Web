@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import AdBand from '../../components/AdBand.astro';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 import { loadPrecios } from '../../lib/preciosSeo.js';
 import { CATEGORIES } from '../../data/preciosProductos.js';
@@ -84,6 +85,7 @@ const schemas = [
   description={`Compara el precio de ${p.name.toLowerCase()} en ${p.rows.length} supermercados. Desde ${euro(p.best.ppu)}/${p.unit} en ${best.name}. Hasta un ${p.spreadPct} % de diferencia entre cadenas.`}
   jsonld={schemas}
 >
+  <AdBand />
   <article class="px">
     <nav class="px-crumbs" aria-label="Ruta de navegación">
       <ol>
