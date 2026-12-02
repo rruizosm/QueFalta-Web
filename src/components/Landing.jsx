@@ -69,27 +69,27 @@ const ROWS = [
 
 // `slug` = su página de detalle en /supermercados/{slug} (plan AEO F2).
 const SUPERS = [
-  { name: 'Mercadona', logo: '/stores/mercadona.png', slug: 'mercadona' },
-  { name: 'Lidl', logo: '/stores/lidl.png', slug: 'lidl' },
-  { name: 'Carrefour', logo: '/stores/carrefour.png', slug: 'carrefour' },
-  { name: 'Consum', logo: '/stores/consum.png', slug: 'consum' },
-  { name: 'Dia', logo: '/stores/dia.png', slug: 'dia' },
-  { name: 'Bonpreu i Esclat', logo: '/stores/bonpreuesclat.png', slug: 'bonpreu' },
-  { name: 'bonÀrea', logo: '/stores/bonarea.png', slug: 'bonarea' },
-  { name: 'Sorli', logo: '/stores/sorli.png', slug: 'sorli' },
-  { name: 'Eroski', logo: '/stores/eroski.png', slug: 'eroski' },
-  { name: 'Caprabo', logo: '/stores/caprabo.png', slug: 'caprabo' },
-  { name: 'Condis', logo: '/stores/condis.png', slug: 'condis' },
-  { name: 'Ametller Origen', logo: '/stores/ametller.png', slug: 'ametller' },
-  { name: 'Aldi', logo: '/stores/aldi.png', slug: 'aldi' },
-  { name: 'HiperDino', logo: '/stores/hiperdino.jpg', slug: 'hiperdino' },
-  { name: 'Alcampo', logo: '/stores/alcampo.png', slug: 'alcampo' },
-  { name: 'Plusfresc', logo: '/stores/plusfresc.png', slug: 'plusfresc' },
-  { name: 'Gadis', logo: '/stores/gadis.png', slug: 'gadis' },
-  { name: 'Froiz', logo: '/stores/froiz.jpg', slug: 'froiz' },
-  { name: 'Ahorramás', logo: '/stores/ahorramas.jpg', slug: 'ahorramas' },
-  { name: 'BM', logo: '/stores/bm.png', slug: 'bm' },
-  { name: 'El Jamón', logo: '/stores/eljamon.png', slug: 'eljamon' },
+  { name: 'Mercadona', logo: '/stores/mercadona.webp', slug: 'mercadona' },
+  { name: 'Lidl', logo: '/stores/lidl.webp', slug: 'lidl' },
+  { name: 'Carrefour', logo: '/stores/carrefour.webp', slug: 'carrefour' },
+  { name: 'Consum', logo: '/stores/consum.webp', slug: 'consum' },
+  { name: 'Dia', logo: '/stores/dia.webp', slug: 'dia' },
+  { name: 'Bonpreu i Esclat', logo: '/stores/bonpreuesclat.webp', slug: 'bonpreu' },
+  { name: 'bonÀrea', logo: '/stores/bonarea.webp', slug: 'bonarea' },
+  { name: 'Sorli', logo: '/stores/sorli.webp', slug: 'sorli' },
+  { name: 'Eroski', logo: '/stores/eroski.webp', slug: 'eroski' },
+  { name: 'Caprabo', logo: '/stores/caprabo.webp', slug: 'caprabo' },
+  { name: 'Condis', logo: '/stores/condis.webp', slug: 'condis' },
+  { name: 'Ametller Origen', logo: '/stores/ametller.webp', slug: 'ametller' },
+  { name: 'Aldi', logo: '/stores/aldi.webp', slug: 'aldi' },
+  { name: 'HiperDino', logo: '/stores/hiperdino.webp', slug: 'hiperdino' },
+  { name: 'Alcampo', logo: '/stores/alcampo.webp', slug: 'alcampo' },
+  { name: 'Plusfresc', logo: '/stores/plusfresc.webp', slug: 'plusfresc' },
+  { name: 'Gadis', logo: '/stores/gadis.webp', slug: 'gadis' },
+  { name: 'Froiz', logo: '/stores/froiz.webp', slug: 'froiz' },
+  { name: 'Ahorramás', logo: '/stores/ahorramas.webp', slug: 'ahorramas' },
+  { name: 'BM', logo: '/stores/bm.webp', slug: 'bm' },
+  { name: 'El Jamón', logo: '/stores/eljamon.webp', slug: 'eljamon' },
 ];
 
 const EXTRAS = [
@@ -117,7 +117,7 @@ const FRIENDS = [
 const PREF_COLORS = ['#2f6cb5', '#3fa078', '#7c5cd6', '#df4b2e', '#e0608f', '#1f9bb3', '#e6a23c'];
 
 // Producto de ejemplo para la sección «Ficha del producto».
-const FICHA = { name: 'Tomate en rama', size: 'Malla 1 kg', price: '1,79 €', emoji: '🍅', store: 'Mercadona', logo: '/stores/mercadona.png' };
+const FICHA = { name: 'Tomate en rama', size: 'Malla 1 kg', price: '1,79 €', emoji: '🍅', store: 'Mercadona', logo: '/stores/mercadona.webp' };
 const FICHA_FACTS = [
   { icon: 'leaf', label: 'Ingredientes', value: 'Tomate en rama 100%' },
   { icon: 'tag', label: 'Proveedor', value: 'Agrícola Valenciana' },

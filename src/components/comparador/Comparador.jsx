@@ -284,16 +284,28 @@ function ComparadorPage({ mode }) {
         onFocus={() => setFocused(true)}
         onBlur={() => setTimeout(() => setFocused(false), 120)}
       />
-      <a
-        ref={compareRef}
-        href={compareHref}
-        className="cmp-btn cmp-btn-primary cmp-search-btn"
-        aria-disabled={!compareHref}
-        onClick={onCompareClick}
-      >
-        <span>{t.compare}</span>
-        <Icon.arrow width="18" height="18" />
-      </a>
+      {compareHref ? (
+        <a
+          ref={compareRef}
+          href={compareHref}
+          className="cmp-btn cmp-btn-primary cmp-search-btn"
+          onClick={onCompareClick}
+        >
+          <span>{t.compare}</span>
+          <Icon.arrow width="18" height="18" />
+        </a>
+      ) : (
+        <button
+          ref={compareRef}
+          type="button"
+          className="cmp-btn cmp-btn-primary cmp-search-btn"
+          aria-disabled="true"
+          onClick={onCompareClick}
+        >
+          <span>{t.compare}</span>
+          <Icon.arrow width="18" height="18" />
+        </button>
+      )}
       {focused && (intent || suggestions.length > 0) && (
         <ul className="cmp-suggest" role="listbox">
           {intent && (

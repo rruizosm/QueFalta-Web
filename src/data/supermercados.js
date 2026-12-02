@@ -14,7 +14,7 @@ export const STORES = [
   {
     slug: 'mercadona',
     name: 'Mercadona',
-    logo: '/stores/mercadona.png',
+    logo: '/stores/mercadona.webp',
     title: 'Productos y precios de Mercadona: catálogo completo | QuéFalta',
     description:
       'Todos los productos de Mercadona con su precio real, por secciones y con buscador. Ficha con ingredientes y alérgenos, y nombres también en catalán. Gratis y sin registro.',
@@ -42,7 +42,7 @@ export const STORES = [
   {
     slug: 'lidl',
     name: 'Lidl',
-    logo: '/stores/lidl.png',
+    logo: '/stores/lidl.webp',
     title: 'Catálogo y ofertas de Lidl con precios por tienda | QuéFalta',
     description:
       'Consulta Lidl con QuéFalta Plus: catálogo alimentario, precios, ofertas, novedades y cambios de precio de la tienda que elijas. Añade productos a tu lista compartida.',
@@ -70,7 +70,7 @@ export const STORES = [
   {
     slug: 'carrefour',
     name: 'Carrefour',
-    logo: '/stores/carrefour.png',
+    logo: '/stores/carrefour.webp',
     title: 'Catálogo y ofertas de Carrefour: más de 15.000 productos | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Carrefour, con más de 15.000 productos de su supermercado online: precios actualizados cada semana y ficha con ingredientes y alérgenos. Y haz tu lista compartida, gratis.',
@@ -97,7 +97,7 @@ export const STORES = [
   {
     slug: 'consum',
     name: 'Consum',
-    logo: '/stores/consum.png',
+    logo: '/stores/consum.webp',
     title: 'Catálogo y ofertas de Consum con precios por zona | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Consum, con en torno a 9.000 productos de su tienda online: precio, imagen y formato, actualizados cada semana. Y haz tu lista compartida, gratis.',
@@ -124,7 +124,7 @@ export const STORES = [
   {
     slug: 'dia',
     name: 'Dia',
-    logo: '/stores/dia.png',
+    logo: '/stores/dia.webp',
     title: 'Catálogo de Dia: más de 5.000 productos con precio | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Dia, con más de 5.000 productos de su catálogo online, marcas propias incluidas: precios semanales y ficha con ingredientes y nutrición. Y haz tu lista compartida, gratis.',
@@ -152,7 +152,7 @@ export const STORES = [
     slug: 'bonpreu',
     name: 'Bonpreu i Esclat',
     updated: '2026-11-13',
-    logo: '/stores/bonpreuesclat.png',
+    logo: '/stores/bonpreuesclat.webp',
     title: 'Catálogo y ofertas de Bonpreu i Esclat de esta semana | QuéFalta',
     // h1 del catálogo de arriba; el bloque informativo usa «… en QuéFalta».
     catalogHeading: 'Catálogo y ofertas de Bonpreu i Esclat',
@@ -217,7 +217,7 @@ export const STORES = [
   {
     slug: 'bonarea',
     name: 'bonÀrea',
-    logo: '/stores/bonarea.png',
+    logo: '/stores/bonarea.webp',
     title: 'Catálogo de bonÀrea con ficha en castellano y catalán | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de la tienda online de bonÀrea: precio, imagen, formato y ficha bilingüe con ingredientes, alérgenos y nutrición. Y haz tu lista compartida, gratis.',
@@ -244,7 +244,7 @@ export const STORES = [
   {
     slug: 'sorli',
     name: 'Sorli',
-    logo: '/stores/sorli.png',
+    logo: '/stores/sorli.webp',
     title: 'Catálogo y ofertas de Sorli: más de 9.500 productos | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Sorli, con más de 9.500 productos de Sorliclic: precios, formatos, ofertas y nombres en castellano y catalán. Y haz tu lista compartida, gratis.',
@@ -272,7 +272,7 @@ export const STORES = [
   {
     slug: 'eroski',
     name: 'Eroski',
-    logo: '/stores/eroski.png',
+    logo: '/stores/eroski.webp',
     title: 'Catálogo y ofertas de Eroski: más de 22.000 productos | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Eroski, con más de 22.000 productos: precios, ofertas y fichas con ingredientes, nutrición y conservación. Y haz tu lista compartida, gratis.',
@@ -300,7 +300,7 @@ export const STORES = [
   {
     slug: 'caprabo',
     name: 'Caprabo',
-    logo: '/stores/caprabo.png',
+    logo: '/stores/caprabo.webp',
     title: 'Catálogo y ofertas de Caprabo: más de 12.000 productos | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Caprabo, con más de 12.000 productos: precios, ofertas y fichas con ingredientes, nutrición y conservación. Y haz tu lista compartida, gratis.',
@@ -328,7 +328,7 @@ export const STORES = [
   {
     slug: 'condis',
     name: 'Condis',
-    logo: '/stores/condis.png',
+    logo: '/stores/condis.webp',
     title: 'Catálogo y ofertas de Condis en castellano y catalán | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Condis, con más de 7.500 productos: precios, ofertas y fichas en castellano y catalán. Y haz tu lista compartida, gratis.',
@@ -356,7 +356,7 @@ export const STORES = [
   {
     slug: 'ametller',
     name: 'Ametller Origen',
-    logo: '/stores/ametller.png',
+    logo: '/stores/ametller.webp',
     title: 'Catálogo y ofertas de Ametller Origen: más de 3.000 productos | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Ametller Origen, con más de 3.000 productos en castellano y catalán, precios, ofertas e información nutricional. Y haz tu lista compartida, gratis.',
@@ -384,7 +384,7 @@ export const STORES = [
   {
     slug: 'aldi',
     name: 'Aldi',
-    logo: '/stores/aldi.png',
+    logo: '/stores/aldi.webp',
     title: 'Catálogo y ofertas de Aldi: más de 1.800 productos | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Aldi, con más de 1.800 productos de su catálogo online: precio, formato, precio por unidad y ofertas. Y haz tu lista compartida, gratis.',
@@ -412,7 +412,7 @@ export const STORES = [
   {
     slug: 'hiperdino',
     name: 'HiperDino',
-    logo: '/stores/hiperdino.jpg',
+    logo: '/stores/hiperdino.webp',
     title: 'Catálogo y ofertas de HiperDino para Canarias | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de HiperDino, con más de 14.000 productos de su supermercado online para Canarias: precios, formatos y ofertas. Y haz tu lista compartida, gratis.',
@@ -440,7 +440,7 @@ export const STORES = [
   {
     slug: 'alcampo',
     name: 'Alcampo',
-    logo: '/stores/alcampo.png',
+    logo: '/stores/alcampo.webp',
     title: 'Catálogo de Alcampo: más de 16.000 productos con precio | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Alcampo, con más de 16.000 productos: precios, ofertas y fichas con ingredientes, nutrición y origen. Y haz tu lista compartida, gratis.',
@@ -468,7 +468,7 @@ export const STORES = [
   {
     slug: 'plusfresc',
     name: 'Plusfresc',
-    logo: '/stores/plusfresc.png',
+    logo: '/stores/plusfresc.webp',
     title: 'Catálogo y ofertas de Plusfresc en castellano y catalán | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Plusfresc, con cerca de 8.000 productos en castellano y catalán, precios por zona, ofertas y ficha nutricional. Y haz tu lista compartida, gratis.',
@@ -496,7 +496,7 @@ export const STORES = [
   {
     slug: 'gadis',
     name: 'Gadis',
-    logo: '/stores/gadis.png',
+    logo: '/stores/gadis.webp',
     title: 'Catálogo de Gadis: más de 10.000 productos con precio | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Gadis, con más de 10.000 productos de Gadisline: precios, formatos, ofertas y precio por kilo, litro o unidad. Y haz tu lista compartida, gratis.',
@@ -524,7 +524,7 @@ export const STORES = [
   {
     slug: 'froiz',
     name: 'Froiz',
-    logo: '/stores/froiz.jpg',
+    logo: '/stores/froiz.webp',
     title: 'Catálogo y ofertas de Froiz: más de 6.800 productos | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Froiz, con más de 6.800 productos: precios, imágenes, categorías, formatos y promociones. Y haz tu lista compartida, gratis.',
@@ -552,7 +552,7 @@ export const STORES = [
   {
     slug: 'ahorramas',
     name: 'Ahorramás',
-    logo: '/stores/ahorramas.jpg',
+    logo: '/stores/ahorramas.webp',
     title: 'Catálogo y ofertas de Ahorramás: más de 7.400 productos | QuéFalta',
     description:
       'Consulta gratis en la web el catálogo de Ahorramás, con más de 7.400 productos: precios, formatos, precio por unidad y ofertas. Y haz tu lista compartida, gratis.',
@@ -580,7 +580,7 @@ export const STORES = [
   {
     slug: 'bm',
     name: 'BM',
-    logo: '/stores/bm.png',
+    logo: '/stores/bm.webp',
     title: 'Catálogo y ofertas de BM Supermercados por zona | QuéFalta',
     description:
       'Consulta el catálogo de BM en QuéFalta: productos, precios y ofertas de la zona de referencia de tu código postal. Prepara tu lista de la compra compartida.',
@@ -608,7 +608,7 @@ export const STORES = [
   {
     slug: 'eljamon',
     name: 'El Jamón',
-    logo: '/stores/eljamon.png',
+    logo: '/stores/eljamon.webp',
     title: 'Catálogo y ofertas de Supermercados El Jamón | QuéFalta',
     description:
       'Consulta productos, precios y promociones de Supermercados El Jamón en QuéFalta. Catálogo de referencia para Andalucía y lista de la compra compartida.',

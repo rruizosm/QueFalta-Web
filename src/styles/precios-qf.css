@@ -56,6 +56,10 @@
 
 /* Cabecera de panel (§4.5) */
 .px-section { margin-top: clamp(44px, 5.5vw, 76px); }
+/* Anuncio dentro de la sección: ya está en la columna, sin el padding lateral de la franja */
+.px-ad-inline { margin-bottom: 22px; }
+.px-ad-inline .cmp-ad-band { padding: 0; }
+.px-ad-inline .cmp-ad-wide { padding-top: 0; }
 .px-head { padding-bottom: 18px; margin-bottom: 22px; border-bottom: 1px solid var(--qf-line); }
 .px-h2 { margin: 0; font: 900 clamp(21px, 2.08vw, 30px)/1 var(--qf-font); letter-spacing: -0.035em; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; }
 .px-head p { margin: 12px 0 0; max-width: 720px; font-size: 16px; line-height: 1.6; color: var(--qf-muted); }

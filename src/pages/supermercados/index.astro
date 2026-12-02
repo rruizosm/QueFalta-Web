@@ -632,7 +632,7 @@ const fmt = (iso) => {
       background: var(--sx-beige);
     }
     .sx-card-media img {
-      width: 64px; height: 64px; object-fit: contain; background: #fff; padding: 12px; box-sizing: content-box;
+      width: 82px; height: 82px; object-fit: contain; background: #fff; padding: 15px; box-sizing: content-box;
       box-shadow: 0 12px 30px -18px rgba(11, 13, 16, 0.5);
       transition: transform 0.7s var(--sx-ease);
     }
@@ -766,8 +766,9 @@ const fmt = (iso) => {
       .sx-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .sx-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    /* Móvil: el lateral pasa a una fila deslizable. */
+    /* Móvil: el lateral de supermercados se oculta. */
     @media (max-width: 900px) {
+      .sx-side { display: none; }
       .sx-body { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 28px; }
       .sx-side { position: static; max-height: none; overflow: visible; padding: 16px 0 12px; margin: 0 calc(-1 * var(--sx-pad)); }
       .sx-side-head { margin: 0 var(--sx-pad) 12px; }
@@ -782,11 +783,29 @@ const fmt = (iso) => {
       .sx-title { font-size: clamp(15px, 4.64vw, 22px); }
       .sx-lead { font-size: 14.4px; }
       .sx-eyebrow { letter-spacing: 0.16em; }
-      .sx-tab { min-height: 72px; padding: 9px 9px 10px; }
+      /* Una sola fila, bloques compactos; si no caben, se desliza en horizontal */
+      .sx-tabs {
+        display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+        -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
+        margin-left: 0; margin-right: 0; padding: 0;
+      }
+      .sx-tabs::-webkit-scrollbar { display: none; }
+      .sx-tab { flex: 1 0 auto; scroll-snap-align: start; min-height: 0; padding: 8px 10px 10px; row-gap: 1px; }
       .sx-tab .sx-arrow { display: none; }
-      .sx-tab-sub { font-size: 13.2px; }
-      .sx-tab-label { font-size: 15.6px; gap: 6px; flex-wrap: wrap; }
-      .sx-tab-label small { font-size: 12px; }
+      .sx-tab-sub { display: none; }
+      .sx-tab { text-align: center; align-items: center; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'label'; row-gap: 0; column-gap: 0; padding-top: 9px; padding-bottom: 9px; }
+      .sx-tab-label { font-size: 10px; gap: 3px; white-space: nowrap; justify-content: center; }
+      .sx-tab-label small { font-size: 8.5px; }
+      /* Supermercados de cada bloque: 2 columnas con tarjetas compactas */
+      .sx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .sx-card-media { aspect-ratio: auto; padding: 14px 6px 10px; }
+      .sx-card-media img { width: 56px; height: 56px; padding: 10px; }
+      .sx-badge, .sx-card-reveal, .sx-card-desc, .sx-card-foot, .sx-card-meta .sx-card-scope + span { display: none; }
+      .sx-card-body { padding: 8px 8px 10px; gap: 6px; text-align: center; align-items: stretch; }
+      .sx-card-meta { justify-content: center; font-size: 9px; letter-spacing: 0.08em; }
+      .sx-card-title { font-size: 15px; overflow-wrap: anywhere; }
+      .sx-card-actions { flex-direction: column; gap: 6px; padding-top: 10px; }
+      .sx-btn { justify-content: center; min-height: 32px; padding: 7px 6px; font-size: 10px; letter-spacing: 0.04em; text-align: center; line-height: 1.15; }
       .sx-features { grid-template-columns: minmax(0, 1fr); }
       .sx-faq details p { padding-right: 0; }
     }

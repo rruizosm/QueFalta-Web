@@ -404,6 +404,12 @@ export function loadOwnBrandPages() {
 // parecidas igual que la de marca propia, sin decir que lo es.
 export const FULL_CATALOG_STORES = ['mercadona', 'lidl'];
 
+// Fichas que se publican aunque no pasen el filtro de contenido mínimo de abajo
+// (sin alternativas parecidas ni ingredientes/nutrición). Formato 'cadena:id'.
+const FORCE_FULL_CATALOG = new Set([
+  'mercadona:67820', // Panettone con pasas y naranja Hacendado (pedido 02-12-2026)
+]);
+
 async function loadFullCatalog() {
   const [{ catalogs, index }, { pages: eanPages }, ownPages] = await Promise.all([loadCatalogIndex(), loadProductPages(), loadOwnBrandPages()]);
   // Ya tienen ficha, o son el mismo producto (EAN) que la ficha de otra cadena.
@@ -433,7 +439,7 @@ async function loadFullCatalog() {
     if (!detail) continue;
     // Sin alternativas, al menos ingredientes o tabla nutricional (algo más que el precio).
     const hasInfo = !!(detail.info.ingredients || detail.info.nutrition);
-    if (!similar.length && !hasInfo) continue;
+    if (!similar.length && !hasInfo && !FORCE_FULL_CATALOG.has(p.uid)) continue;
     pages.push({
       kind: brand ? 'own' : 'solo',
       store: p.store,

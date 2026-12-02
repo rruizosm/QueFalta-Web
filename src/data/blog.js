@@ -5,7 +5,7 @@
 // portada son marcadores ('X,X %'). Los artículos de «Economía explicada»
 // ya existen (src/content/economia/) y leen datos reales del INE y del BCE.
 // Al publicar: rellenar las cifras de la portada y pasar BLOG_DRAFT a false.
-export const BLOG_DRAFT = true;
+export const BLOG_DRAFT = false;
 
 // Últimas noticias de la portada, en este orden (rejilla de 4 columnas): la
 // portada enseña solo las 4 primeras. La guía va fija la primera y después las

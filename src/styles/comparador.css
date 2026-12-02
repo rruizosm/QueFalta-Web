@@ -1202,10 +1202,10 @@ button.cmp-drops { width: 100%; font: inherit; text-align: left; cursor: pointer
 
 /* «Comparar» es un enlace (viñetas de AdSense): sin subrayado y apagado sin texto. */
 a.cmp-btn { text-decoration: none; }
-a.cmp-btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+.cmp-btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 
 .cmp-sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-a.cmp-btn[aria-disabled="true"]:hover, a.cmp-btn[aria-disabled="true"]:active { transform: none; filter: none; }
+.cmp-btn[aria-disabled="true"]:hover, .cmp-btn[aria-disabled="true"]:active { transform: none; filter: none; }
