@@ -25,7 +25,7 @@ const fecha = (iso: string | null) => iso
       .format(new Date(`${iso}T12:00:00`)).replace('.', '')
   : '[fecha]';
 
-const title = 'Noticias de QuéFalta — Cesta y economía explicada';
+const title = 'Noticias: comparativas de precios y economía explicada';
 const abs = (href: string) => new URL(href, Astro.site).href;
 const jsonld = [
   {
@@ -49,7 +49,7 @@ const jsonld = [
     ],
   },
 ];
-const description = 'Cómo ahorrar en la cesta de la compra y la inflación explicada, con los precios reales de 21 supermercados.';
+const description = 'Dónde está más barato el turrón, el mazapán o el panettone, cómo ahorrar en la compra y la economía explicada, con precios reales de 21 supermercados.';
 ---
 
 <BlogLayout
@@ -66,6 +66,7 @@ const description = 'Cómo ahorrar en la cesta de la compra y la inflación expl
     <section class="sec sec-first" id="cesta" aria-labelledby="noticias-h">
       <div class="sec-h">
         <h2 id="noticias-h" class="qb-panel-h">Últimas noticias</h2>
+        <a class="sec-aside sec-link" href="/noticias/todas/">Ver las {NOTICIAS.filter((n) => n.href).length} noticias →</a>
       </div>
       <ul class="cards cards-4">
         {NOTICIAS.slice(0, 4).map((n, i) => {
@@ -121,20 +122,8 @@ const description = 'Cómo ahorrar en la cesta de la compra y la inflación expl
       </ul>
     </section>
 
-    <!-- Newsletter -->
-    <div class="row2">
-      <aside class="news" id="newsletter" aria-labelledby="news-h">
-        <p class="index-e">Newsletter</p>
-        <h2 class="news-h" id="news-h">El informe del mes, en tu correo</h2>
-        <p class="news-p">Índice de la cesta e IPC explicado. Un correo al mes, sin publicidad encubierta.</p>
-        <!-- Sin alta todavía: el formulario queda desactivado hasta conectar el envío. -->
-        <form class="news-form" onsubmit="return false">
-          <label class="sr-only" for="news-mail">Tu correo electrónico</label>
-          <input id="news-mail" type="email" placeholder="tu@correo.es" autocomplete="email" disabled />
-          <button type="submit" disabled>Muy pronto</button>
-        </form>
-      </aside>
-    </div>
+    <!-- Newsletter: quitada hasta que exista el alta (antes, un formulario
+         desactivado «Muy pronto»). Recuperar desde el historial de git. -->
   </div>
 </BlogLayout>
 
@@ -177,25 +166,7 @@ const description = 'Cómo ahorrar en la cesta de la compra y la inflación expl
   @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
   .meta { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); margin-top: 8px; }
 
-  .row2 { max-width: 640px; }
-  .row2 > * { min-width: 0; }
-  .row2 .news { margin-top: 64px; }
-
-  .news { background: var(--qb-night); color: var(--qb-night-ink); padding: 30px; }
-  .news-h { font: 900 clamp(22px, 2.2vw, 30px)/1.05 var(--qb-sans); letter-spacing: -0.035em; text-transform: uppercase; margin-top: 10px; text-wrap: balance; }
-  .news-p { font-size: 15px; line-height: 1.5; color: var(--qb-night-soft); margin-top: 10px; }
-  .news-form { display: flex; gap: 10px; margin-top: 20px; }
-  .news-form input { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: var(--qb-night-ink); background: var(--qb-night-2); border: 1px solid #2A3E5C; border-radius: 999px; padding: 11px 14px; }
-  .news-form input::placeholder { color: var(--qb-night-soft); }
-  .news-form button { font: inherit; font-size: 15px; font-weight: 700; color: var(--qb-paper); background: var(--qb-blue); border: 0; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; font-weight: 800; padding: 11px 18px; cursor: not-allowed; opacity: 0.85; }
-
-  @media (max-width: 1024px) {
-    .row2 { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .row2 .news { margin-top: 40px; }
-  }
   @media (max-width: 720px) {
     .sec { margin-top: 48px; }
-    .news { padding: 24px 20px; }
-    .news-h { font-size: 26px; }
   }
 </style>

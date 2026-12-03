@@ -9,6 +9,7 @@ import Aviso from '../../../components/blog/Aviso.astro';
 import RankingPrecios from '../../../components/blog/RankingPrecios.astro';
 import Precio from '../../../components/blog/Precio.astro';
 import Anuncio from '../../../components/blog/Anuncio.astro';
+import TodosCadenas from '../../../components/blog/TodosCadenas.astro';
 import { BLOQUES, BASE_ECONOMIA, RELACIONADOS, CTA_PRECIOS, urlArticulo, fechaCorta } from '../../../lib/economia/bloques.js';
 import { faqJsonLd } from '../../../lib/blogFaq.js';
 import { BLOG_DRAFT } from '../../../data/blog.js';
@@ -100,7 +101,7 @@ if (faq) jsonld.push(faq);
       </section>
 
       <div class="art-body">
-        <Content components={{ Grafico, SerieReal, Ultimo, Dato, Aviso, RankingPrecios, Precio, Anuncio }} />
+        <Content components={{ Grafico, SerieReal, Ultimo, Dato, Aviso, RankingPrecios, Precio, Anuncio, TodosCadenas }} />
       </div>
 
       {cta && (

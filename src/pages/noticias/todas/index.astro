@@ -1,0 +1,118 @@
+---
+import BlogLayout from '../../../layouts/BlogLayout.astro';
+import { getCollection } from 'astro:content';
+import { BLOG_DRAFT, NOTICIAS } from '../../../data/blog.js';
+
+const economia = await getCollection('economia');
+const imagenDe = (href?: string) => economia.find((a) => href && href.endsWith(`/${a.id}/`))?.data.imagen;
+const publicadas = NOTICIAS.filter((n) => n.href);
+
+const fecha = (iso: string) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Madrid' })
+  .format(new Date(`${iso}T12:00:00`)).replace('.', '');
+
+const title = 'Todas las noticias: comparativas de precios y guías de ahorro';
+const description = `${publicadas.length} noticias de QuéFalta: dónde está más barato cada producto de Navidad y cómo ahorrar en la compra, con precios reales de 21 supermercados.`;
+const abs = (href: string) => new URL(href, Astro.site).href;
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Todas las noticias de QuéFalta',
+    url: abs('/noticias/todas/'),
+    inLanguage: 'es-ES',
+    isPartOf: { '@type': 'WebSite', name: 'QuéFalta', url: Astro.site?.href },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: publicadas.length,
+      itemListElement: publicadas.map((n, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(n.href!), name: n.titulo })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: Astro.site?.href },
+      { '@type': 'ListItem', position: 2, name: 'Noticias', item: abs('/noticias/') },
+      { '@type': 'ListItem', position: 3, name: 'Todas las noticias', item: abs('/noticias/todas/') },
+    ],
+  },
+];
+---
+
+<BlogLayout
+  title={title}
+  description={description}
+  noindex={BLOG_DRAFT}
+  jsonld={jsonld}
+  crumbs={[{ name: 'Inicio', url: '/' }, { name: 'Noticias', url: '/noticias/' }, { name: 'Todas las noticias' }]}
+  hero={{ titulo: 'Todas las noticias', entradilla: `${publicadas.length} noticias con los precios de esta semana: de la más nueva a la más antigua.` }}
+>
+  <div class="qb-wrap">
+    <section class="sec sec-first" aria-label="Noticias">
+      <ul class="cards cards-4">
+        {publicadas.map((n, i) => {
+          const img = imagenDe(n.href);
+          return (
+          <li class="card">
+            {img ? (
+              <img class="card-img" src={img.src} alt="" width="1600" height="900" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />
+            ) : (
+            <div class="ill" aria-hidden="true">
+              <svg viewBox="0 0 549 170"><line x1="40" y1="150" x2="509" y2="150" stroke="currentColor" stroke-width="2" /><path d="M40 146 L509 110" fill="none" stroke="#8E8676" stroke-width="3" stroke-dasharray="8 8" /><path d="M40 146 C200 140 330 120 400 90 S480 40 509 24" fill="none" stroke="#2f6cb5" stroke-width="5" stroke-linecap="round" /></svg>
+            </div>
+            )}
+            <p class="kicker">{n.seccion}{n.tipo ? ` · ${n.tipo}` : ''}</p>
+            <h2 class="card-h"><a href={n.href}>{n.titulo}</a></h2>
+            {n.entradilla && <p class="card-dek">{n.entradilla}</p>}
+            <p class="meta">{n.minutos} min · Actualizado el <time datetime={n.actualizado}>{fecha(n.actualizado)}</time></p>
+          </li>
+          );
+        })}
+      </ul>
+    </section>
+  </div>
+</BlogLayout>
+
+<style>
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  .index-e { font-family: var(--qb-mono); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--qb-night-blue); }
+
+  /* Secciones */
+  .sec { margin-top: 64px; scroll-margin-top: 24px; }
+  .sec-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; border-top: 2px solid var(--qb-ink); padding-top: 12px; }
+  .sec-first { margin-top: 28px; }
+  .card-dek { font-size: 16px; line-height: 1.45; color: var(--qb-ink-2); margin-top: 8px; }
+  .sec-aside { font-size: 14px; font-weight: 600; color: var(--qb-ink-3); }
+  .sec-link { color: var(--qb-blue); }
+  .sec-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Tarjetas (DESIGN §4.6): esquinas rectas, borde fino, todo pulsable. */
+  .cards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 14px; margin-top: 18px; }
+  /* Últimas noticias: 4 / 2 / 1 columnas, para que no quede una tarjeta sola. */
+  .cards-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cards-4 .ill { aspect-ratio: 16 / 9; } /* misma altura que las fotos */
+  @media (max-width: 1100px) { .cards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .cards-4 { grid-template-columns: minmax(0, 1fr); } }
+  .card { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--qb-rule); padding-bottom: 18px; transition: transform 0.45s var(--qf-ease), border-color 0.3s var(--qf-ease), box-shadow 0.45s var(--qf-ease); }
+  .card > :not(.ill, .card-img) { padding-inline: 18px; }
+  /* Foto de portada: decorativa (alt vacío), el título ya dice de qué va. */
+  .card-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--qb-paper-2); }
+  .ill { background: var(--qb-paper-2); aspect-ratio: 16 / 7; color: var(--ink); }
+  .ill svg { display: block; width: 100%; height: 100%; }
+  .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-blue); }
+  .card .kicker { margin-top: 16px; }
+  .card-h { font: 900 clamp(20px, 1.6vw, 24px)/1.15 var(--qb-sans); letter-spacing: -0.025em; margin-top: 6px; text-wrap: balance; }
+  .card-h a { text-decoration: none; }
+  .card-h a::after { content: ''; position: absolute; inset: 0; }
+  @media (hover: hover) {
+    .card:has(a):hover { transform: translateY(-6px); border-color: var(--ink); box-shadow: 0 24px 48px -28px rgba(11, 13, 16, 0.55); }
+    .card:has(a):hover .card-h a { text-decoration: underline; text-decoration-color: var(--qb-blue); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+  .meta { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); margin-top: 8px; }
+
+  @media (max-width: 720px) {
+    .sec { margin-top: 48px; }
+  }
+</style>

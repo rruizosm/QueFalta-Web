@@ -1,0 +1,34 @@
+---
+// Enlaces de una comparativa a la serie «Todos los [producto] de [cadena]»:
+//   <TodosCadenas producto="turrones" />
+// Solo salen las cadenas con página publicada (src/data/navidadCadenas.js).
+import { loadNavidad } from '../../lib/navidadCadenas.js';
+import { PRODUCTO_NAVIDAD, CADENAS_NAVIDAD, urlNavidad } from '../../data/navidadCadenas.js';
+import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
+
+interface Props { producto: string }
+const p = PRODUCTO_NAVIDAD[Astro.props.producto];
+if (!p) throw new Error(`TodosCadenas: no existe «${Astro.props.producto}».`);
+const { productos } = await loadNavidad();
+const cadenas = CADENAS_NAVIDAD.filter((c) => productos[p.slug][c]);
+---
+{cadenas.length > 0 && (
+  <nav class="tc" aria-label={`Todos los ${p.plural} por supermercado`}>
+    <p class="tc-t">Todos los {p.plural} de cada supermercado</p>
+    <ul>
+      {cadenas.map((c) => (
+        <li><a href={urlNavidad(p.slug, c)}>{STORE_BY_KEY[c]?.name ?? c}<span>{productos[p.slug][c].total}</span></a></li>
+      ))}
+    </ul>
+  </nav>
+)}
+
+<style>
+  .tc { margin: 32px 0; padding: 16px 20px 18px; background: var(--qb-paper-2); border-top: 2px solid var(--qb-ink); }
+  .tc-t { margin: 0; font: 900 17px/1.2 var(--qb-sans); letter-spacing: -0.02em; text-transform: uppercase; }
+  .tc ul { list-style: none; padding: 0 !important; margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .tc li { margin: 0 !important; }
+  .tc a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px; background: #fff; border: 1px solid var(--qb-rule); font-size: 15px; font-weight: 800; color: var(--qb-ink); text-decoration: none !important; }
+  .tc a span { font: 700 12px/1 var(--qb-mono); color: var(--qb-ink-3); }
+  @media (hover: hover) { .tc a:hover { border-color: var(--qb-blue); color: var(--qb-blue); } }
+</style>

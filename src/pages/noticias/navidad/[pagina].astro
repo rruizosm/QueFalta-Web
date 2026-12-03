@@ -1,0 +1,287 @@
+---
+// «Todos los [producto] de [cadena]»: el surtido completo de un producto de
+// Navidad en una cadena, ordenado por precio por kilo (o litro), generado al
+// compilar desde el catálogo. Datos y filtros: src/data/navidadCadenas.js.
+import BlogLayout from '../../../layouts/BlogLayout.astro';
+import Anuncio from '../../../components/blog/Anuncio.astro';
+import { loadNavidad } from '../../../lib/navidadCadenas.js';
+import { PRODUCTOS_NAVIDAD, CADENAS_NAVIDAD, urlNavidad } from '../../../data/navidadCadenas.js';
+import { STORE_BY_KEY } from '../../../data/comparadorZonas.js';
+import { euro, fechaLarga, UNIT_NAME } from '../../../lib/preciosFormato.js';
+import { loadGeneratedIds } from '../../../lib/productoSeo.js';
+import { productPath } from '../../../lib/productoApi.js';
+import { urlArticulo } from '../../../lib/economia/bloques.js';
+import { BLOG_DRAFT } from '../../../data/blog.js';
+
+export async function getStaticPaths() {
+  const { updated, productos } = await loadNavidad();
+  return PRODUCTOS_NAVIDAD.flatMap((p) => CADENAS_NAVIDAD
+    .filter((c) => productos[p.slug][c])
+    .map((c) => ({ params: { pagina: `${p.slug}-${c}` }, props: { producto: p, cadena: c, updated, todas: productos[p.slug] } })));
+}
+
+const { producto: p, cadena, updated, todas } = Astro.props;
+const d = todas[cadena];
+const tienda = STORE_BY_KEY[cadena]?.name ?? cadena;
+const nombreDe = (s: string) => STORE_BY_KEY[s]?.name ?? s;
+const unit = UNIT_NAME[p.unit as keyof typeof UNIT_NAME];
+const Plural = p.plural[0].toUpperCase() + p.plural.slice(1);
+await loadGeneratedIds();
+const fichaOf = (r: any) => (r.id != null ? productPath(r.store, r.id) : null);
+
+// Las demás cadenas de la serie, de la más barata a la más cara (opción más barata).
+const otras = Object.values(todas as Record<string, any>).sort((a: any, b: any) => a.best.ppu - b.best.ppu);
+const puesto = otras.findIndex((o: any) => o.store === cadena) + 1;
+
+const title = `Todos los ${p.plural} de ${tienda}`;
+const conMarca = `${title}: precios por ${unit} | QuéFalta`;
+const seoTitle = conMarca.length <= 62 ? conMarca : `${title}: precios por ${unit}`;
+const description = `Los ${d.total} ${p.plural} que vende ${tienda} esta semana, ordenados por precio por ${unit}: el más barato sale a ${euro(d.best.ppu)}/${p.unit} y el más caro a ${euro(d.worst.ppu)}/${p.unit}.`;
+const url = new URL(urlNavidad(p.slug, cadena), Astro.site).href;
+const ogImg = p.imagen?.src.replace(/\.webp$/, '.jpg');
+
+const faqs = [
+  {
+    q: `¿Cuál es el ${p.singular} más barato de ${tienda}?`,
+    a: `Por ${unit}, ${d.best.name}, a ${euro(d.best.ppu)}/${p.unit} (${euro(d.best.price)} el envase). Datos del ${fechaLarga(updated)}.`,
+  },
+  {
+    q: `¿Cuántos ${p.plural} vende ${tienda}?`,
+    a: `En su tienda online hay ${d.total} esta semana${d.propios ? `, ${d.propios} de ellos de su marca propia` : ''}. El surtido cambia según se acercan las fiestas.`,
+  },
+  {
+    q: `¿${tienda} es más barato que otros supermercados?`,
+    a: `Comparando la opción más barata de cada cadena, ${tienda} queda en el puesto ${puesto} de ${otras.length}. La más barata es ${nombreDe(otras[0].store)}, a ${euro(otras[0].best.ppu)}/${p.unit}.`,
+  },
+];
+
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: title,
+    description,
+    datePublished: updated,
+    dateModified: updated,
+    inLanguage: 'es-ES',
+    mainEntityOfPage: url,
+    ...(ogImg ? { image: new URL(ogImg, Astro.site).href } : {}),
+    author: { '@type': 'Organization', name: 'Redacción QuéFalta', url: Astro.site?.href },
+    publisher: { '@type': 'Organization', name: 'QuéFalta', logo: { '@type': 'ImageObject', url: new URL('/quefalta-logo-blue.png', Astro.site).href } },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: Astro.site?.href },
+      { '@type': 'ListItem', position: 2, name: 'Noticias', item: new URL('/noticias/', Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: title, item: url },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<BlogLayout
+  title={seoTitle}
+  description={description}
+  noindex={BLOG_DRAFT}
+  jsonld={jsonld}
+  image={ogImg}
+  imageAlt={p.imagen?.alt}
+  crumbs={[{ name: 'Inicio', url: '/' }, { name: 'Noticias', url: '/noticias/' }, { name: title }]}
+>
+  <div class="qb-wrap nv-grid">
+    <article class="nv">
+      <p class="nv-k">Navidad · {tienda}</p>
+      <h1 class="nv-h">{title}</h1>
+      <p class="nv-dek">{description}</p>
+      <p class="nv-by">Redacción QuéFalta · Actualizado el <time datetime={updated}>{fechaLarga(updated)}</time></p>
+
+      {p.imagen && <img class="nv-img" src={p.imagen.src} alt={p.imagen.alt} width="1600" height="900" fetchpriority="high" decoding="async" />}
+
+      <dl class="nv-kpi">
+        <div><dt>{Plural}</dt><dd>{d.total}</dd></div>
+        <div><dt>El más barato</dt><dd>{euro(d.best.ppu)}<small>/{p.unit}</small></dd></div>
+        <div><dt>Precio mediano</dt><dd>{euro(d.mediana)}<small>/{p.unit}</small></dd></div>
+        <div><dt>El más caro</dt><dd>{euro(d.worst.ppu)}<small>/{p.unit}</small></dd></div>
+      </dl>
+
+      <div class="nv-body">
+        <p>
+          {tienda} vende esta semana <strong>{d.total} {p.plural}</strong> en su tienda online.
+          El más barato por {unit} es <strong>{d.best.name}</strong>, a {euro(d.best.ppu)}/{p.unit}; el más caro, {d.worst.name}, a {euro(d.worst.ppu)}/{p.unit}.
+          {d.propios > 0 && <> De todos ellos, {d.propios} son de su marca propia{d.bestPropio && d.bestPropio.uid !== d.best.uid ? <>, y el más barato de esa marca sale a {euro(d.bestPropio.ppu)}/{p.unit}</> : null}.</>}
+        </p>
+
+        <figure class="rk">
+          <figcaption class="rk-cap">
+            <h2 class="rk-t">{Plural} de {tienda}, del más barato al más caro</h2>
+            <span class="rk-s">Precio por {unit} · {d.total} productos · actualizado el <time datetime={updated}>{fechaLarga(updated)}</time></span>
+          </figcaption>
+          <Anuncio />
+          <div class="rk-scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">#</th><th scope="col">Producto</th><th scope="col" class="n">Precio</th><th scope="col" class="n">Por {unit}</th></tr>
+              </thead>
+              <tbody>
+                {d.rows.map((r: any, i: number) => (
+                  <tr class={i === 0 ? 'is-best' : ''}>
+                    <td class="rk-i">{i + 1}</td>
+                    <td class="rk-p">
+                      {r.image ? <img class="rk-img" src={r.image} alt="" width="44" height="44" loading="lazy" decoding="async" /> : <span class="rk-img" aria-hidden="true"></span>}
+                      <span class="rk-n">
+                        {fichaOf(r) ? <a href={fichaOf(r)}>{r.name}</a> : r.name}
+                        {r.format && <small>{r.format}</small>}
+                      </span>
+                    </td>
+                    <td class="n rk-pr">{euro(r.price)}</td>
+                    <td class="n rk-pu" data-u={p.unit}><strong>{euro(r.ppu)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="rk-note">Precios de referencia de la tienda online de {tienda}; pueden cambiar según tu zona y las ofertas de la semana.</p>
+        </figure>
+
+        <h2>{tienda} frente a otros supermercados</h2>
+        <p>
+          La opción más barata de {tienda} queda en el puesto <strong>{puesto} de {otras.length}</strong> entre las cadenas grandes.
+          Abajo, cuántos {p.plural} tiene cada una y lo que cuesta su opción más barata.
+        </p>
+        <div class="rk-scroll">
+          <table class="nv-cmp">
+            <thead><tr><th scope="col">Supermercado</th><th scope="col" class="n">{Plural}</th><th scope="col" class="n">Más barato</th><th scope="col" class="n">Mediano</th></tr></thead>
+            <tbody>
+              {otras.map((o: any) => (
+                <tr class={o.store === cadena ? 'is-cur' : ''}>
+                  <th scope="row">{o.store === cadena ? tienda : <a href={urlNavidad(p.slug, o.store)}>{nombreDe(o.store)}</a>}</th>
+                  <td class="n">{o.total}</td>
+                  <td class="n"><strong>{euro(o.best.ppu)}</strong>/{p.unit}</td>
+                  <td class="n">{euro(o.mediana)}/{p.unit}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          ¿Quieres ver la opción más barata de todos los supermercados, no solo de los grandes?
+          Está en la comparativa <a href={urlArticulo(p.articulo)}>¿dónde está más barato?</a>
+          Y para los precios de tu código postal, busca en el <a href={`/buscar/?q=${encodeURIComponent(p.plural.split(' ')[0])}`}>comparador de QuéFalta</a>.
+        </p>
+
+        <h2>Cómo lo hemos contado</h2>
+        <p>
+          Recogemos todos los {p.plural} de la tienda online de {tienda} en una zona de referencia y los ordenamos por precio por {unit}, que es lo que permite comparar envases de tamaños distintos.
+          Dejamos fuera lo que solo lleva el nombre o el sabor (helados, postres, lotes y platos preparados). Si un producto está de oferta, contamos el precio que pagas.
+        </p>
+
+        <h2>Preguntas frecuentes</h2>
+        {faqs.map((f) => (<><h3>{f.q}</h3><p>{f.a}</p></>))}
+      </div>
+
+      <footer class="nv-foot">
+        <p>Contenido informativo. Los precios se actualizan con cada compilación de la web y pueden no coincidir con los de tu tienda.</p>
+      </footer>
+    </article>
+
+    <aside class="nv-side" aria-label="Más de esta serie">
+      <p class="nv-side-t">Otras cadenas</p>
+      <ul>
+        {otras.filter((o: any) => o.store !== cadena).map((o: any) => (
+          <li><a href={urlNavidad(p.slug, o.store)}><span>{Plural}</span>de {nombreDe(o.store)}</a></li>
+        ))}
+      </ul>
+      <p class="nv-side-t nv-side-t2">Más de {tienda}</p>
+      <ul>
+        {PRODUCTOS_NAVIDAD.filter((x) => x.slug !== p.slug).map((x) => (
+          <li><a href={urlNavidad(x.slug, cadena)}><span>Navidad</span>Todos los {x.plural}</a></li>
+        ))}
+      </ul>
+    </aside>
+  </div>
+</BlogLayout>
+
+<style>
+  .nv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); gap: 40px; margin-top: 32px; }
+  .nv-k { margin-top: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: var(--qb-blue); }
+  .nv-h { font: 900 clamp(30px, 3.6vw, 48px)/1.02 var(--qb-sans); letter-spacing: -0.04em; margin-top: 10px; text-wrap: balance; }
+  .nv-dek { font-size: clamp(17px, 1.4vw, 19px); line-height: 1.55; color: var(--qb-ink-2); margin-top: 14px; }
+  .nv-by { margin-top: 20px; padding: 14px 0; border-top: 2px solid var(--qb-ink); border-bottom: 1px solid var(--qb-rule); font-size: 14px; color: var(--qb-ink-3); }
+  .nv-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin-top: 24px; background: var(--qb-paper-2); }
+
+  .nv-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 28px; background: var(--qb-night); color: var(--qb-night-ink); }
+  .nv-kpi div { padding: 18px 20px; border-left: 1px solid rgba(255, 255, 255, 0.12); }
+  .nv-kpi div:first-child { border-left: 0; }
+  .nv-kpi dt { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--qb-night-blue); }
+  .nv-kpi dd { margin-top: 6px; font: 800 clamp(20px, 2vw, 26px)/1.1 var(--qb-mono); font-variant-numeric: tabular-nums; }
+  .nv-kpi small { font-size: 0.55em; opacity: 0.7; }
+
+  .nv-body { margin-top: 28px; font-size: 17px; line-height: 1.7; }
+  .nv-body > p { margin-top: 18px; }
+  .nv-body > h2 { font: 900 clamp(21px, 2.08vw, 30px)/1.1 var(--qb-sans); letter-spacing: -0.035em; text-transform: uppercase; text-wrap: balance; margin-top: 48px; padding-top: 14px; border-top: 2px solid var(--qb-ink); }
+  .nv-body > h3 { font: 800 20px/1.25 var(--qb-sans); margin-top: 28px; }
+  .nv-body strong { color: var(--qb-ink); }
+  .nv-body a { color: var(--qb-ink); text-decoration: underline; text-decoration-color: var(--qb-blue); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+  .rk { margin: 30px 0; }
+  .rk-cap { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 10px; border-top: 2px solid var(--qb-ink); border-bottom: 1px solid var(--qb-rule); }
+  .rk-t { margin: 0; font: 900 clamp(19px, 1.8vw, 24px)/1.15 var(--qb-sans); letter-spacing: -0.03em; text-transform: uppercase; text-wrap: balance; }
+  .rk-s { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); }
+  .rk-scroll { overflow-x: auto; }
+  .rk table, .nv-cmp { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; }
+  .nv-cmp { margin-top: 18px; }
+  .rk th, .rk td, .nv-cmp th, .nv-cmp td { text-align: left; padding: 10px; border-bottom: 1px solid var(--qb-rule); vertical-align: middle; }
+  .rk thead th, .nv-cmp thead th { font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--qb-ink-2); }
+  .nv-cmp thead th { border-bottom: 2px solid var(--qb-ink); }
+  .n { text-align: right !important; font-family: var(--qb-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rk-i { font-family: var(--qb-mono); color: var(--qb-ink-3); width: 2.4em; }
+  .rk-p { display: flex; align-items: center; gap: 10px; }
+  .rk-n { display: flex; flex-direction: column; }
+  .rk-n small { font-size: 13px; color: var(--qb-ink-3); }
+  .rk-img { flex: none; display: inline-block; width: 44px; height: 44px; object-fit: contain; border-radius: 6px; background: #fff; border: 1px solid var(--qb-rule); }
+  .rk tr.is-best, .nv-cmp tr.is-cur { background: var(--qb-blue-soft); }
+  .rk tr.is-best .n strong { color: var(--qb-blue); }
+  .nv-cmp tbody th { font-weight: 700; }
+  .rk-note { font-size: 14px; line-height: 1.5; color: var(--qb-ink-3); margin-top: 10px; }
+
+  .nv-foot { margin-top: 48px; padding-top: 18px; border-top: 2px solid var(--qb-ink); font-size: 14px; color: var(--qb-ink-3); }
+
+  .nv-side { position: sticky; top: 76px; align-self: start; background: var(--qb-paper-2); padding: 18px 18px 20px; }
+  .nv-side-t { font: 900 21px/1.1 var(--qb-sans); letter-spacing: -0.03em; text-transform: uppercase; border-bottom: 2px solid var(--qb-ink); padding-bottom: 10px; }
+  .nv-side-t2 { margin-top: 24px; }
+  .nv-side ul { list-style: none; }
+  .nv-side li a { display: block; padding: 12px 0; border-bottom: 1px solid var(--qb-rule); font-weight: 800; font-size: 16px; line-height: 1.25; text-decoration: none; }
+  .nv-side li a span { display: block; margin-bottom: 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--qb-blue); }
+  @media (hover: hover) { .nv-side li a:hover { text-decoration: underline; text-decoration-color: var(--qb-blue); text-decoration-thickness: 2px; text-underline-offset: 4px; } }
+
+  @media (max-width: 1024px) {
+    .nv-grid { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+    .nv-side { position: static; }
+  }
+  @media (max-width: 720px) {
+    .nv-grid { margin-top: 20px; }
+    .nv-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .nv-kpi div:nth-child(3) { border-left: 0; }
+    .nv-kpi div:nth-child(n + 3) { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+  }
+  /* Móvil: fila en dos líneas (producto + €/kg arriba, envase + precio abajo). */
+  @media (max-width: 600px) {
+    .rk thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .rk tbody tr { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; grid-template-areas: 'i p u' 'i p r'; column-gap: 8px; padding: 10px 6px; border-bottom: 1px solid var(--qb-rule); }
+    .rk tbody td { display: block; padding: 0; border: 0; }
+    .rk-i { grid-area: i; width: auto; }
+    .rk tbody td.rk-p { grid-area: p; display: flex; font-size: 14.5px; }
+    .rk-img { width: 36px; height: 36px; }
+    .rk-pu { grid-area: u; }
+    .rk-pu::after { content: '/' attr(data-u); font-size: 12px; color: var(--qb-ink-3); }
+    .rk-pr { grid-area: r; font-size: 13px; color: var(--qb-ink-3); }
+    .nv-cmp th, .nv-cmp td { padding: 8px 6px; font-size: 14px; }
+  }
+</style>
