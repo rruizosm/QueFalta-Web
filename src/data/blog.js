@@ -15,6 +15,15 @@ export const NOTICIAS = [
   {
     seccion: 'Cesta y precios',
     tipo: 'Guía',
+    titulo: 'Supermercados en Cataluña el 6 y 8 de diciembre de 2026',
+    entradilla: 'Qué días permite abrir el calendario catalán y cómo comprobar el horario de tu tienda durante el puente.',
+    actualizado: '2026-12-03',
+    minutos: 2,
+    href: '/noticias/economia-explicada/supermercados-cataluna-puente-diciembre-2026/',
+  },
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Guía',
     titulo: '¿Cómo ahorrar en la cesta de la compra?',
     entradilla: 'Lo que de verdad funciona, comprobado con los precios reales de 21 supermercados.',
     actualizado: '2026-11-26',
