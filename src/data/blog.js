@@ -22,6 +22,61 @@ export const NOTICIAS = [
     href: '/noticias/economia-explicada/como-ahorrar-en-la-compra/',
   },
   {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "Lidl anuncia la apertura de Ordes para el 4 de diciembre",
+    "entradilla": "Lidl prevé abrir en Ordes el 4 de diciembre. Consulta la dirección, el horario anunciado y las otras aperturas previstas para este mes.",
+    "actualizado": "2026-12-04",
+    "minutos": 3,
+    "href": "/noticias/economia-explicada/lidl-ordes-apertura-diciembre-2026/"
+  },
+  {
+    "seccion": "Navidad",
+    "tipo": "Noticia",
+    "titulo": "Carrefour Navidad 2026: platos listos y qué mirar al comprar",
+    "entradilla": "Carrefour presenta su campaña de Navidad 2026 con más platos listos para cocinar. Consulta qué cambia y qué revisar antes de comprar.",
+    "actualizado": "2026-12-04",
+    "minutos": 3,
+    "href": "/noticias/economia-explicada/carrefour-navidad-2026-promociones-platos-preparados/"
+  },
+  {
+    "seccion": "Cesta y precios",
+    "tipo": "Noticia",
+    "titulo": "Aldi y su bajada del 0,2 %: qué significa para tu compra",
+    "entradilla": "Aldi comunica una bajada interanual del 0,2 % en su surtido sin frescos. Qué mide el dato y cómo comparar su gama navideña.",
+    "actualizado": "2026-12-04",
+    "minutos": 3,
+    "href": "/noticias/economia-explicada/aldi-precios-noviembre-2026-sin-frescos/"
+  },
+  {
+    "seccion": "Economía",
+    "tipo": "Noticia",
+    "titulo": "El IPC adelantado baja al 4,1 %: ¿se abarata la compra?",
+    "entradilla": "El IPC adelantado de noviembre de 2026 baja al 4,1 % interanual. Qué explica el dato provisional y por qué no equivale a una rebaja de la cesta.",
+    "actualizado": "2026-12-04",
+    "minutos": 3,
+    "href": "/noticias/economia-explicada/ipc-noviembre-2026-precio-compra-supermercado/"
+  },
+  {
+    "seccion": "Navidad",
+    "tipo": "Guía",
+    "titulo": "Segunda unidad al 70 %: cómo calcular si compensa",
+    "entradilla": "Aprende a calcular el descuento real de una segunda unidad al 70 % y a comparar ofertas por kilo, litro y desembolso final.",
+    "actualizado": "2026-12-04",
+    "minutos": 5,
+    "href": "/noticias/economia-explicada/segunda-unidad-70-descuento-supermercado/"
+  },
+
+  {
+    seccion: 'Navidad',
+    tipo: 'Análisis',
+    titulo: 'Los mejores panettones de supermercado de 2026',
+    entradilla: 'Qué lleva cada panettone por dentro (mantequilla o margarina) y cuánto cuesta el kilo en Mercadona, Dia, Carrefour, Eroski y más.',
+    actualizado: '2026-12-03',
+    minutos: 7,
+    href: '/noticias/economia-explicada/mejores-panettones-supermercado/',
+  },
+  {
     seccion: 'Navidad',
     tipo: 'Comparativa',
     titulo: '¿Dónde está más barato el turrón de chocolate crujiente?',

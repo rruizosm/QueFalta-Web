@@ -78,6 +78,11 @@ export const RELACIONADOS = {
 
 /** Cuadro de enlace al comparador al final de los artículos de la cesta. */
 export const CTA_PRECIOS = {
+  'lidl-ordes-apertura-diciembre-2026': { texto: 'Explora el catálogo de Lidl y compara sus precios con los de otros supermercados.', href: '/supermercados/lidl/', label: 'Ver el catálogo de Lidl' },
+  'carrefour-navidad-2026-promociones-platos-preparados': { texto: 'Explora el catálogo de Carrefour y compara sus precios con los de otros supermercados.', href: '/supermercados/carrefour/', label: 'Ver el catálogo de Carrefour' },
+  'aldi-precios-noviembre-2026-sin-frescos': { texto: 'Explora el catálogo de Aldi y compara sus precios con los de otros supermercados.', href: '/supermercados/aldi/', label: 'Ver el catálogo de Aldi' },
+  'ipc-noviembre-2026-precio-compra-supermercado': { texto: 'Comprueba cuánto cuestan hoy los productos básicos en cada supermercado.', href: '/precios/', label: 'Ver precios de la cesta' },
+  'segunda-unidad-70-descuento-supermercado': { texto: 'Compara el precio por kilo o litro en el catálogo de cada supermercado.', href: '/supermercados/', label: 'Ver los supermercados' },
   'por-que-suben-los-alimentos': { texto: 'Mira cuánto cuestan hoy leche, huevos, aceite o pan en cada supermercado.', href: '/precios/', label: 'Ver precios de la cesta' },
   'iva-de-los-alimentos': { texto: 'Compara lo que pagas por los básicos en cada supermercado.', href: '/precios/', label: 'Ver precios de la cesta' },
   'reduflacion': { texto: 'Busca un producto y compara su precio por kilo o por litro en cada cadena.', href: '/buscar/', label: 'Buscar un producto' },

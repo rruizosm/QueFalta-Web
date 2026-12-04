@@ -77,6 +77,8 @@ if (faq) jsonld.push(faq);
   jsonld={jsonld}
   image={ogImg}
   imageAlt={d.imagen?.alt}
+  ogType="article"
+  ogMeta={[{ property: 'article:published_time', content: d.publicado }, { property: 'article:modified_time', content: d.actualizado }]}
   crumbs={[{ name: 'Inicio', url: '/' }, { name: 'Noticias', url: '/noticias/' }, { name: 'Economía explicada', url: BASE_ECONOMIA }, { name: d.title }]}
 >
   <div class="qb-wrap art-grid">
@@ -93,6 +95,12 @@ if (faq) jsonld.push(faq);
 
       {d.imagen && (
         <img class="art-img" src={d.imagen.src} alt={d.imagen.alt} width="1600" height="900" fetchpriority="high" decoding="async" />
+      )}
+
+      {d.imagen?.credito && (
+        <p class="art-img-credit">
+          {d.imagen.fuente ? <a href={d.imagen.fuente} target="_blank" rel="noopener">{d.imagen.credito}</a> : d.imagen.credito}
+        </p>
       )}
 
       <section class="art-sum" aria-label="En 30 segundos">
@@ -144,6 +152,9 @@ if (faq) jsonld.push(faq);
   .art-by-n { font-size: 15px; font-weight: 800; }
   .art-by-m { font-size: 14px; color: var(--qb-ink-3); }
   .art-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin-top: 24px; background: var(--qb-paper-2); }
+
+  .art-img-credit { margin-top: 8px; font-size: 13px; color: var(--qb-ink-3); }
+  .art-img-credit a { text-decoration: underline; text-underline-offset: 3px; }
 
   .art-sum { margin-top: 28px; padding: 22px 26px; background: var(--qb-night); color: var(--qb-night-ink); }
   .art-sum-t { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.22em; color: var(--qb-night-blue); }

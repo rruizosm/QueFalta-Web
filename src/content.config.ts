@@ -22,7 +22,7 @@ const economia = defineCollection({
     ilustracion: z.enum(['barras', 'curva', 'anillos']).default('curva'),
     /** Foto de portada (tarjeta, cabecera del artículo y redes). Si falta, la
         tarjeta usa la ilustración. src en /public, 1600×900 (16:9), .webp. */
-    imagen: z.object({ src: z.string(), alt: z.string() }).optional(),
+    imagen: z.object({ src: z.string(), alt: z.string(), credito: z.string().optional(), fuente: z.string().url().optional() }).optional(),
   }),
 });
 

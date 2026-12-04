@@ -19,8 +19,10 @@ interface Props {
   /** Imagen social (og:image), p. ej. la foto de portada del artículo. */
   image?: string;
   imageAlt?: string;
+  ogType?: string;
+  ogMeta?: { property: string; content: string }[];
 }
-const { title, description, noindex = false, jsonld, crumbs = [], hero, image, imageAlt } = Astro.props;
+const { title, description, noindex = false, jsonld, crumbs = [], hero, image, imageAlt, ogType, ogMeta } = Astro.props;
 
 // Secciones de Noticias: pastillas bajo la cabecera, la actual en azul.
 const SECCIONES = [
@@ -31,7 +33,7 @@ const path = Astro.url.pathname;
 const actual = SECCIONES.findLast((s) => path.startsWith(s.href))?.href;
 ---
 
-<Layout title={title} description={description} noindex={noindex} jsonld={jsonld} image={image} imageAlt={imageAlt}>
+<Layout title={title} description={description} noindex={noindex} jsonld={jsonld} image={image} imageAlt={imageAlt} ogType={ogType} ogMeta={ogMeta}>
   <AdBand />
   <div class="qb">
     <a class="qb-skip" href="#contenido">Saltar al contenido</a>
