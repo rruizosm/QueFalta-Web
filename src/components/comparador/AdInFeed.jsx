@@ -249,6 +249,43 @@ export function AdWide({ className = 'pd-ad-wide', always = false, compactMobile
   );
 }
 
+// Ficha de cada tienda, solo en móvil (≤640 px): 300×250 fijo bajo «Horario de
+// esta semana», con su propia unidad «Ficha tienda – en contenido». El hueco lo
+// reserva el CSS (.qt-store-ad, tiendas.css) para que la página no salte; en
+// escritorio está oculto y no se pide. Diferido: se pide al acercarse.
+const AD_STORE_SLOT = '3153142790';
+export function AdStore() {
+  const boxRef = useRef(null);
+  const insRef = useRef(null);
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 640px)');
+    const on = () => setMobile(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  const dev = import.meta.env.DEV;
+  const near = useNearViewport(boxRef, mobile);
+  useEffect(() => {
+    if (dev || !mobile || !near || !insRef.current) return;
+    pushAd();
+  }, [mobile, near]);
+  return (
+    <aside ref={boxRef} className="qt-store-ad" aria-label="Publicidad">
+      {mobile && near && (dev ? <span className="cmp-ad-ph" style={{ width: '300px', height: '250px' }}>Anuncio 300×250</span> : (
+        <ins
+          ref={insRef}
+          className="adsbygoogle"
+          style={{ display: 'inline-block', width: '300px', height: '250px' }}
+          data-ad-client={AD_CLIENT}
+          data-ad-slot={AD_STORE_SLOT}
+        />
+      ))}
+    </aside>
+  );
+}
+
 // Filas deslizables: UN solo anuncio-tarjeta, tras los `after` primeros
 // productos (a la vista al cargar en escritorio). Antes iba uno cada 2 y los
 // de más a la derecha, fuera de pantalla, no los veía casi nadie.

@@ -119,6 +119,13 @@
 .qt-map-box { width: 100%; height: clamp(280px, 34vw, 440px); margin-top: 18px; background: var(--sx-beige); border: 1px solid var(--sx-line); }
 .qt-map-box iframe { display: block; width: 100%; height: 100%; border: 0; }
 .qt-store + .qt-panel { margin-top: clamp(44px, 5vw, 72px); }
+/* Anuncio 300×250 bajo el horario (AdStore): solo en móvil, con el hueco
+   reservado para que la página no salte al llegar el anuncio. */
+.qt-store-ad { display: none; }
+@media (max-width: 640px) {
+  .qt-store-ad { display: flex; justify-content: center; min-height: 250px; margin-top: 28px; }
+  .qt-store-ad .cmp-ad-ph { display: flex; align-items: center; justify-content: center; background: var(--sx-beige); color: var(--sx-muted); font-size: 13px; }
+}
 @media (max-width: 900px) { .qt-store { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: 'map' 'hours' 'info'; } }
 
 /* FAQ */

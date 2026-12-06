@@ -4,6 +4,7 @@ import TiendasShell from '../../../../../../components/tiendas/TiendasShell.astr
 import HoyAbre from '../../../../../../components/tiendas/HoyAbre.astro';
 import MapaTienda from '../../../../../../components/tiendas/MapaTienda.astro';
 import HorarioSemana from '../../../../../../components/tiendas/HorarioSemana.astro';
+import { AdStore } from '../../../../../../components/comparador/AdInFeed.jsx';
 import { cerca, distancia, horarioHabitual, loadTiendas, NEAR_KM, nombreTienda, tieneCoordenadas, zonaTienda } from '../../../../../../lib/tiendas.js';
 import { fechasSemana } from '../../../../../../lib/tiendasSemana.js';
 import { SERVICIOS, TIENDA_IDS } from '../../../../../../data/tiendasCadenas.js';
@@ -90,6 +91,7 @@ const jsonld = [{
       <HorarioSemana store={store} today={today} />
       <p class="qt-text">De lunes a domingo. La semana se actualiza automáticamente. Los días sin datos figuran como «Sin horario publicado».</p>
       {!chain.rollingHours && <p class="qt-text">{chain.hoursNote ?? `Horarios publicados por ${brand}. Un día sin dato no significa que la tienda abra o cierre.`}</p>}
+      <AdStore client:load />
     </section>
 
     <section class="qt-store-info">
