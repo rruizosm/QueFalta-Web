@@ -39,7 +39,7 @@
 .qt-body { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: clamp(24px, 3vw, 48px); align-items: start; margin-top: 40px; }
 .qt-body > * { min-width: 0; }
 .qt-side {
-  position: sticky; top: 76px; max-height: calc(100vh / var(--qf-zoom, 1) - 92px);
+  position: sticky; top: 76px; max-height: calc(100vh - 92px);
   overflow-y: auto; overscroll-behavior: contain; padding: 22px 18px; background: var(--sx-beige); scrollbar-width: thin;
 }
 .qt-side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 14px; margin-bottom: 10px; border-bottom: 2px solid var(--sx-fg); }

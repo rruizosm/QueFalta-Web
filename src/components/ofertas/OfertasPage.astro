@@ -1,6 +1,5 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import AdBand from '../AdBand.astro';
 import OffersBrowser from './OffersBrowser.jsx';
 import ResumenSemana from './ResumenSemana.astro';
 import OtrasCadenas from './OtrasCadenas.astro';
@@ -215,7 +214,6 @@ const generated = generatedKeys([...data.top, ...(category ? data.rows : data.ro
   alternates={{ es: category ? offerCategoryPath(store, category, 'es') : offersPagePath(store, 'es'), ca: category ? offerCategoryPath(store, category, 'ca') : offersPagePath(store, 'ca') }}
   jsonld={schemas}
 >
-  <AdBand />
   <nav class="cat-crumbs" aria-label={ca ? 'Ruta de navegació' : 'Ruta de navegación'}>
     <ol>
       {T.crumbs.map((c, i) => (

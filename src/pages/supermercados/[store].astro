@@ -1,7 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import StoreCatalog from '../../components/comparador/StoreCatalog.jsx';
-import { AdWide } from '../../components/comparador/AdInFeed.jsx';
 import { STORES } from '../../data/supermercados.js';
 import { OWN_BRANDS, loadGeneratedIds, loadOwnBrandPages, loadProductPages, linkItem, ownBrandSummary } from '../../lib/productoSeo.js';
 import { productPath } from '../../lib/productoApi.js';
@@ -135,8 +134,6 @@ const ACCIONES = [
   alternates={{ es: `/supermercados/${store.slug}/`, ca: `/ca/supermercats/${store.slug}/` }}
   jsonld={[pageSchema, faqSchema, breadcrumbSchema]}
 >
-  <!-- Franja de anuncio: todo el ancho × 250 (100 en móvil), siempre aquí. -->
-  <div class="cmp-ad-band"><AdWide client:load className="cmp-ad-wide" always compactMobile /></div>
   <nav class="cat-crumbs" aria-label="Ruta de navegación">
     <ol>
       {breadcrumbs.map((crumb, i) => (
@@ -146,7 +143,8 @@ const ACCIONES = [
       ))}
     </ol>
   </nav>
-  <StoreCatalog client:load storeKey={storeKey} heading={catalogHeading} categoryPages={categoryPages} />
+  <!-- adBand: franja de anuncio (todo el ancho × 250, 100 en móvil) bajo la cabecera del catálogo. -->
+  <StoreCatalog client:load storeKey={storeKey} heading={catalogHeading} categoryPages={categoryPages} adBand />
 
   <section class="cat-below">
     <ResumenSemana name={store.name} lang="es" page="catalogo" resumen={resumen} />

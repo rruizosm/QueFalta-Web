@@ -6,7 +6,7 @@ import { dropsPagePath, hasDrops } from '../../lib/bajadas.js';
 import { Icon, ProductCard, SkeletonCard, StoreLogo } from './ui.jsx';
 import { useT } from './i18n.jsx';
 import { track } from '../../lib/track.js';
-import { withAds, useGridColumns } from './AdInFeed.jsx';
+import { withAds, useGridColumns, AdWide } from './AdInFeed.jsx';
 import NavZoneChip, { useNavSlot } from './NavZoneChip.jsx';
 
 // Vista de un supermercado: navegador de categorías a la izquierda y sus
@@ -146,7 +146,7 @@ function DropsBanner({ storeKey, count, className = '' }) {
   );
 }
 
-export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly = false, cp, referenceZone = false, onBack, onCategory, onEditZone, categoryPages = null, initialItems = null, initialTotal = null, initialTitle = null, hideTitle = false }) {
+export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly = false, cp, referenceZone = false, onBack, onCategory, onEditZone, categoryPages = null, initialItems = null, initialTotal = null, initialTitle = null, hideTitle = false, adBand = false }) {
   const t = useT();
   const [gridCols, gridRef] = useGridColumns();
   const navSlot = useNavSlot();
@@ -339,6 +339,9 @@ export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly
           </div>
         </div>
       </header>
+
+      {/* Franja de anuncio de la página, debajo de la cabecera (catálogo de cada súper). */}
+      {adBand && <div className="cmp-ad-band"><AdWide className="cmp-ad-wide" always compactMobile /></div>}
 
       <div className="cmp-store-layout">
         <aside className="cmp-side">

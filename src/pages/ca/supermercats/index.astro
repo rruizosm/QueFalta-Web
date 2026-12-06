@@ -35,7 +35,6 @@ const schema = {
   alternates={{ es: '/supermercados/', ca: '/ca/supermercats/' }}
   jsonld={schema}
 >
-  <AdBand />
   <section class="sc container">
     <header class="sc-head">
       <h1 class="sc-title">Catàlegs de vint-i-un supermercats</h1>
@@ -44,6 +43,7 @@ const schema = {
         setmana. No cal registrar-se ni posar el codi postal.
       </p>
     </header>
+    <AdBand inset />
     <div class="sc-grid">
       {STORES.map((s) => (
         <a class="sc-card" href={`/ca/supermercats/${s.slug}/`}>

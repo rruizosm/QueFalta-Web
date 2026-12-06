@@ -126,7 +126,6 @@ const fmt = (iso) => {
   jsonld={jsonld}
 >
 
-  <AdBand />
   <div class="sx">
     <nav class="sx-crumbs" aria-label="Migas de pan">
       <ol>
@@ -146,6 +145,7 @@ const fmt = (iso) => {
         </p>
       </div>
     </header>
+    <AdBand inset />
 
     <!-- Las cuatro vistas -->
     <div class="sx-tabs" role="tablist" aria-label="Qué quieres ver">
@@ -594,7 +594,7 @@ const fmt = (iso) => {
     }
     .sx-side {
       position: sticky; top: 76px;
-      max-height: calc(100vh / var(--qf-zoom, 1) - 92px); overflow-y: auto; overscroll-behavior: contain;
+      max-height: calc(100vh - 92px); overflow-y: auto; overscroll-behavior: contain;
       padding: 22px 18px; background: var(--sx-beige); scrollbar-width: thin;
     }
     .sx-side-head {

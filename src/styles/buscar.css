@@ -63,7 +63,7 @@
 /* Lateral de supermercados (hace de filtro). */
 .cmp-find-side {
   grid-area: side; position: sticky; top: 76px; padding: 22px 18px; background: var(--qf-beige);
-  max-height: calc(100vh / var(--qf-zoom, 1) - 92px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  max-height: calc(100vh - 92px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
 }
 .cmp-find-side-head {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;

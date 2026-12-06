@@ -4,7 +4,7 @@ import { markGenerated } from '../../lib/fichas.js';
 import { Icon, ProductCard, SkeletonCard, StoreLogo } from '../comparador/ui.jsx';
 import { offersPagePath } from '../../lib/ofertas.js';
 import { dropsPagePath, hasDrops } from '../../lib/bajadas.js';
-import { withAds, withCardAds, useGridColumns } from '../comparador/AdInFeed.jsx';
+import { withAds, withCardAds, useGridColumns, AdWide } from '../comparador/AdInFeed.jsx';
 import { KIND_LABEL, KIND_ORDER, byDiscount, unpackOffer } from '../../lib/ofertas.js';
 import { categoryNavTree } from '../../lib/categoriasNav.js';
 
@@ -367,6 +367,9 @@ function Browser({ lang, store, categories, kinds, top, initial, total, dataUrl,
           <div className="cmp-store-head-promos"><StoreLinks links={links} /></div>
         </div>
       </header>
+
+      {/* Franja de anuncio de la página, debajo de la cabecera. */}
+      <div className="cmp-ad-band"><AdWide className="cmp-ad-wide" always compactMobile /></div>
 
       <div className="cmp-store-layout">
         <aside className="cmp-side">

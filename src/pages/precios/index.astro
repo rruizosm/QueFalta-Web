@@ -38,7 +38,6 @@ const schemas = [
   description={`Compara el precio de leche, huevos, aceite de oliva y ${products.length - 3} productos básicos más en los supermercados de España. Precios actualizados cada semana.`}
   jsonld={schemas}
 >
-  <AdBand />
   <div class="px">
     <nav class="px-crumbs" aria-label="Ruta de navegación">
       <ol>
@@ -55,6 +54,7 @@ const schemas = [
         los precios de tu zona, usa el <a class="px-hero-link" href="/">comparador con tu código postal</a>.
       </p>
     </header>
+    <AdBand inset />
     <p class="px-updated">Actualizado el <time datetime={updated}>{fechaLarga(updated)}</time></p>
 
     <div class="px-body">

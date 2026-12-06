@@ -1,9 +1,20 @@
 ---
 // Franja de anuncio de arriba de cada página (la misma que lleva el catálogo
 // de cada súper): todo el ancho × 250 px (100 en móvil), siempre en el mismo
-// sitio, entre el navbar y las migas. Va con su propio CSS para no cargar
+// sitio, justo debajo de la cabecera de la página (el bloque del título), no
+// encima de las migas. Va con su propio CSS para no cargar
 // comparador.css en páginas que no lo usan.
+// lazy: para franjas que NO están a la vista al cargar (p. ej. la de en medio
+// de /precios/<slug>/). Se piden 300 px antes de entrar en pantalla, como el
+// resto de anuncios diferidos: pedirlos al cargar baja el Active View.
 import { AdWide } from './comparador/AdInFeed.jsx';
 import '../styles/ad-band.css';
+// inset: dentro de un contenedor que ya tiene su margen lateral (.px, .qt,
+// .qb, .sx…): la franja no añade el suyo y deja aire por debajo.
+const { lazy = false, inset = false } = Astro.props;
 ---
-<div class="cmp-ad-band"><AdWide client:load className="cmp-ad-wide" always compactMobile /></div>
+<div class:list={['cmp-ad-band', { 'is-inset': inset }]}>
+  {lazy
+    ? <AdWide client:visible={{ rootMargin: '300px' }} className="cmp-ad-wide" always compactMobile />
+    : <AdWide client:load className="cmp-ad-wide" always compactMobile />}
+</div>

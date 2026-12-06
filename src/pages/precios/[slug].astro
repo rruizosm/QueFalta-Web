@@ -85,7 +85,6 @@ const schemas = [
   description={`Compara el precio de ${p.name.toLowerCase()} en ${p.rows.length} supermercados. Desde ${euro(p.best.ppu)}/${p.unit} en ${best.name}. Hasta un ${p.spreadPct} % de diferencia entre cadenas.`}
   jsonld={schemas}
 >
-  <AdBand />
   <article class="px">
     <nav class="px-crumbs" aria-label="Ruta de navegación">
       <ol>
@@ -99,6 +98,7 @@ const schemas = [
       <h1 class="px-title">Precio de {p.name.toLowerCase()} en supermercados</h1>
       <p class="px-lead">{p.note} Mostramos la opción más barata por {unit} de cada cadena.</p>
     </header>
+    <AdBand inset />
 
     <div class="px-answer">
       <p>
@@ -126,7 +126,7 @@ const schemas = [
 
     <section class="px-section">
       <div class="px-head"><h2 class="px-h2">Comparativa por supermercado</h2></div>
-      <div class="px-ad-inline"><AdBand /></div>
+      <div class="px-ad-inline"><AdBand lazy /></div>
       <div class="px-table-wrap">
         <table class="px-table">
           <thead>

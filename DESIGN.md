@@ -110,7 +110,7 @@ Las vistas principales de una página (p. ej. Catálogo, Ofertas, Folletos, Tien
 
 ### 4.4 Lateral (`.sx-side`)
 - Ancho 17rem, fondo beige, esquinas rectas, `position: sticky` (top 76 px) y alto máximo de
-  la ventana (`calc(100vh / var(--qf-zoom, 1) - 92px)`: respeta el zoom de escritorio).
+  la ventana (`calc(100vh - 92px)`).
 - Cabecera: título en MAYÚSCULAS 900 + recuento en azul, con raya de 2 px en `--sx-fg` debajo.
 - Enlaces con logo de 22 px sobre fondo blanco; hover: fondo blanco y subrayado azul que crece.
 - Su borde superior se alinea con el título del panel de al lado (no con la cabecera).
@@ -181,8 +181,10 @@ Bloque tinta a todo el ancho, esquinas rectas: antetítulo en azul claro (`#8fb6
 | ≤900 px | Desaparece la columna lateral: el lateral pasa a fila deslizable encima del contenido |
 | ≤600 px | Cabecera más compacta, h1 `clamp(15px, 4.64vw, 22px)`, bloques sin flecha, apartados en 1 columna |
 
-- Todo `vh` nuevo se divide por `var(--qf-zoom, 1)` (zoom de escritorio para los anuncios
-  laterales).
+- Entre 1440 y 1919 px el `<main>` lleva 200 px de margen por lado (Layout.astro) para los
+  anuncios laterales automáticos; la cabecera, el pie y el fondo de la portada (`.cmp-hero`)
+  siguen a todo el ancho. Un fondo nuevo que deba llegar al borde necesita el mismo truco
+  (`margin-inline: -200px` + relleno) dentro de esa media query.
 - Comprobar siempre que `document.documentElement.scrollWidth` = ancho de la ventana en
   375 px: los títulos en MAYÚSCULAS 900 desbordan con facilidad. Los hijos de rejilla con
   títulos largos llevan `min-width: 0`.

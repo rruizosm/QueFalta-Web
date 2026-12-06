@@ -179,29 +179,6 @@ const jsonLdText = (value: unknown) => JSON.stringify(value)
         } catch (e) {}
       })();
     </script>
-    <!-- Escala de escritorio: en portátiles (ventana de 1440 a 1999 px, con
-         ratón) toda la web se reduce como un zoom del navegador para que el
-         lienzo mida 2000 px y queden márgenes para los anuncios laterales
-         AUTOMÁTICOS de AdSense (contenido 1320 + ~340 por lado; los laterales
-         manuales se quitaron el 2026-11-25). Por debajo de 0,72 no se reduce
-         (texto demasiado pequeño) y en táctil nunca. -->
-    <script is:inline>
-      (function () {
-        var el = document.documentElement;
-        // 2000 y no 1960: deja sitio a la barra de scroll (~15 px).
-        var CANVAS = 2000, MIN = 0.72;
-        var fine = window.matchMedia && window.matchMedia('(pointer: fine)');
-        function fit() {
-          var w = window.innerWidth;
-          var z = w / CANVAS;
-          if (z >= 1 || z < MIN || (fine && !fine.matches)) z = 1;
-          el.style.zoom = z < 1 ? String(z) : '';
-          el.style.setProperty('--qf-zoom', String(z));
-        }
-        fit();
-        window.addEventListener('resize', fit);
-      })();
-    </script>
   </head>
   <body>
     {!bare && <SiteNav lang={lang} alternates={alternates} />}
@@ -295,12 +272,23 @@ const jsonLdText = (value: unknown) => JSON.stringify(value)
         text-rendering: optimizeLegibility;
         /* Sticky footer: en páginas cortas el <main> crece hasta llenar la
            ventana y empuja el pie al fondo, en vez de quedarse a media altura. */
-        min-height: calc(100vh / var(--qf-zoom, 1)); /* compensa el zoom de escritorio */
+        min-height: 100vh;
         display: flex;
         flex-direction: column;
       }
 
       main { flex: 1 0 auto; }
+
+      /* Hueco para los anuncios laterales automáticos de AdSense en portátiles
+         y pantallas medianas (1440-1919 px): el contenido (máx. 1320-1440 px)
+         deja ~200 px libres por lado para un rascacielos de 160 px. Desde
+         1920 px ya sobra margen sin tocar nada. Cabecera y pie siguen a todo
+         el ancho. Sustituye al zoom de escritorio (retirado el 2026-12-06). */
+      @media (min-width: 1440px) and (max-width: 1919px) {
+        main { padding-inline: 200px; }
+        /* El fondo de la portada sigue llegando de borde a borde. */
+        main .cmp-hero { margin-inline: -200px; padding-inline: 224px; }
+      }
 
       a { color: inherit; text-decoration: none; }
 

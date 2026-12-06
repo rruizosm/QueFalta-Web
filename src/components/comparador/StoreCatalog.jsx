@@ -24,7 +24,7 @@ function readRoute(page) {
   return { cat: q.get('cat'), offers: q.get('ofertas') === '1' };
 }
 
-function Catalog({ storeKey, heading, categoryPages, page }) {
+function Catalog({ storeKey, heading, categoryPages, page, adBand }) {
   const [ready, setReady] = useState(false);
   const [cp, setCp] = useState(null);
   const [editingCp, setEditingCp] = useState(false);
@@ -109,6 +109,7 @@ function Catalog({ storeKey, heading, categoryPages, page }) {
         initialTotal={page?.count ?? null}
         initialTitle={page?.name ?? null}
         hideTitle={!!page}
+        adBand={adBand}
       />
       {editingCp && (
         <PostalModal
@@ -122,6 +123,6 @@ function Catalog({ storeKey, heading, categoryPages, page }) {
   );
 }
 
-export default function StoreCatalog({ storeKey, heading, lang = 'es', categoryPages = null, page = null }) {
-  return <LangProvider lang={lang}><Catalog storeKey={storeKey} heading={heading} categoryPages={categoryPages} page={page} /></LangProvider>;
+export default function StoreCatalog({ storeKey, heading, lang = 'es', categoryPages = null, page = null, adBand = false }) {
+  return <LangProvider lang={lang}><Catalog storeKey={storeKey} heading={heading} categoryPages={categoryPages} page={page} adBand={adBand} /></LangProvider>;
 }

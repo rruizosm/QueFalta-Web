@@ -7,7 +7,7 @@
 //   <Anuncio />
 import { AdWide } from '../comparador/AdInFeed.jsx';
 ---
-<AdWide client:visible className="cmp-ad-wide art-ad" always compactMobile />
+<AdWide client:visible={{ rootMargin: '300px' }} className="cmp-ad-wide art-ad" always compactMobile />
 
 <style>
   :global(.art-ad) { max-width: none; margin: 18px 0 6px; padding-top: 0; }

@@ -29,7 +29,6 @@ const schemas = [
 <Layout title={title} description={description} jsonld={schemas} noindex={noindex}>
   <link slot="head" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap" />
 
-  <AdBand />
   <div class:list={["qt", rootClass]}>
     <nav class="qt-crumbs" aria-label="Migas de pan">
       <ol>
@@ -46,6 +45,7 @@ const schemas = [
       <h1 class="qt-title">{heading}</h1>
       <p class="qt-lead">{lead}</p>
     </header>
+    <AdBand inset />
 
     {chain.directoryNote && <p class="qt-text">{chain.directoryNote}</p>}
     {chain.weeklyOnly && <p class="qt-text">{chain.hoursNote}</p>}
