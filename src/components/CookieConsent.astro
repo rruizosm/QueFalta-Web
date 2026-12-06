@@ -17,9 +17,12 @@
 // etiqueta de Google.
 const GA_ID = 'G-GE1347XYRH';
 const ADSENSE_CLIENT = 'ca-pub-9749911986318862';
+// Microsoft Clarity (grabaciones y mapas de calor): SOLO se descarga cuando la
+// CMP concede analytics_storage. Sin consentimiento no llega a cargarse.
+const CLARITY_ID = 'zoxz0ukhwn';
 ---
 
-<script is:inline define:vars={{ GA_ID }}>
+<script is:inline define:vars={{ GA_ID, CLARITY_ID }}>
   (function () {
     var w = window;
     w.dataLayer = w.dataLayer || [];
@@ -56,6 +59,8 @@ const ADSENSE_CLIENT = 'ca-pub-9749911986318862';
       try {
         if (configured) w.gtag('event', name, params || {});
         else if (queued.length < 30) queued.push([name, params || {}]);
+        // En Clarity, para filtrar grabaciones por lo que hizo el usuario.
+        if (typeof w.clarity === 'function') w.clarity('event', name);
       } catch (e) { /* noop */ }
     };
     if (GA_ID) {
@@ -94,6 +99,42 @@ const ADSENSE_CLIENT = 'ca-pub-9749911986318862';
       };
       if (document.readyState === 'complete') loadGA();
       else w.addEventListener('load', loadGA);
+    }
+
+    // ── Microsoft Clarity ──
+    // Lee las decisiones de la CMP en dataLayer (gtag('consent','update',…)).
+    // analytics_storage concedido → descarga Clarity (tras load) con consentv2
+    // granted; si después se retira → consentv2 denied (deja de usar cookies).
+    if (CLARITY_ID) {
+      var clarityLoaded = false;
+      var clarityGranted = null;
+      var seen = 0;
+      var applyClarity = function () {
+        if (clarityGranted && !clarityLoaded) {
+          clarityLoaded = true;
+          w.clarity = w.clarity || function () { (w.clarity.q = w.clarity.q || []).push(arguments); };
+          var cs = document.createElement('script');
+          cs.async = true;
+          cs.src = 'https://www.clarity.ms/tag/' + CLARITY_ID;
+          document.head.appendChild(cs);
+        }
+        if (clarityLoaded) {
+          w.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: clarityGranted ? 'granted' : 'denied' });
+        }
+      };
+      var readConsent = function () {
+        var changed = false;
+        for (; seen < w.dataLayer.length; seen++) {
+          var c = w.dataLayer[seen];
+          if (c && c[0] === 'consent' && c[1] === 'update' && c[2] && c[2].analytics_storage) {
+            var g = c[2].analytics_storage === 'granted';
+            if (g !== clarityGranted) { clarityGranted = g; changed = true; }
+          }
+        }
+        if (changed && document.readyState === 'complete') applyClarity();
+      };
+      setInterval(readConsent, 1000);
+      w.addEventListener('load', function () { readConsent(); if (clarityGranted) applyClarity(); });
     }
 
     // ── Eventos por enlace (delegados: valen para todas las páginas) ──

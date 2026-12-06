@@ -93,7 +93,7 @@ export default function PostalModal({ initial, canClose, onSave, onClose }) {
         <h2 id="cmp-cp-title" className="cmp-modal-title">{t.cpTitle}</h2>
         <p className="cmp-modal-lead">{t.cpLead}</p>
 
-        <label className={`cmp-otp${invalid && touched ? ' is-error' : ''}${region ? ' is-ok' : ''}`}>
+        <label className={`cmp-otp${invalid && touched ? ' is-error' : ''}${region ? ' is-ok' : ''}`} data-clarity-mask="true">
           <span className="cmp-sr">{t.cpLabel}</span>
           <input
             ref={inputRef}
