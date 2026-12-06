@@ -25,18 +25,18 @@ export const NOTICIAS = [
     "seccion": "Navidad",
     "tipo": "Noticia",
     "titulo": "HiperDino lanza su campaña de Navidad en Canarias: cómo consultar las ofertas de tu isla",
-    "entradilla": "HiperDino presenta su campaña de Navidad en Canarias hasta el 5 de enero. Consulta cómo localizar el folleto y los precios de tu tienda.",
+    "entradilla": "HiperDino Navidad: seis productos del folleto del 4 al 17 de diciembre, precios, condiciones de pescadería y enlaces a catálogo y tiendas.",
     "actualizado": "2026-12-06",
-    "minutos": 2,
+    "minutos": 4,
     "href": "/noticias/economia-explicada/hiperdino-navidad-2026-ofertas-canarias/"
   },
   {
     "seccion": "Navidad",
     "tipo": "Noticia",
     "titulo": "Troncos de Navidad de Aldi a 5,99 €: oferta del 7 al 13 de diciembre",
-    "entradilla": "Aldi anuncia sus troncos de Navidad Special de 500 g a 5,99 € en el folleto de Península del 7 al 13 de diciembre. Consulta el precio por ración.",
+    "entradilla": "Troncos Special de Aldi a 5,99 € por 500 g del 7 al 13 de diciembre en Península: variedades, otros postres, coste por porción y tiendas.",
     "actualizado": "2026-12-06",
-    "minutos": 2,
+    "minutos": 3,
     "href": "/noticias/economia-explicada/aldi-troncos-navidad-diciembre-2026-precio/"
   },
   {
@@ -45,7 +45,7 @@ export const NOTICIAS = [
     "titulo": "El Lidl de Villanueva de la Serena se traslada al Parque Comercial Ribera del Guadiana",
     "entradilla": "Lidl traslada su tienda de Villanueva de la Serena al Parque Comercial Ribera del Guadiana. Consulta la nueva dirección y el horario habitual.",
     "actualizado": "2026-12-06",
-    "minutos": 2,
+    "minutos": 4,
     "href": "/noticias/economia-explicada/lidl-villanueva-serena-traslado-ribera-guadiana/"
   },
   {
@@ -54,7 +54,7 @@ export const NOTICIAS = [
     "titulo": "Ofertas de Dia: cómo distinguir el precio del folleto, el cupón y el coste del envío",
     "entradilla": "Consulta el folleto de tu tienda Dia y distingue entre precio rebajado, cupón del Club y coste final del pedido online.",
     "actualizado": "2026-12-06",
-    "minutos": 2,
+    "minutos": 4,
     "href": "/noticias/economia-explicada/dia-folleto-cupon-envio-comparar-precio/"
   },
   {
@@ -63,7 +63,7 @@ export const NOTICIAS = [
     "titulo": "Cómo llevar los congelados del supermercado a casa sin romper la cadena de frío",
     "entradilla": "Cómo transportar los congelados del súper, qué hacer al llegar a casa y cómo descongelarlos con las recomendaciones de AESAN.",
     "actualizado": "2026-12-06",
-    "minutos": 2,
+    "minutos": 4,
     "href": "/noticias/economia-explicada/congelados-supermercado-casa-cadena-frio/"
   },
   {
@@ -71,8 +71,8 @@ export const NOTICIAS = [
     "tipo": "Noticia",
     "titulo": "Aldi abre en Zaragoza y Adeje: dónde están las nuevas tiendas",
     "entradilla": "Aldi suma dos supermercados en Parque Venecia (Zaragoza) y Playa Paraíso (Adeje). Consulta las direcciones y cómo comprobar el horario.",
-    "actualizado": "2026-12-05",
-    "minutos": 2,
+    "actualizado": "2026-12-06",
+    "minutos": 4,
     "href": "/noticias/economia-explicada/aldi-nuevas-tiendas-zaragoza-adeje-diciembre-2026/"
   },
   {
@@ -80,8 +80,8 @@ export const NOTICIAS = [
     "tipo": "Noticia",
     "titulo": "Charter de Valderrobres: ofertas de Navidad hasta el 16 de diciembre",
     "entradilla": "Consulta los precios de panettone, polvorones y turrón del folleto del Charter de Valderrobres, válidos hasta el 16 de diciembre de 2026.",
-    "actualizado": "2026-12-05",
-    "minutos": 2,
+    "actualizado": "2026-12-06",
+    "minutos": 4,
     "href": "/noticias/economia-explicada/charter-valderrobres-ofertas-navidad-diciembre-2026/"
   },
   {
@@ -89,8 +89,8 @@ export const NOTICIAS = [
     "tipo": "Noticia",
     "titulo": "Encargos de Navidad en Eroski: qué se puede reservar y cómo recogerlo",
     "entradilla": "Eroski ofrece encargos de Navidad para recoger en tienda. Consulta qué productos incluye y qué confirmar antes de reservar.",
-    "actualizado": "2026-12-05",
-    "minutos": 2,
+    "actualizado": "2026-12-06",
+    "minutos": 4,
     "href": "/noticias/economia-explicada/eroski-encargos-navidad-2026-recogida-tienda/"
   },
   {
@@ -98,8 +98,8 @@ export const NOTICIAS = [
     "tipo": "Noticia",
     "titulo": "Mercadona online: cómo reservar el reparto de Navidad con antelación",
     "entradilla": "Mercadona permite pedir con hasta 10 días de antelación. Comprueba qué fechas y tramos de reparto admite la compra online en tu código postal.",
-    "actualizado": "2026-12-05",
-    "minutos": 2,
+    "actualizado": "2026-12-06",
+    "minutos": 3,
     "href": "/noticias/economia-explicada/mercadona-pedido-online-adelantar-navidad/"
   },
   {
@@ -107,8 +107,8 @@ export const NOTICIAS = [
     "tipo": "Guía",
     "titulo": "Peso neto y peso escurrido: cómo comparar el precio de las conservas",
     "entradilla": "Aprende a distinguir peso neto y peso escurrido y recalcula el precio por kilo de aceitunas y otras conservas con un ejemplo sencillo.",
-    "actualizado": "2026-12-05",
-    "minutos": 2,
+    "actualizado": "2026-12-06",
+    "minutos": 4,
     "href": "/noticias/economia-explicada/peso-neto-escurrido-comparar-precios-conservas/"
   },
   {
