@@ -48,13 +48,23 @@ const ADSENSE_CLIENT = 'ca-pub-9749911986318862';
     //   - la CMP muestra el aviso (aún no ha decidido → se mide sin cookies);
     //   - la CMP dice que el RGPD no aplica (fuera del EEE);
     //   - pasan 3 s desde load (la CMP no carga: bloqueador, red…).
+    // Eventos propios (qfTrack): los que llegan antes del config esperan en
+    // cola, porque gtag no manda un evento sin una etiqueta configurada.
+    var configured = false;
+    var queued = [];
+    w.qfTrack = function (name, params) {
+      try {
+        if (configured) w.gtag('event', name, params || {});
+        else if (queued.length < 30) queued.push([name, params || {}]);
+      } catch (e) { /* noop */ }
+    };
     if (GA_ID) {
       w.gtag('js', new Date());
-      var configured = false;
       var sendConfig = function () {
         if (configured) return;
         configured = true;
         w.gtag('config', GA_ID);
+        queued.splice(0).forEach(function (q) { w.gtag('event', q[0], q[1]); });
       };
       var hasConsentUpdate = function () {
         for (var i = 0; i < w.dataLayer.length; i++) {
@@ -84,6 +94,46 @@ const ADSENSE_CLIENT = 'ca-pub-9749911986318862';
       };
       if (document.readyState === 'complete') loadGA();
       else w.addEventListener('load', loadGA);
+    }
+
+    // ── Eventos por enlace (delegados: valen para todas las páginas) ──
+    //   app_store_click  → App Store / Google Play (conversión)
+    //   app_cta_click    → botones internos «Descargar la app» (#descargar)
+    //   affiliate_click  → enlaces de afiliado de Amazon
+    // link_location: data-track-loc del contenedor, o nav / footer / hero /
+    // id de la sección / page.
+    var where = function (a) {
+      var tagged = a.closest('[data-track-loc]');
+      if (tagged) return tagged.getAttribute('data-track-loc');
+      if (a.closest('nav')) return 'nav';
+      if (a.closest('footer')) return 'footer';
+      if (a.closest('header')) return 'hero';
+      var sec = a.closest('section[id]');
+      return sec ? sec.id.slice(0, 40) : 'page';
+    };
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest && e.target.closest('a[href]');
+      if (!a) return;
+      var url;
+      try { url = new URL(a.href, location.href); } catch (err) { return; }
+      var host = url.hostname;
+      if (host === 'apps.apple.com' || host === 'play.google.com') {
+        w.qfTrack('app_store_click', { store: host === 'apps.apple.com' ? 'ios' : 'android', link_location: where(a) });
+      } else if (/(^|\.)amazon\.[a-z.]+$|(^|\.)amzn\.to$/.test(host)) {
+        var asin = (url.pathname.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/i) || [])[1];
+        w.qfTrack('affiliate_click', { merchant: 'amazon', item_id: asin || '', link_location: where(a) });
+      } else if (host === location.hostname && /^#(descargar|descarrega)$/.test(url.hash)) {
+        w.qfTrack('app_cta_click', { link_location: where(a) });
+      }
+    }, true);
+
+    // view_item: ficha de producto (/supermercados/<súper>/p/<ficha>/, en
+    // catalán /ca/supermercats/…, y la base /producto/?p=<súper>/<id>).
+    var fp = location.pathname.match(/^\/(?:ca\/)?supermerca(?:dos|ts)\/([^/]+)\/p\/([^/]+)\/?$/);
+    var fq = /^\/(?:ca\/producte|producto)\/?$/.test(location.pathname)
+      && (new URLSearchParams(location.search).get('p') || '').match(/^([a-z]+)\/(.+)$/);
+    if (fp || fq) {
+      w.qfTrack('view_item', { store: (fp || fq)[1], item_id: decodeURIComponent((fp || fq)[2]).slice(0, 100), generated: !!fp });
     }
 
     // Borra la cookie del banner propio anterior (ya no se usa).

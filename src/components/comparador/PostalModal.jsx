@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { regionFromPostalCode, storesForPostalCode } from '../../data/comparadorZonas.js';
 import { Icon } from './ui.jsx';
 import { useT } from './i18n.jsx';
+import { track } from '../../lib/track.js';
 
 // Modal de código postal del comparador y de las fichas de producto. El CP se
 // recuerda en este navegador (`qf-cp`).
@@ -22,7 +23,17 @@ export function readCp() {
 const CP_EVENT = 'qf-cp';
 
 export function saveCp(cp) {
+  const previous = readCp();
   try { localStorage.setItem(CP_KEY, cp); } catch {}
+  // Solo provincia (2 primeras cifras) y comunidad: el CP entero no va a GA.
+  if (previous !== cp) {
+    track('set_postal_code', {
+      region: regionFromPostalCode(cp) ?? '',
+      province_code: cp.slice(0, 2),
+      first_time: !previous,
+      stores_count: storesForPostalCode(cp).length,
+    });
+  }
   window.dispatchEvent(new CustomEvent(CP_EVENT, { detail: cp }));
 }
 

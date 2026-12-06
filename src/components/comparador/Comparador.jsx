@@ -10,6 +10,7 @@ import KitchenPicks from './KitchenPicks.jsx';
 import { withAds, useGridColumns, AdWide } from './AdInFeed.jsx';
 import PostalModal, { readCp, saveCp, useCpChange } from './PostalModal.jsx';
 import { LangProvider, useT } from './i18n.jsx';
+import { track } from '../../lib/track.js';
 
 // Comparador de precios entre supermercados (isla React de / y /ca/comparador/).
 // Busca en los catálogos reales de Supabase (comparadorApi.js) solo en los
@@ -137,12 +138,26 @@ function ComparadorPage({ mode }) {
     setFailed([]);
     setPending(stores);
     setVisible(PAGE);
+    // GA4 `search`: una vez por búsqueda, cuando han respondido todos los súper.
+    const tally = { left: stores.length, results: 0, withResults: 0, failed: 0 };
     searchAllStores({
       query: q, cp, stores, limit: 12, signal: ctrl.signal, lang: t.lang,
       onStore: (store, products) => {
         if (products) setByStore((prev) => ({ ...prev, [store]: products }));
         else setFailed((prev) => [...prev, store]);
         setPending((prev) => prev.filter((s) => s !== store));
+        if (ctrl.signal.aborted) return;
+        if (products) { tally.results += products.length; if (products.length) tally.withResults += 1; } else tally.failed += 1;
+        if (--tally.left === 0) {
+          track('search', {
+            search_term: q.slice(0, 100),
+            search_scope: 'all',
+            results_count: tally.results,
+            stores_with_results: tally.withResults,
+            stores_count: stores.length,
+            stores_failed: tally.failed,
+          });
+        }
       },
     });
     return () => ctrl.abort();
@@ -187,7 +202,6 @@ function ComparadorPage({ mode }) {
 
   const loading = pending.length > 0;
   const answered = zoneStores.length - pending.length;
-
   const openStore = ({ store, offers }) => {
     setFocused(false);
     searchRef.current?.blur();
@@ -233,6 +247,7 @@ function ComparadorPage({ mode }) {
     const clean = query.trim();
     if (clean.length < 2) { e.preventDefault(); return; }
     const wanted = storeIntent(clean);
+    track('compare_click', { search_term: clean.slice(0, 100), from: isSearchPage ? 'search' : 'home', opens_store: wanted?.store ?? '' });
     if (wanted) { e.preventDefault(); openStore(wanted); return; }
     setFocused(false);
   };

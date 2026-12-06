@@ -5,6 +5,7 @@ import { CATALOG_OFFERS, offersPagePath } from '../../lib/ofertas.js';
 import { dropsPagePath, hasDrops } from '../../lib/bajadas.js';
 import { Icon, ProductCard, SkeletonCard, StoreLogo } from './ui.jsx';
 import { useT } from './i18n.jsx';
+import { track } from '../../lib/track.js';
 import { withAds, useGridColumns } from './AdInFeed.jsx';
 import NavZoneChip, { useNavSlot } from './NavZoneChip.jsx';
 
@@ -227,6 +228,7 @@ export default function StoreBrowser({ storeKey, heading, categoryId, offersOnly
       : fetchStoreProducts({ store: storeKey, cp, ids, order, limit: PAGE, signal: ctrl.signal, lang: t.lang, offersOnly: showOffers });
     load
       .then((res) => {
+        if (searched) track('search', { search_term: searched.slice(0, 100), search_scope: 'store', store: storeKey, results_count: res.products.length });
         setItems(res.products);
         setTotal(res.total);
         setHasMore(res.rowCount === PAGE);
