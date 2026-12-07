@@ -22,6 +22,51 @@ export const NOTICIAS = [
     href: '/noticias/economia-explicada/como-ahorrar-en-la-compra/',
   },
   {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "Ahorramas en Talavera: dónde está la nueva tienda y qué ofrece",
+    "entradilla": "El nuevo Ahorramas de avenida de Portugal, 44–46, suma seis mostradores de frescos. Consulta horario, servicios y productos para la compra de Navidad.",
+    "actualizado": "2026-12-07",
+    "minutos": 3,
+    "href": "/noticias/economia-explicada/ahorramas-talavera-avenida-portugal-navidad/"
+  },
+  {
+    "seccion": "Navidad",
+    "tipo": "Noticia",
+    "titulo": "Galets y caldo en Bonpreu i Esclat: qué ofertas compensan hasta el 14 de diciembre",
+    "entradilla": "Comparamos el precio por kilo de los galets de Bonpreu y El Pavo y explicamos cómo funciona el lote de caldo de 4,99 €.",
+    "actualizado": "2026-12-07",
+    "minutos": 3,
+    "href": "/noticias/economia-explicada/bonpreu-esclat-galets-caldo-diciembre/"
+  },
+  {
+    "seccion": "Navidad",
+    "tipo": "Noticia",
+    "titulo": "Ofertas de Consum en diciembre: qué se descuenta hoy y qué va al cheque",
+    "entradilla": "Cuatro productos del catálogo de Consum para distinguir el ahorro inmediato del saldo del Cheque Regalo y comprobar cuándo termina cada oferta.",
+    "actualizado": "2026-12-07",
+    "minutos": 3,
+    "href": "/noticias/economia-explicada/consum-catalogo-diciembre-descuento-cheque-regalo/"
+  },
+  {
+    "seccion": "Navidad",
+    "tipo": "Guía",
+    "titulo": "Sobras de Navidad: cómo guardarlas, congelarlas y recalentarlas",
+    "entradilla": "Cuándo refrigerar las sobras de la cena, qué hacer si han estado dos horas fuera y cómo guardar porciones sin volver a calentar toda la fuente.",
+    "actualizado": "2026-12-07",
+    "minutos": 3,
+    "href": "/noticias/economia-explicada/guardar-sobras-cena-navidad/"
+  },
+  {
+    "seccion": "Navidad",
+    "tipo": "Guía",
+    "titulo": "Alérgenos en la compra de Navidad: cómo leer etiquetas y fichas online",
+    "entradilla": "Qué significan los ingredientes destacados y el aviso «puede contener», y dónde pedir información si compras en un mostrador o por internet.",
+    "actualizado": "2026-12-07",
+    "minutos": 3,
+    "href": "/noticias/economia-explicada/alergenos-etiquetas-compra-navidad/"
+  },
+  {
     "seccion": "Navidad",
     "tipo": "Noticia",
     "titulo": "HiperDino lanza su campaña de Navidad en Canarias: cómo consultar las ofertas de tu isla",
