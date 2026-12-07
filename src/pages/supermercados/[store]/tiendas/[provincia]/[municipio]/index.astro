@@ -59,7 +59,12 @@ const festivoText = (f) => {
     : `El ${fechaDia(f.date).toLowerCase()} cierran ${known} de las ${n} tiendas; del resto no hay horario publicado.`;
 };
 
-const faqs = [
+const noHours = !!chain.noHours;
+const addresses = `${lista(stores.slice(0, 5).map((s) => s.address))}${n > 5 ? ', entre otras' : ''}`;
+const faqs = noHours ? [
+  { q: `¿Cuántos ${name} hay en ${city.name}?`, a: `Hay ${tiendas(n)} de ${name} en ${city.name} (${province.name}): ${addresses}.` },
+  { q: `¿Qué horario tiene ${name} en ${city.name}?`, a: `${name} no publica el horario de sus tiendas en su localizador, así que no lo mostramos. Confírmalo con la tienda antes de ir.` },
+] : [
   { q: `¿Abre hoy ${name} en ${city.name}?`, a: chain.weeklyOnly && knownToday ? `Según ${chain.hoursBasis ?? 'el horario habitual'}: ${todayText} Los festivos locales pueden cambiar este horario.` : todayText },
   { q: `¿Cuántos ${name} hay en ${city.name}?`, a: `Hay ${tiendas(n)} de ${name} en ${city.name} (${province.name}): ${lista(stores.slice(0, 5).map((s) => s.address))}${n > 5 ? ', entre otras' : ''}.` },
   { q: `¿Abre ${name} el domingo en ${city.name}?`, a: `${sundayText} La ficha de cada tienda muestra los horarios disponibles de la semana actual.${chain.sinFestivos ? ` Las aperturas festivas quedan sin confirmar.` : ''}` },
@@ -69,10 +74,10 @@ const faqs = [
 <TiendasShell
   chain={chain}
   rootClass="qt-local"
-  title={`${name} ${city.name}: ${tiendas(n)}, ${chain.weeklyOnly ? (chain.hoursLabel ?? 'horario habitual') : `horario hoy (${fechaCorta(today)})`} y ${chain.sinFestivos ? 'domingo' : 'festivos'} | QuéFalta`}
-  description={chain.weeklyOnly ? `${tiendas(n)} de ${name} en ${city.name} (${province.name}): ${lista(stores.slice(0, 3).map((s) => s.address))}. Consulta el ${chain.hoursLabel ?? 'horario habitual'} y cómo llegar. Confirma los festivos antes de ir.` : `${tiendas(n)} de ${name} en ${city.name} (${province.name}): ${lista(stores.slice(0, 3).map((s) => s.address))}. Horario de hoy ${fechaCorta(today)}, ${chain.sinFestivos ? 'domingos' : 'domingos y festivos'} comprobados ${chain.checkFrequency ?? 'a diario'}.`}
+  title={noHours ? `${name} ${city.name}: ${tiendas(n)}, dirección y cómo llegar | QuéFalta` : `${name} ${city.name}: ${tiendas(n)}, ${chain.weeklyOnly ? (chain.hoursLabel ?? 'horario habitual') : `horario hoy (${fechaCorta(today)})`} y ${chain.sinFestivos ? 'domingo' : 'festivos'} | QuéFalta`}
+  description={noHours ? `${tiendas(n)} de ${name} en ${city.name} (${province.name}): ${lista(stores.slice(0, 3).map((s) => s.address))}. Dirección, mapa y otros supermercados cerca.` : chain.weeklyOnly ? `${tiendas(n)} de ${name} en ${city.name} (${province.name}): ${lista(stores.slice(0, 3).map((s) => s.address))}. Consulta el ${chain.hoursLabel ?? 'horario habitual'} y cómo llegar. Confirma los festivos antes de ir.` : `${tiendas(n)} de ${name} en ${city.name} (${province.name}): ${lista(stores.slice(0, 3).map((s) => s.address))}. Horario de hoy ${fechaCorta(today)}, ${chain.sinFestivos ? 'domingos' : 'domingos y festivos'} comprobados ${chain.checkFrequency ?? 'a diario'}.`}
   heading={`${name} en ${city.name}`}
-  lead={`${tiendas(n)} de ${name} en ${city.name}, ${province.name}. Dirección y horario de cada una.`}
+  lead={`${tiendas(n)} de ${name} en ${city.name}, ${province.name}. ${noHours ? 'Dirección y ubicación' : 'Dirección y horario'} de cada una.`}
   checked={data.checked}
   crumbs={[{ name: 'Tiendas', url: BASE }, { name: province.name, url: province.url }, { name: city.name, url: city.url }]}
   faqs={faqs}
@@ -89,16 +94,16 @@ const faqs = [
         <article class="qt-card qt-card-link">
           <p class="qt-card-meta"><b>{s.cp}</b> {s.format && `· ${s.format}`} {s.parking && '· Parking'} {s.readyMeals && `· ${chain.readyMealsLabel ?? 'Listo para comer'}`}</p>
           <h3 class="qt-card-title"><a href={s.url}>{s.address}</a></h3>
-          <HoyAbre store={s} />
+          {!noHours && <HoyAbre store={s} />}
           {s.originalHours && <p class="qt-card-meta">Horario original: {s.originalHours}</p>}
           {avisoEstado(s, today) && <p class="qt-card-meta">{avisoEstado(s, today)}</p>}
-          <p class="qt-card-desc">{chain.sinFestivos ? 'Ver horario y cómo llegar' : 'Ver horario, festivos y cómo llegar'}</p>
+          <p class="qt-card-desc">{noHours ? 'Ver dirección y cómo llegar' : chain.sinFestivos ? 'Ver horario y cómo llegar' : 'Ver horario, festivos y cómo llegar'}</p>
         </article>
       ))}
     </div>
   </section>
 
-  <DomingoFestivos stores={stores} city={city.name} today={today} single={n === 1} />
+  {!noHours && <DomingoFestivos stores={stores} city={city.name} today={today} single={n === 1} />}
 
   {others.map((o) => (
     <section class="qt-panel">

@@ -62,6 +62,11 @@ export const CATALOG_OFFERS = {
   },
   aldi: { cols: 'promo_name,promo_base_price', filter: 'or=(promo_name.not.is.null,promo_base_price.not.is.null)' },
   hiperdino: { cols: 'promo_base_price', filter: 'promo_base_price=not.is.null' },
+  // Hiperber: promo_name es siempre «OFERTA»; el tipo y la etiqueta salen del
+  // texto («Descuento de 50% en la 2 Unidad», «Pague 2 unidades y llevese 3
+  // Unidades») o del precio anterior (descuento directo). En los lotes
+  // promo_price es 0: parseOffer lo ignora.
+  hiperber: { cols: 'promo_text,promo_price,promo_base_price', filter: 'promo_type=not.is.null' },
   // Dia: la oferta (y su precio) cambia por comunidad. `regional_offers` guarda
   // la de cada una; `offer_regions` null = en todas (sync-dia.mjs).
   dia: {
@@ -183,7 +188,11 @@ function textCa(text) {
     .replace(/Lote oferta a/g, 'Lot estalvi a')
     .replace(/euros\/lote/g, 'euros/lot')
     .replace(/unidades a/g, 'unitats a')
-    .replace(/^Antes /, 'Abans ');
+    .replace(/^Antes /, 'Abans ')
+    // Hiperber.
+    .replace(/^Oferta Descuento$/, 'Oferta amb descompte')
+    .replace(/^Descuento de (\d+)% en la (\d+) Unidad$/i, 'Descompte del $1% en la $2a unitat')
+    .replace(/^Pague (\d+) unidades y ll[eé]vese (\d+) Unidades$/i, "Paga'n $1 i emporta-te'n $2");
 }
 
 /** Etiqueta corta para la tarjeta («−30 % 2ª ud.», «3x2», «−10 %»). */
@@ -198,6 +207,11 @@ function badgeFor(text, lang) {
   if (m) return `−${m[1]} %`;
   m = text.match(/(\d+) unidades a ([\d.,]+) EUR/);
   if (m) return lang === 'ca' ? `${m[1]} per ${euro.format(Number(m[2]))}` : `${m[1]} por ${euro.format(Number(m[2]))}`;
+  // Hiperber: «Descuento de 50% en la 2 Unidad», «Pague 2 unidades y llevese 3 Unidades».
+  m = text.match(/^Descuento de (\d+)% en la (\d+) Unidad$/i);
+  if (m) return lang === 'ca' ? `${m[2]}a unitat −${m[1]} %` : `${m[2]}ª ud. −${m[1]} %`;
+  m = text.match(/^Pague (\d+) unidades y ll[eé]vese (\d+) Unidades$/i);
+  if (m) return `${m[2]}x${m[1]}`;
   m = text.match(/Lote oferta a ([\d.,]+) euros/);
   if (m) return lang === 'ca' ? `Lot a ${euro.format(num(m[1]))}` : `Lote a ${euro.format(num(m[1]))}`;
   return null;
@@ -230,6 +244,10 @@ function badgeFromName(name, kind, lang) {
 /** Tipo de promo por su nombre o texto, para las cadenas sin KIND_BY_NAME. */
 function kindFromText(text) {
   const t = text.toLowerCase();
+  // Hiperber: «Descuento de 50% en la 2 Unidad» (2ª u otra unidad), «Pague 2 unidades y llevese 3».
+  const nth = t.match(/^descuento de \d+% en la (\d+) unidad$/);
+  if (nth) return nth[1] === '2' ? 'segunda' : 'lote';
+  if (/^pague \d+ unidades y ll[eé]vese \d+ unidades$/.test(t)) return 'regalo';
   if (/(^|[^\d])2\s*(ª|a|da)\s*(u\b|ud\b|unidad|al\b)|segunda (unidad|al)/.test(t)) return 'segunda';
   if (/\b\d+\s*x\s*[\d.,]+\s*€|\blote|\bpack\b/.test(t)) return 'lote';
   // «3x2» sí; «12x33» o «6x200» (Dia) son el formato del pack, no un regalo.

@@ -52,6 +52,8 @@ const nNational = stores.filter((s) => !s.regions).length;
 const nombres = (list) => list.map((s) => s.name).join(', ').replace(/, ([^,]*)$/, ' y $1');
 const nacionales = stores.filter((s) => !s.regions);
 const regionales = stores.filter((s) => s.regions);
+// Cadenas que solo están en la web (todavía no en la app publicada).
+const webOnly = stores.filter((s) => s.webOnly);
 
 const TABS = [
   { id: 'catalogo', label: 'Catálogo', count: total, sub: 'Precios por secciones' },
@@ -120,7 +122,7 @@ const fmt = (iso) => {
 };
 ---
 <Layout
-  title="21 supermercados: catálogos, ofertas, folletos y tiendas | QuéFalta"
+  title={`${total} supermercados: catálogos, ofertas, folletos y tiendas | QuéFalta`}
   description={`Catálogo con precios de ${total} supermercados de España, ofertas de la semana de ${nOffers} cadenas, folletos y dónde está cada una. Compara precios gratis y haz tu lista de la compra.`}
   alternates={{ es: '/supermercados/', ca: '/ca/supermercats/' }}
   jsonld={jsonld}
@@ -411,7 +413,7 @@ const fmt = (iso) => {
           <h3>Lista de la compra compartida</h3>
           <p>
             En la app de QuéFalta para iPhone y Android añades productos de cualquiera de estos
-            supermercados a una lista que toda tu casa ve y edita en tiempo real, ordenada por
+            supermercados{webOnly.length > 0 && ` (salvo ${nombres(webOnly)}, que de momento solo está${webOnly.length > 1 ? 'n' : ''} en la web)`} a una lista que toda tu casa ve y edita en tiempo real, ordenada por
             pasillos y con el total estimado de la cesta. <a href="/como-funciona/">Así funciona</a>.
           </p>
         </li>

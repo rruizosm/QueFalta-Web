@@ -289,6 +289,25 @@ export const TIENDA_CADENAS = {
     /** Atribución obligatoria de datos de terceros. */
     credit: { text: 'Algunas ubicaciones proceden de CartoCiudad, © Instituto Geográfico Nacional (CC BY 4.0).', url: 'https://www.cartociudad.es/' },
   },
+  hiperber: {
+    id: 'hiperber',
+    name: 'Hiperber',
+    base: '/supermercados/hiperber/tiendas/',
+    sourcePage: 'https://hiperber.com/supermercados-hiperber/',
+    minStores: 65,
+    uppercaseAddresses: false,
+    area: 'la provincia de Alicante',
+    showOfficialName: true,
+    priceNote: 'en la tienda online (centro de Elche)',
+    /**
+     * Su localizador no publica horarios (todas las fichas vienen vacías): las
+     * páginas no deben afirmar horas, aperturas en domingo ni «abre hoy».
+     */
+    noHours: true,
+    directoryNote: 'Tiendas del localizador oficial de Hiperber, todas en la provincia de Alicante. Hiperber no publica el horario de sus tiendas, así que aquí solo figuran la dirección y la ubicación: confirma el horario con la tienda antes de ir.',
+    /** Atribución obligatoria de datos de terceros. */
+    credit: { text: 'Una ubicación corregida con CartoCiudad, © Instituto Geográfico Nacional (CC BY 4.0).', url: 'https://www.cartociudad.es/' },
+  },
   bonarea: {
     id: 'bonarea',
     name: 'bonÀrea',

@@ -633,4 +633,36 @@ export const STORES = [
       },
     ],
   },
+  // Hiperber está en la web pero todavía no en la app publicada: sus textos
+  // hablan solo de la web (regla de oro de arriba).
+  {
+    slug: 'hiperber',
+    name: 'Hiperber',
+    /** Solo en la web: sin frases sobre la app (supermercados/[store] e índice). */
+    webOnly: true,
+    logo: '/stores/hiperber.webp',
+    title: 'Catálogo y ofertas de Hiperber en Alicante | QuéFalta',
+    description:
+      'Consulta gratis el catálogo de Hiperber, el supermercado de Elche: unos 7.000 productos de su tienda online con precio, formato, precio por kilo y ofertas.',
+    summary:
+      'Unos 7.000 productos de su tienda online, con precios y ofertas del centro de Elche o de Paiporta según tu código postal.',
+    intro:
+      'Hiperber es una cadena de supermercados nacida en Elche con tiendas en la provincia de Alicante. En la web de QuéFalta puedes consultar unos 7.000 productos de su tienda online, con su precio, formato y precio por kilo o litro, ver sus ofertas y comparar cada producto con el resto de supermercados de tu zona.',
+    datos: [
+      'Unos 7.000 productos de la tienda online de Hiperber, con imagen, marca, formato y precio.',
+      'Precios y ofertas del centro online de Elche; con un código postal de Valencia, los del centro de Paiporta.',
+      'Ofertas con su precio anterior y promociones por unidades («2ª unidad», «3x2»), con las condiciones que publica la cadena.',
+      'Ingredientes, alérgenos y valores nutricionales solo en los productos en los que Hiperber los publica.',
+    ],
+    faqs: [
+      {
+        q: '¿Los precios de Hiperber son los de mi tienda?',
+        a: 'Son los de la tienda online de Hiperber, que publica un catálogo por centro. QuéFalta muestra el del centro de Elche y, para códigos postales de la provincia de Valencia, el de Paiporta. El surtido y el precio pueden cambiar en cada tienda física, así que el importe final es el que indique Hiperber al comprar.',
+      },
+      {
+        q: '¿Qué ofertas de Hiperber aparecen en QuéFalta?',
+        a: 'Las que Hiperber publica en su tienda online: descuentos directos con el precio anterior y promociones por unidades, como la segunda unidad con descuento o «lleve 3 y pague 2». En las promociones por unidades el precio que se muestra es el de una unidad suelta; el ahorro depende de comprar las unidades que pide la oferta.',
+      },
+    ],
+  },
 ];

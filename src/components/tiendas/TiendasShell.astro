@@ -87,7 +87,7 @@ const schemas = [
     )}
 
     <p class="qt-disclaimer">
-      Direcciones y horarios del <a href={chain.sourcePage} target="_blank" rel="noopener nofollow">localizador oficial de {chain.name}</a>,
+      {chain.noHours ? 'Direcciones' : 'Direcciones y horarios'} del <a href={chain.sourcePage} target="_blank" rel="noopener nofollow">localizador oficial de {chain.name}</a>,
       leídos el <time datetime={checked}>{fechaLarga(checked)}</time>. Pueden cambiar: confírmalos en la fuente
       oficial antes de desplazarte. ¿Ves un dato mal? <a href="mailto:contacto@quefalta.es">Avísanos</a>.
       QuéFalta no está afiliada, asociada ni patrocinada por {chain.name}.

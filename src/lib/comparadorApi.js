@@ -5,7 +5,7 @@
 // (BM, Lidl). Sin supabase-js: son POST/GET planos a PostgREST.
 
 import {
-  REGION_CATALOG_NAME, regionFromPostalCode, consumZone, plusfrescCenter, bmReferencePostalCode,
+  REGION_CATALOG_NAME, regionFromPostalCode, consumZone, plusfrescCenter, bmReferencePostalCode, hiperberLocation,
 } from '../data/comparadorZonas.js';
 import { catalanToSpanish } from '../data/glosarioCatala.js';
 import { CATALOG_OFFERS, OFFER_STORES, parseOffer } from './ofertas.js';
@@ -39,7 +39,7 @@ export const rest = async (path, options) => (await restResponse(path, options))
 
 const BASE_COLS = 'id,display_name,thumbnail,unit_price,price_per_unit,price_per_unit_unit';
 // `packaging` y `price_format` no existen en todas las tablas.
-const WITH_PACKAGING = new Set(['ahorramas', 'alcampo', 'aldi', 'ametller', 'bm', 'esclat', 'condis', 'consum', 'eljamon', 'gadis', 'hiperdino', 'lidl', 'mercadona', 'sorli']);
+const WITH_PACKAGING = new Set(['ahorramas', 'alcampo', 'aldi', 'ametller', 'bm', 'esclat', 'condis', 'consum', 'eljamon', 'gadis', 'hiperber', 'hiperdino', 'lidl', 'mercadona', 'sorli']);
 const EXTRA_COLS = { mercadona: 'regional_prices', carrefour: 'regional_prices', consum: 'regional_prices', plusfresc: 'center_prices' };
 
 // Cadenas con catálogo propio en catalán: el resto solo tiene el castellano.
@@ -47,7 +47,7 @@ export const CATALAN_PRODUCTS = new Set(['mercadona', 'esclat', 'bonarea', 'sorl
 const CATALAN_CATEGORIES = new Set(['esclat', 'bonarea', 'sorli', 'condis', 'ametller', 'plusfresc']);
 
 /** Cadenas cuyo precio cambia con el código postal en nuestros datos. */
-export const REGIONAL_STORES = new Set(['mercadona', 'carrefour', 'consum', 'plusfresc', 'lidl', 'bm']);
+export const REGIONAL_STORES = new Set(['mercadona', 'carrefour', 'consum', 'plusfresc', 'lidl', 'bm', 'hiperber']);
 
 export function columnsFor(store, lang) {
   const cols = [BASE_COLS];
@@ -68,6 +68,10 @@ const RPC = {
   gadis: 'search_gadis_products', froiz: 'search_froiz_products', ahorramas: 'search_ahorramas_products',
   hiperdino: 'search_hiperdino_products',
 };
+
+/** Hiperber guarda una fila por centro de su tienda online: filtro PostgREST
+ *  del centro del CP (comparadorZonas.hiperberLocation). Vacío en el resto. */
+export const locationFilter = (store, cp) => (store === 'hiperber' ? `location_id=eq.${encodeURIComponent(hiperberLocation(cp))}` : '');
 
 /* ───────────────────── Resolución de tienda por CP ───────────────────── */
 
@@ -265,6 +269,10 @@ export async function searchStore(store, query, cp, { limit, signal, lang = 'es'
     rows = await rest(`rpc/search_bm_products?select=${cols}`, {
       body: { p_query: term, p_location_id: location, p_order: 'relevance', p_limit: limit, p_offset: 0 }, signal,
     });
+  } else if (store === 'hiperber') {
+    rows = await rest(`rpc/search_hiperber_products?select=${cols}`, {
+      body: { p_query: term, p_location_id: hiperberLocation(cp), p_order: 'relevance', p_limit: limit, p_offset: 0 }, signal,
+    });
   } else if (store === 'eljamon') {
     // El Jamón no tiene RPC de búsqueda (la app también consulta la tabla).
     const words = norm(term).split(/\s+/).filter((w) => w.length > 2 && !NOISE.has(w)).slice(0, 4);
@@ -308,7 +316,7 @@ pack brik brick botella bote lata tarro bolsa caja paquete garrafa envase docena
 bandeja malla pet vidrio cristal formato bipack indivisible tetra tetrabrik
 hacendado deliplus carrefour auchan alcampo producto dia consum eroski
 caprabo condis bonpreu esclat bonarea sorli ametller origen plusfresc gadis froiz
-ahorramas hiperdino aldi lidl mercadona milbona bm mercado classic original marca
+ahorramas hiperdino hiperber aldi lidl mercadona milbona bm mercado classic original marca
 `.trim().split(/\s+/));
 
 // Variantes que cambian el producto: deben coincidir en ambos sentidos
@@ -396,6 +404,7 @@ export const TABLES = {
   consum: 'consum', eroski: 'eroski', esclat: 'bonpreu', bonarea: 'bonarea', sorli: 'sorli',
   caprabo: 'caprabo', condis: 'condis', ametller: 'ametller', plusfresc: 'plusfresc', gadis: 'gadis',
   froiz: 'froiz', ahorramas: 'ahorramas', eljamon: 'eljamon', hiperdino: 'hiperdino', bm: 'bm', lidl: 'lidl',
+  hiperber: 'hiperber',
 };
 
 const ORDERS = {
@@ -436,7 +445,9 @@ export async function fetchCategoryTree(store, cp, signal, lang = 'es') {
     path = 'mercadona_categories?select=id,name,parent_id,sort_order&published=eq.true&order=id';
   } else {
     const nameCols = lang === 'ca' && CATALAN_CATEGORIES.has(store) ? 'name,name_ca' : 'name';
-    path = `${TABLES[store]}_categories?select=id,${nameCols},parent_id,product_count&published=eq.true&order=id`;
+    const scoped = locationFilter(store, cp);
+    if (scoped) scope = `${store}:${hiperberLocation(cp)}:${lang}`;
+    path = `${TABLES[store]}_categories?select=id,${nameCols},parent_id,product_count&published=eq.true${scoped ? `&${scoped}` : ''}&order=id`;
   }
   if (treeCache.has(scope)) return treeCache.get(scope);
 
@@ -566,6 +577,8 @@ export async function fetchStoreProducts({ store, cp, ids, order = 'name', offse
   } else if (['mercadona', 'carrefour', 'dia', 'consum'].includes(store)) {
     const region = REGION_CATALOG_NAME[regionFromPostalCode(cp)];
     if (region) filters.push(`or=${encodeURIComponent(`(regions.is.null,regions.eq.{},regions.cs.{${JSON.stringify(region)}})`)}`);
+  } else if (store === 'hiperber') {
+    filters.push(locationFilter(store, cp), 'available=eq.true');
   } else if (store === 'plusfresc') {
     filters.push(`or=${encodeURIComponent(`(centers.is.null,centers.eq.{},centers.cs.{${JSON.stringify(plusfrescCenter(cp))}})`)}`);
   }

@@ -90,9 +90,9 @@ if (v) {
 // Cadenas cuyo precio u oferta cambia según la zona: se avisa de la referencia.
 const CITY: Record<string, string> = {
   '28013': 'Madrid', '08006': 'Barcelona', '48001': 'Bilbao', '46001': 'València',
-  '15001': 'A Coruña', '41001': 'Sevilla', '35001': 'Las Palmas',
+  '15001': 'A Coruña', '41001': 'Sevilla', '35001': 'Las Palmas', '03203': 'Elche',
 };
-const ZONAL = new Set(['carrefour', 'consum', 'plusfresc', 'lidl', 'bm', 'dia']);
+const ZONAL = new Set(['carrefour', 'consum', 'plusfresc', 'lidl', 'bm', 'dia', 'hiperber']);
 const zoneCity = ZONAL.has(store) ? CITY[cp] : null;
 
 const kinds = KIND_ORDER.filter((k) => data.counts[k] > 0).map((k) => ({ k, count: data.counts[k] }));

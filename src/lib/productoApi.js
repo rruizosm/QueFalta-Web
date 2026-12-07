@@ -8,7 +8,7 @@ import { catalogFoodIndex } from './indiceAlimentario.js';
 import { DROP_COLS, hasDrops } from './bajadas.js';
 import { fichaSlug, hasCatalanFicha } from './fichas.js';
 import {
-  CATALAN_PRODUCTS, TABLES, columnsFor, lastLocationChanges, resolveBmLocation, resolveLidlStore, rest, toProduct, valid,
+  CATALAN_PRODUCTS, TABLES, columnsFor, lastLocationChanges, locationFilter, resolveBmLocation, resolveLidlStore, rest, toProduct, valid,
 } from './comparadorApi.js';
 
 /* ───────────────────────────── Rutas ───────────────────────────── */
@@ -131,6 +131,8 @@ const DETAIL_COLS = {
   eljamon: 'brand,ean,category_name,description,ingredients,allergens,nutrition,conservation,promo_name,promo_text,gluten_free_label',
   bm: 'brand,ean,category_name,ingredients,allergens,nutrition,conservation,promo_name,promo_text,gluten_free_label',
   lidl: 'brand,ean,category_name,promo_name,promo_text,gluten_free_label',
+  // promo_name de Hiperber es siempre «OFERTA»: la oferta se explica con promo_text.
+  hiperber: 'brand,ean,category_name,ingredients,allergens,nutrition,conservation,promo_text,gluten_free_label',
 };
 
 // Enlace a la ficha en la web de la cadena: columna que lo guarda y cómo se
@@ -140,13 +142,14 @@ const STORE_URL_COL = {
   mercadona: 'raw->>share_url', carrefour: 'raw->>url', dia: 'raw->>url', condis: 'raw->>url',
   ametller: 'raw->>slugUrl', bonarea: 'raw->>urlFriendly', hiperdino: 'raw->>url_key',
   gadis: 'raw->>slug', froiz: 'raw->>slug', aldi: 'raw->>productSlug',
-  bm: 'product_url', eljamon: 'product_url',
+  bm: 'product_url', eljamon: 'product_url', hiperber: 'product_url',
 };
 
 const STORE_URL = {
   mercadona: { host: 'tienda.mercadona.es' },
   bm: { host: 'www.online.bmsupermercados.es' },
   eljamon: { host: 'www.supermercadoseljamon.com' },
+  hiperber: { host: 'tienda.hiperber.com' },
   ametller: { host: 'www.ametllerorigen.com' },
   bonarea: { host: 'www.bonarea-online.com' },
   carrefour: { host: 'www.carrefour.es', build: (v) => `https://www.carrefour.es${v}` },
@@ -299,6 +302,8 @@ async function sourceFor(store, cp, signal) {
     const location = cp ? await resolveBmLocation(cp, signal).catch(() => null) : null;
     return location ? { table: 'bm_product_locations', filter: `location_id=eq.${encodeURIComponent(location)}`, fallback: 'bm_products' } : { table: 'bm_products' };
   }
+  // Hiperber: fila del centro del CP (o del de referencia, sin CP).
+  if (store === 'hiperber') return { table: 'hiperber_products', filter: locationFilter(store, cp ?? REFERENCE_CP.hiperber) };
   return { table: `${TABLES[store]}_products` };
 }
 

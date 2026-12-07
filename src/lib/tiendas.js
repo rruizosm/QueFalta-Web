@@ -177,7 +177,10 @@ async function loadChain(chain, today) {
     hours.get(h.external_id).push(toDay(h, statusById.get(h.external_id)));
   }
   const withFutureHours = [...hours.values()].filter((days) => days.some((day) => day[0] >= today)).length;
-  if (chain.partialHours) {
+  if (chain.noHours) {
+    // Sin horarios publicados: si aparecen filas, la cadena ha cambiado y hay que revisar las páginas.
+    if (hourRows.length) throw new Error(`Tiendas ${chain.name}: hay horarios en store_hours y la cadena está marcada sin horario.`);
+  } else if (chain.partialHours) {
     // Text-only schedules cannot be expanded into arbitrary weekdays. Require
     // their source text rather than weakening the other chains' calendar check.
     if (rows.some((row) => !row.hours_text?.original?.trim())) throw new Error(`Tiendas ${chain.name}: falta el horario original.`);

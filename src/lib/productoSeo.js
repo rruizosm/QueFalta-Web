@@ -16,7 +16,7 @@ import {
 } from './comparadorApi.js';
 import { EAN_STORES, detailColumns, detailScore, eanVariants, toDetail } from './productoApi.js';
 import { markGenerated } from './fichas.js';
-import { CATALAN_PRODUCTS, lastLocationChanges, resolveBmLocation } from './comparadorApi.js';
+import { CATALAN_PRODUCTS, lastLocationChanges, locationFilter, resolveBmLocation } from './comparadorApi.js';
 import { DROP_COLS, hasDrops } from './bajadas.js';
 
 /**
@@ -35,6 +35,11 @@ const STORE_ORDER = STORES.map((s) => s.key);
 
 // Ficha de la cadena (no la de una tienda concreta) para Lidl y BM.
 const tableOf = (store) => (store === 'lidl' ? 'lidl_products' : store === 'bm' ? 'bm_products' : `${TABLES[store]}_products`);
+// Hiperber guarda una fila por centro: solo las del centro de referencia.
+const scopeOf = (store) => {
+  const filter = locationFilter(store, REFERENCE_CP[store]);
+  return filter ? `&${filter}` : '';
+};
 
 async function withRetries(fn) {
   for (let attempt = 1; ; attempt += 1) {
@@ -105,7 +110,7 @@ async function fetchDetails(wanted, lang = 'es') {
       const chunk = ids.slice(i, i + BATCH);
       tasks.push(async () => {
         const list = encodeURIComponent(`(${chunk.map((id) => JSON.stringify(id)).join(',')})`);
-        const rows = await withRetries(() => rest(`${tableOf(store)}?select=${cols}&id=in.${list}&published=eq.true`));
+        const rows = await withRetries(() => rest(`${tableOf(store)}?select=${cols}&id=in.${list}&published=eq.true${scopeOf(store)}`));
         for (const r of rows) {
           const d = toDetail(store, r, REFERENCE_CP[store], lang);
           if (!valid(d)) continue;
@@ -132,7 +137,7 @@ async function load() {
   const groups = new Map(); // ean → Map(store → producto más barato)
   await pool(EAN_STORES.map((store) => async () => {
     const rows = await withRetries(() => restAll(
-      `${tableOf(store)}?select=${columnsFor(store, 'es')},ean&published=eq.true&ean=not.is.null&order=id.asc`,
+      `${tableOf(store)}?select=${columnsFor(store, 'es')},ean&published=eq.true&ean=not.is.null${scopeOf(store)}&order=id.asc`,
     ));
     for (const r of rows) {
       const key = eanKey(r.ean);
@@ -320,7 +325,7 @@ function loadCatalogIndex() {
     const catalogs = new Map();
     await pool(STORES.map(({ key }) => async () => {
       const brandCol = OWN_BRANDS[key] && BRAND_COLUMN.has(key) ? ',brand' : '';
-      const rows = await withRetries(() => restAll(`${tableOf(key)}?select=${columnsFor(key, 'es')}${brandCol}&published=eq.true&order=id.asc`));
+      const rows = await withRetries(() => restAll(`${tableOf(key)}?select=${columnsFor(key, 'es')}${brandCol}&published=eq.true${scopeOf(key)}&order=id.asc`));
       catalogs.set(key, rows.map((r) => {
         const p = toProduct(key, r, REFERENCE_CP[key], 'es');
         return p && brandCol ? { ...p, rawBrand: r.brand } : p;

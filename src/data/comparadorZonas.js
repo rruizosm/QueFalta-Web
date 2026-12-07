@@ -26,6 +26,7 @@ export const STORES = [
   { key: 'ahorramas', name: 'Ahorramás', logo: '/stores/ahorramas.webp' },
   { key: 'eljamon', name: 'El Jamón', logo: '/stores/eljamon.webp' },
   { key: 'hiperdino', name: 'HiperDino', logo: '/stores/hiperdino.webp' },
+  { key: 'hiperber', name: 'Hiperber', logo: '/stores/hiperber.webp' },
 ];
 
 export const STORE_BY_KEY = Object.fromEntries(STORES.map((s) => [s.key, s]));
@@ -53,7 +54,19 @@ export const STORE_REGIONS = {
   consum: ['ES-AN', 'ES-AR', 'ES-CM', 'ES-CT', 'ES-MC', 'ES-VC'],
   eroski: ['ES-AS', 'ES-AR', 'ES-CB', 'ES-CL', 'ES-CT', 'ES-GA', 'ES-IB', 'ES-NC', 'ES-PV', 'ES-RI'],
   hiperdino: ['ES-CN'],
+  // Hiperber: tiendas en Alicante y tienda online por centro (Alicante y Valencia).
+  hiperber: ['ES-VC'],
 };
+
+// Hiperber guarda el catálogo de cada centro de su tienda online
+// (hiperber_locations): Valencia usa el de Paiporta y el resto, el de Elche,
+// que es el centro de referencia de su web.
+export const HIPERBER_REFERENCE_LOCATION = '16D';
+const HIPERBER_LOCATION_BY_PROVINCE = { '46': '102' };
+/** Centro de Hiperber cuyo catálogo se muestra para un CP. */
+export const hiperberLocation = (cp) => HIPERBER_LOCATION_BY_PROVINCE[String(cp ?? '').slice(0, 2)] ?? HIPERBER_REFERENCE_LOCATION;
+// Solo provincias con centro online (Castellón no tiene).
+const HIPERBER_PROVINCES = ['03', '46'];
 
 // BM solo sincroniza un CP de referencia por provincia (retailerZones.ts).
 const BM_PROVINCES = ['01', '20', '26', '28', '31', '39', '48'];
@@ -112,7 +125,7 @@ export const REFERENCE_CP = {
   mercadona: '28013', carrefour: '28013', dia: '28013', aldi: '28013', alcampo: '28013', lidl: '28013',
   bm: '28013', froiz: '28013', ahorramas: '28013', eroski: '48001', consum: '46001',
   esclat: '08006', bonarea: '08006', sorli: '08006', caprabo: '08006', condis: '08006', ametller: '08006',
-  plusfresc: '08006', gadis: '15001', eljamon: '41001', hiperdino: '35001',
+  plusfresc: '08006', gadis: '15001', eljamon: '41001', hiperdino: '35001', hiperber: '03203',
 };
 
 export const consumZone = (cp) => CONSUM_ZONE_BY_PROVINCE[cp.slice(0, 2)] ?? null;
@@ -132,6 +145,7 @@ export function storesForPostalCode(cp) {
   if (!region) return [];
   return STORES.filter((s) => {
     if (s.key === 'bm' && !BM_PROVINCES.includes(cp.slice(0, 2))) return false;
+    if (s.key === 'hiperber' && !HIPERBER_PROVINCES.includes(cp.slice(0, 2))) return false;
     const regions = STORE_REGIONS[s.key];
     return regions == null || regions.includes(region);
   });

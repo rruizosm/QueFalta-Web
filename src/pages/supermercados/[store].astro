@@ -82,7 +82,7 @@ const catalogHeading = store.catalogHeading ?? `Catálogo${hasOffers ? ' y ofert
 // salvo que la cadena ya tenga la suya en supermercados.js.
 const catalogFaq = {
   q: `¿Dónde veo el catálogo${hasOffers ? ' y las ofertas' : ''} de ${store.name}?`,
-  a: `Aquí mismo, en la web: arriba tienes el catálogo de ${store.name} por secciones y con buscador${hasOffers ? ', y con «Ver solo ofertas» te quedas con los productos rebajados, de 2ª unidad, 3x2 o lotes' : ''}. No hace falta registrarse. Sin código postal ves los precios de una zona de referencia donde opera la cadena; con el tuyo, los de tu zona. En la app QuéFalta, además, añades los productos a una lista compartida.`,
+  a: `Aquí mismo, en la web: arriba tienes el catálogo de ${store.name} por secciones y con buscador${hasOffers ? ', y con «Ver solo ofertas» te quedas con los productos rebajados, de 2ª unidad, 3x2 o lotes' : ''}. No hace falta registrarse. Sin código postal ves los precios de una zona de referencia donde opera la cadena; con el tuyo, los de tu zona.${store.webOnly ? '' : ' En la app QuéFalta, además, añades los productos a una lista compartida.'}`,
 };
 const faqs = store.faqs.some((f) => /^¿Dónde (consulto|veo) el catálogo/.test(f.q)) ? store.faqs : [catalogFaq, ...store.faqs];
 const breadcrumbs = [
@@ -124,6 +124,13 @@ const ACCIONES = [
   'Ver la cesta ordenada por zonas del supermercado (fruta y verdura, frescos, congelados…) para recorrer la tienda una sola vez.',
   'Guardar favoritos y repetirlos en un toque desde el inicio.',
   'Elegir qué supermercados ves en tu catálogo: solo este, o combinado con los demás.',
+];
+// Cadenas que todavía no están en la app: solo lo que se puede hacer en la web.
+const ACCIONES_WEB = [
+  'Buscar en todo el catálogo y filtrar por secciones.',
+  'Ordenar por precio del envase o por precio por kilo, litro o unidad.',
+  'Ver solo los productos en oferta, con su precio anterior o la promoción por unidades.',
+  'Comparar cada producto con los supermercados de tu zona en el comparador, con tu código postal.',
 ];
 
 ---
@@ -217,7 +224,7 @@ const ACCIONES = [
     ) : <section class="cat-block">
       <h2 class="cat-h2">Qué puedes hacer</h2>
       <ul class="cat-list">
-        {ACCIONES.map((a) => <li>{a}</li>)}
+        {(store.webOnly ? ACCIONES_WEB : ACCIONES).map((a) => <li>{a}</li>)}
       </ul>
     </section>}
 

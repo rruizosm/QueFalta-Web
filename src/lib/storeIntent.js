@@ -28,6 +28,7 @@ const ALIASES = {
   ahorramas: ['ahorramas', 'ahorra mas'],
   eljamon: ['el jamon', 'eljamon', 'supermercados el jamon'],
   hiperdino: ['hiperdino', 'hiper dino'],
+  hiperber: ['hiperber', 'hiper ber', 'supermercados hiperber'],
 };
 
 const BY_ALIAS = new Map(Object.entries(ALIASES).flatMap(([key, names]) => names.map((n) => [n, key])));

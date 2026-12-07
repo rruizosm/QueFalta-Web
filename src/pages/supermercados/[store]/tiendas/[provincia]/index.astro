@@ -30,7 +30,8 @@ const sundaySummary = !domingo.total
   : domingo.abren === 0
   ? `El ${sunday} no abre ninguna tienda de la provincia.`
   : `El ${sunday} ${domingo.abren === 1 ? 'abre 1 tienda' : `abren ${domingo.abren} tiendas`} de ${domingo.total}.`;
-const sundayText = chain.weeklyOnly && domingo.total
+const noHours = !!chain.noHours;
+const sundayText = noHours ? `${name} no publica el horario de sus tiendas: confírmalo con la tienda antes de ir.` : chain.weeklyOnly && domingo.total
   ? `${domingo.abren} tiendas indican apertura el ${sunday} según ${chain.hoursBasis ?? 'su horario habitual'}.${domingo.total < n ? ' Del resto no hay horario publicado para ese día.' : ''}`
   : sundaySummary;
 const present = province.others.filter((o) => o.province);
@@ -39,6 +40,7 @@ const alone = province.others.map((o) => ({ ...o, alone: o.alone.slice(0, 12) })
 const faqs = [
   { q: `¿Cuántas tiendas de ${name} hay en ${province.name}?`, a: `Hay ${tiendas(n)} de ${name} en ${province.name}, en ${plural(nCities, 'localidad', 'localidades')}.` },
   { q: `¿Dónde hay más ${name} en ${province.name}?`, a: `En ${lista(topCities.slice(0, 3).map((c) => `${c.name} (${tiendas(c.stores.length)})`))}.` },
+  ...(noHours ? [{ q: `¿Qué horario tiene ${name} en ${province.name}?`, a: `${name} no publica el horario de sus tiendas en su localizador, así que no lo mostramos. Confírmalo con la tienda antes de ir.` }] : []),
   ...(horario ? [{ q: `¿Qué horario tiene ${name} en ${province.name}?`, a: `El horario más repetido es ${horario} (${usual.tiendas} de ${conHorario} tiendas). ${sundayText} ${chain.sinFestivos ? `${name} no publica el horario de los festivos: confírmalo antes de ir.` : 'Los festivos cambian el horario; consulta la ficha de cada tienda.'}` }] : []),
   ...(present.length ? [{ q: `¿Hay otros supermercados en ${province.name}?`, a: `Sí. En la provincia figuran ${lista(present.map((o) => `${tiendas(o.province.stores.length)} de ${o.chain.name}`))}. También puedes comparar precios de otras cadenas en el comparador de QuéFalta.` }] : []),
 ];
@@ -46,10 +48,10 @@ const faqs = [
 <TiendasShell
   chain={chain}
   rootClass="qt-zonas"
-  title={`${name} en ${province.name}: ${tiendas(n)} y horarios | QuéFalta`}
-  description={chain.weeklyOnly ? `${tiendas(n)} de ${name} en ${province.name} (${region.name}): dirección, ${chain.hoursLabel ?? 'horario habitual'} y cómo llegar, por municipio.` : `${tiendas(n)} de ${name} en ${province.name} (${region.name}), en ${plural(nCities, 'localidad', 'localidades')}: dirección, horario de hoy, ${chain.sinFestivos ? 'domingo' : 'festivos'} y servicios.`}
+  title={`${name} en ${province.name}: ${tiendas(n)}${noHours ? ' y direcciones' : ' y horarios'} | QuéFalta`}
+  description={noHours ? `${tiendas(n)} de ${name} en ${province.name} (${region.name}), en ${plural(nCities, 'localidad', 'localidades')}: dirección, mapa y cómo llegar, por municipio.` : chain.weeklyOnly ? `${tiendas(n)} de ${name} en ${province.name} (${region.name}): dirección, ${chain.hoursLabel ?? 'horario habitual'} y cómo llegar, por municipio.` : `${tiendas(n)} de ${name} en ${province.name} (${region.name}), en ${plural(nCities, 'localidad', 'localidades')}: dirección, horario de hoy, ${chain.sinFestivos ? 'domingo' : 'festivos'} y servicios.`}
   heading={`${name} en ${province.name}`}
-  lead={`${tiendas(n)} de ${name} en ${province.name}. Elige tu municipio para ver la dirección y el horario.`}
+  lead={`${tiendas(n)} de ${name} en ${province.name}. Elige tu municipio para ver la dirección${noHours ? ' y la ubicación' : ' y el horario'}.`}
   checked={data.checked}
   crumbs={[{ name: 'Tiendas', url: BASE }, { name: province.name, url: province.url }]}
   side={{
@@ -84,7 +86,7 @@ const faqs = [
   <section class="qt-panel">
     <div class="qt-panel-head">
       <p class="qt-kicker">La provincia</p>
-      <h2 class="qt-h2">A qué hora abre y dónde hay más</h2>
+      <h2 class="qt-h2">{noHours ? 'Dónde hay más' : 'A qué hora abre y dónde hay más'}</h2>
       <p class="qt-panel-lead">
         {first.name} concentra {tiendas(first.stores.length)} de las {n} de la provincia.
         {horario && ` El horario más repetido es ${horario}.`} {sundayText}
