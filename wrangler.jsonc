@@ -1,0 +1,30 @@
+// Worker de Cloudflare que sirve la mini-web de /noticias/ (dist-noticias/).
+// Ver docs/NOTICIAS-SIN-BUILD.md.
+//  · npm run noticias:preview  → solo en quefalta-noticias.<cuenta>.workers.dev (no toca quefalta.es)
+//  · npm run noticias:publicar → además en la ruta quefalta.es/noticias*
+{
+  "name": "quefalta-noticias",
+  "main": "worker-noticias/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist-noticias",
+    // /noticias/x → /noticias/x/ (trailingSlash 'always', como en Amplify).
+    "html_handling": "force-trailing-slash",
+    // Lo que no está en la mini-web lo resuelve worker-noticias/index.js.
+    "not_found_handling": "none",
+    "binding": "ASSETS",
+    // El Worker va primero: redirige /x a /x/ con 301 (no 307) antes de buscar el fichero.
+    "run_worker_first": true
+  },
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "env": {
+    "produccion": {
+      "name": "quefalta-noticias-produccion",
+      "workers_dev": false,
+      "routes": [
+        { "pattern": "quefalta.es/noticias*", "zone_name": "quefalta.es" }
+      ]
+    }
+  }
+}

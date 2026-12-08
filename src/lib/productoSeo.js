@@ -497,6 +497,13 @@ async function assignSlugs(store, ids) {
  */
 export function loadGeneratedIds() {
   if (!devFichas()) return Promise.resolve(new Map());
+  // Mini-web de noticias (scripts/build-noticias.mjs): las fichas que hay
+  // publicadas de verdad, de /datos/fichas/<súper>.json de la web en línea. Es
+  // más rápido que calcularlas y no enlaza fichas que Amplify aún no ha compilado.
+  if (process.env.QF_FICHAS_URL) {
+    idsCached ??= loadPublishedIds(process.env.QF_FICHAS_URL).catch((error) => { idsCached = null; throw error; });
+    return idsCached;
+  }
   idsCached ??= Promise.all([loadProductPages(), loadOwnBrandPages(), loadFullCatalogPages()])
     .then(async ([{ pages }, own, full]) => {
       const byStore = new Map();
@@ -514,6 +521,20 @@ export function loadGeneratedIds() {
     })
     .catch((error) => { idsCached = null; throw error; });
   return idsCached;
+}
+
+async function loadPublishedIds(base) {
+  const keys = [...new Set(STORES.map(({ key }) => key))];
+  const out = new Map();
+  await Promise.all(keys.map(async (store) => {
+    const res = await fetch(new URL(`/datos/fichas/${store}.json`, base));
+    if (res.status === 404) return;
+    if (!res.ok) throw new Error(`/datos/fichas/${store}.json: HTTP ${res.status}`);
+    const slugs = new Map(Object.entries(await res.json()));
+    out.set(store, slugs);
+    markGenerated([...slugs].map(([id, slug]) => [store, id, slug]));
+  }));
+  return out;
 }
 
 let legacyCached = null;

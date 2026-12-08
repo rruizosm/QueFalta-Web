@@ -5,3 +5,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://quefalta.es/sitemap-index.xml
+Sitemap: https://quefalta.es/noticias/sitemap-noticias.xml
