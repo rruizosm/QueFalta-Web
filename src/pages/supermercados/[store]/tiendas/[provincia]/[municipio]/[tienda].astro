@@ -5,8 +5,8 @@ import HoyAbre from '../../../../../../components/tiendas/HoyAbre.astro';
 import MapaTienda from '../../../../../../components/tiendas/MapaTienda.astro';
 import HorarioSemana from '../../../../../../components/tiendas/HorarioSemana.astro';
 import { AdStore } from '../../../../../../components/comparador/AdInFeed.jsx';
-import { cerca, distancia, horarioHabitual, loadTiendas, NEAR_KM, nombreTienda, tieneCoordenadas, zonaTienda } from '../../../../../../lib/tiendas.js';
-import { fechasSemana } from '../../../../../../lib/tiendasSemana.js';
+import { cerca, distancia, horarioHabitual, loadTiendas, NEAR_KM, nextSunday, nombreTienda, tieneCoordenadas, zonaTienda } from '../../../../../../lib/tiendas.js';
+import { diasVisibles } from '../../../../../../lib/tiendasSemana.js';
 import { SERVICIOS, TIENDA_IDS } from '../../../../../../data/tiendasCadenas.js';
 import { avisoEstado, fechaCorta, fechaDia, fechaLarga, franja, fraseDia } from '../../../../../../lib/tiendasFormato.js';
 
@@ -25,18 +25,25 @@ const { chain } = data;
 const { name: brand, base: BASE } = chain;
 const { province, cityRef: city } = store;
 const name = nombreTienda(store);
-const nearby = data.others.map((o) => ({ chain: o.chain, stores: cerca(store, o.stores), complete: o.stores.every(tieneCoordenadas) }));
+// Solo cadenas con tiendas en la provincia: un «Gadis cerca» en Sabadell es ruido.
+const nearby = data.others
+  .map((o) => ({ chain: o.chain, stores: cerca(store, o.stores), complete: o.stores.every(tieneCoordenadas), province: o.provinces.find((p) => p.code === province.code) ?? null }))
+  .filter((o) => o.province);
+const nearbyWith = nearby.filter((o) => o.stores.length > 0);
+const nearbyFar = nearby.filter((o) => !o.stores.length && tieneCoordenadas(store) && o.complete);
+const nearbyUnknown = nearby.filter((o) => !o.stores.length && !(tieneCoordenadas(store) && o.complete));
 const others = cerca(store, data.stores, 5);
 // Preguntas tal como se buscan («¿abre hoy Mercadona Adra?»), con la fecha en
 // la respuesta: el texto se escribe al compilar y debe seguir siendo cierto.
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: zonaTienda(store) }).format(new Date());
-const week = fechasSemana(today);
+const { dates: week, rolling } = diasVisibles(store.hours, today);
+const sunday = nextSunday(today);
 const weekHours = store.hours.filter((d) => d[0] >= week[0] && d[0] <= week[6]);
 const todayDay = store.hours.find((d) => d[0] === today);
 const usual = horarioHabitual(store);
 const notice = avisoEstado(store, today);
 const services = store.services.map((s) => SERVICIOS[s]).filter(Boolean);
-const sundayDay = weekHours.find((d) => d[0] === week[6]);
+const sundayDay = weekHours.find((d) => d[0] === sunday);
 const closedDays = weekHours.filter((d) => d[1] === 'c');
 
 const noHours = !!chain.noHours;
@@ -48,8 +55,8 @@ const faqs = noHours ? [
   ...(notice ? [{ q: store.status === 'new_opening' ? `¿Cuándo abre ${name}?` : `¿Está cerrado ${name}?`, a: `${notice}, según el localizador oficial de ${brand}.` }] : []),
   ...(store.originalHours ? [{ q: `¿Qué horario publica ${brand} para esta tienda?`, a: `El texto original es: «${store.originalHours}». ${chain.rollingHours ? 'Consulta el calendario publicado para cada día; no repetimos esos horarios en semanas posteriores.' : 'Solo asignamos horas a los días indicados expresamente; los demás y los festivos quedan sin confirmar.'}` }] : []),
   ...(usual && !chain.partialHours ? [{ q: `¿A qué hora abre y cierra ${name}?`, a: `Su horario habitual es ${franja([null, 'o', usual[0], usual[1], null, usual[2], usual[3]])}. Consulta el horario de esta semana para cada día. ${chain.sinFestivos ? `${brand} no publica el horario de los festivos.` : 'Los domingos y festivos puede cambiar.'}` }] : []),
-  { q: `¿Abre ${name} el domingo?`, a: sundayDay ? `${chain.weeklyOnly ? `Según ${chain.hoursBasis ?? 'el horario habitual'}: el` : 'El'} ${fechaDia(week[6]).toLowerCase()} ${fraseDia(sundayDay)}.` : `${brand} aún no ha publicado el horario del ${fechaDia(week[6]).toLowerCase()}.` },
-  ...(closedDays.length ? [{ q: `¿Qué días cierra ${name} esta semana?`, a: `En la semana del ${fechaLarga(week[0])} al ${fechaLarga(week[6])}, los cierres publicados son: ${closedDays.map((d) => fechaDia(d[0]).toLowerCase()).join(', ')}.` }] : []),
+  { q: `¿Abre ${name} el domingo?`, a: sundayDay ? `${chain.weeklyOnly ? `Según ${chain.hoursBasis ?? 'el horario habitual'}: el` : 'El'} ${fechaDia(sunday).toLowerCase()} ${fraseDia(sundayDay)}.` : `${brand} aún no ha publicado el horario del ${fechaDia(sunday).toLowerCase()}.` },
+  ...(closedDays.length ? [{ q: `¿Qué días cierra ${name} ${rolling ? 'los próximos días' : 'esta semana'}?`, a: `Del ${fechaLarga(week[0])} al ${fechaLarga(week[6])}, los cierres publicados son: ${closedDays.map((d) => fechaDia(d[0]).toLowerCase()).join(', ')}.` }] : []),
   { q: `¿Dónde está ${name}?`, a: `En ${store.address}, ${store.cp} ${store.city} (${province.name}).` },
 ];
 const jsonld = [{
@@ -82,7 +89,7 @@ const jsonld = [{
   jsonld={jsonld}
 >
   <div class="qt-store">
-    <MapaTienda store={store} />
+    <MapaTienda store={store} products={`/supermercados/${chain.id}/`} />
 
     {noHours ? (
     <section class="qt-store-hours">
@@ -93,14 +100,14 @@ const jsonld = [{
     ) : (
     <section class="qt-store-hours">
       <p class="qt-kicker">Horario</p>
-      <h2 class="qt-h2">{chain.rollingHours ? 'Horario publicado para esta semana' : chain.weeklyOnly ? 'Horario habitual de esta semana' : 'Horario de esta semana'}</h2>
+      <h2 class="qt-h2">{chain.rollingHours ? 'Horario publicado para los próximos días' : `${chain.weeklyOnly ? 'Horario habitual' : 'Horario'} ${rolling ? 'de los próximos 7 días' : 'de esta semana'}`}</h2>
       {store.originalHours && <div class="qt-text"><p><strong>Horario publicado por {brand}:</strong> {store.originalHours}</p><p>{chain.rollingHours ? 'Resumen original de la fuente. Consulta el calendario para cada día; no se repite en semanas posteriores.' : 'Texto original de la fuente. Si no indica los días, no lo aplicamos a toda la semana.'}</p></div>}
       {chain.showOriginalHours && !store.originalHours && <p class="qt-text">La fuente oficial no publica un horario para esta tienda. Confírmalo antes de desplazarte.</p>}
       {store.originalHoursNeedsReview && <p class="qt-text">El texto de la fuente contiene un horario que no podemos interpretar con seguridad. Confírmalo con la tienda antes de ir.</p>}
       <div style="margin-top: 18px"><HoyAbre store={store} big /></div>
       {notice && <p class="qt-text">{notice}.</p>}
       <HorarioSemana store={store} today={today} />
-      <p class="qt-text">De lunes a domingo. La semana se actualiza automáticamente. Los días sin datos figuran como «Sin horario publicado».</p>
+      <p class="qt-text">{rolling ? 'Hoy y los seis días siguientes; se actualiza solo cada día.' : 'De lunes a domingo, la semana que ha publicado la cadena. Se actualiza solo.'} Los días sin datos figuran como «Sin horario publicado».</p>
       {!chain.rollingHours && <p class="qt-text">{chain.hoursNote ?? `Horarios publicados por ${brand}. Un día sin dato no significa que la tienda abra o cierre.`}</p>}
       <AdStore client:load />
     </section>
@@ -120,7 +127,6 @@ const jsonld = [{
         {services.length > 0 && <li><span>Servicios y surtido</span><span>{services.join(' · ')}</span></li>}
       </ul>
       <div class="qt-actions">
-        <a class="qt-btn" href={`/supermercados/${chain.id}/`}>Ver productos y precios</a>
         {chain.rollingHours && store.officialUrl && <a class="qt-btn" href={store.officialUrl} target="_blank" rel="noopener nofollow">Ficha oficial de {brand} ↗</a>}
       </div>
     </section>
@@ -136,21 +142,23 @@ const jsonld = [{
           </ul>
         </div>
       )}
-      {nearby.map((o) => (
+      {nearbyWith.map((o) => (
         <div>
           <h2 class="qt-card-title">{o.chain.name} cerca de esta tienda</h2>
-          {o.stores.length > 0 ? (
-            <ul class="qt-rows" style="margin-top: 14px">
-              {o.stores.map((s) => <li><span><a href={s.url}>{s.address}, {s.city}</a></span><span>{distancia(s.km)}</span></li>)}
-            </ul>
-          ) : (
-            <p class="qt-text">{!tieneCoordenadas(store) || !o.complete
-              ? `No hay distancias verificadas disponibles a tiendas de ${o.chain.name}.`
-              : `No hay ningún ${o.chain.name} a menos de ${NEAR_KM} km en línea recta.`}</p>
-          )}
+          <ul class="qt-rows" style="margin-top: 14px">
+            {o.stores.map((s) => <li><span><a href={s.url}>{s.address}, {s.city}</a></span><span>{distancia(s.km)}</span></li>)}
+          </ul>
           <div class="qt-actions"><a class="qt-btn" href="/">Comparar precios</a></div>
         </div>
       ))}
+      {(nearbyFar.length > 0 || nearbyUnknown.length > 0) && (
+        <div>
+          <h2 class="qt-card-title">Otras cadenas de {province.name}</h2>
+          {nearbyFar.length > 0 && <p class="qt-text">Sin tienda a menos de {NEAR_KM} km en línea recta: {nearbyFar.map((o, i) => <>{i > 0 && ', '}<a href={o.province.url}>{o.chain.name}</a></>)}.</p>}
+          {nearbyUnknown.length > 0 && <p class="qt-text">Sin distancias verificadas: {nearbyUnknown.map((o, i) => <>{i > 0 && ', '}<a href={o.province.url}>{o.chain.name}</a></>)}.</p>}
+          <div class="qt-actions"><a class="qt-btn" href="/">Comparar precios</a></div>
+        </div>
+      )}
     </div>
   </section>
 </TiendasShell>

@@ -1,0 +1,185 @@
+---
+// «¿Abre <cadena> en festivos?»: festivo a festivo y por provincia (lib/festivosCadena.js).
+// Solo cuenta lo que la cadena ha publicado para cada fecha. Sin nada publicado,
+// noindex (y fuera del sitemap) hasta que lo publique.
+import TiendasShell from '../../../../components/tiendas/TiendasShell.astro';
+import { loadTiendas, hoyMadrid } from '../../../../lib/tiendas.js';
+import { TIENDA_CADENAS, TIENDA_IDS } from '../../../../data/tiendasCadenas.js';
+import { enEl, festivoPath, festivosDeCadena, festivosPath, festivosTitulo, publicado, queHace, respuesta, resumenCorto, tieneFestivos } from '../../../../lib/festivosCadena.js';
+import { fechaCorta, fechaDia, fechaLarga, lista } from '../../../../lib/tiendasFormato.js';
+import '../../../../styles/tiendas.css';
+
+export function getStaticPaths() {
+  return TIENDA_IDS.filter((id) => tieneFestivos(TIENDA_CADENAS[id])).map((store) => ({ params: { store } }));
+}
+
+const data = await loadTiendas(Astro.params.store);
+const { chain } = data;
+const { name } = chain;
+const today = hoyMadrid();
+const nf = (n) => n.toLocaleString('es-ES');
+const area = chain.area ?? 'España';
+const rows = festivosDeCadena(data, today);
+const published = rows.filter(publicado);
+const noindex = published.length === 0;
+const answer = rows.length
+  ? respuesta(name, rows, today)
+  : `${name} todavía no ha publicado el horario de los próximos festivos. Lo comprobamos a diario en su localizador oficial.`;
+const nombres = festivosTitulo(rows);
+
+// Por provincia: los festivos (no vísperas) que la cadena ha publicado para casi
+// todas sus tiendas. Con datos parciales, una provincia sin publicar parecería cerrada.
+const cols = published.filter((r) => r.festivo.kind === 'festivo' && r.c.verdict !== 'partial');
+const celda = (cell) => (!cell ? '—' : cell.open + cell.closed < cell.total * 0.6 ? 'sin dato' : `${nf(cell.open)} de ${nf(cell.total)}`);
+const provinceRows = data.provinces
+  .map((province) => ({ province, cells: cols.map((r) => r.provinces.find((p) => p.province === province) ?? null) }))
+  .filter((p) => p.cells.some(Boolean))
+  .sort((a, b) => a.province.name.localeCompare(b.province.name, 'es'));
+const horas = published.map((r) => r.c.topHours?.value).filter(Boolean);
+const otras = TIENDA_IDS.filter((id) => id !== chain.id && tieneFestivos(TIENDA_CADENAS[id])).map((id) => TIENDA_CADENAS[id])
+  .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+const otherCount = (c) => c.active - c.open - c.closed - c.special;
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+const fuente = `Dato leído del localizador oficial de ${name}${data.checked ? ` el ${fechaLarga(data.checked)}` : ''}. Una tienda solo cuenta como abierta o cerrada si ${name} lo ha publicado para esa fecha.`;
+const faqs = [
+  ...published.map((r) => ({
+    q: `¿Abre ${name} ${enEl(r.festivo)}?`,
+    a: `${fechaDia(r.date)}: ${queHace(r).charAt(0).toLowerCase()}${queHace(r).slice(1)}. ${fuente}`,
+  })),
+  ...rows.filter((r) => !publicado(r) && r.festivo.kind === 'festivo').slice(0, 2).map((r) => ({
+    q: `¿Abre ${name} ${enEl(r.festivo)}?`,
+    a: chain.sinFestivos
+      ? `${name} no publica en su localizador el horario de los festivos, así que no lo sabemos. Confírmalo con tu tienda antes de ir.`
+      : `${name} aún no lo ha publicado (${fechaDia(r.date).toLowerCase()}). No lo deducimos de años anteriores: cuando lo publique, lo verás aquí.`,
+  })),
+  ...(horas.length ? [{
+    q: `¿A qué hora abre ${name} en festivos?`,
+    a: `En las tiendas que abren, el horario más repetido es ${lista([...new Set(horas)])}. Cada tienda puede tener el suyo: búscala en el directorio de tiendas de ${name}.`,
+  }] : []),
+  {
+    q: '¿De dónde salen estos datos?',
+    a: `Del localizador oficial de ${name}, que leemos ${chain.checkFrequency ?? 'a diario'}. El horario habitual no confirma un festivo y no deducimos nada de años anteriores: si ${name} no ha publicado una fecha, la mostramos como pendiente.`,
+  },
+];
+
+const url = festivosPath(chain);
+const jsonld = [{
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: `¿Abre ${name} en festivos?`,
+  url: `https://quefalta.es${url}`,
+  inLanguage: 'es',
+  dateModified: today,
+  speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#respuesta'] },
+}];
+const title = nombres
+  ? `¿Abre ${name} en festivos? ${capital(nombres)} | QuéFalta`
+  : `¿Abre ${name} en festivos? Apertura y horarios | QuéFalta`;
+const destacados = published.filter((r) => r.festivo.kind === 'festivo' && !r.festivo.regions && r.c.verdict !== 'partial').slice(0, 2);
+const description = destacados.length
+  ? `${capital(destacados.map((r) => resumenCorto(name, r)).join(' y '))}. Festivo a festivo y por provincia, comprobado el ${fechaCorta(today)}.`
+  : `Qué tiendas ${name} abren en festivos y vísperas: ${nombres || 'próximos festivos'}. Solo lo que publica la cadena, comprobado a diario.`;
+---
+<TiendasShell
+  chain={chain}
+  rootClass="qt-zonas"
+  title={title}
+  description={description}
+  heading={`¿Abre ${name} en festivos?`}
+  lead={`Festivo a festivo, lo que ha publicado ${name} para sus ${nf(data.stores.length)} tiendas en ${area}. Comprobado el ${fechaLarga(today)}.`}
+  checked={data.checked}
+  crumbs={[{ name: 'Tiendas', url: chain.base }, { name: 'Festivos', url }]}
+  faqs={faqs}
+  faqTitle={`${name} en festivos: preguntas`}
+  jsonld={jsonld}
+  noindex={noindex}
+>
+  <p id="respuesta" class="qf-answer">{answer}</p>
+
+  {rows.length > 0 && (
+    <section class="qt-panel">
+      <div class="qt-panel-head">
+        <p class="qt-kicker">Festivo a festivo</p>
+        <h2 class="qt-h2">Qué hace {name} cada festivo y víspera</h2>
+      </div>
+      <div class="qf-table-wrap">
+        <table class="qf-table qf-days">
+          <thead>
+            <tr><th scope="col">Día</th><th scope="col">Qué hace</th><th scope="col">Abren</th><th scope="col">Cierran</th><th scope="col">Sin dato</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr class:list={{ 'is-pending': !publicado(r) }}>
+                <th scope="row"><a href={festivoPath(r.festivo)}>{r.festivo.es.name}</a><small>{fechaDia(r.date)}</small></th>
+                <td>{queHace(r)}</td>
+                <td>{nf(r.c.open + r.c.special)}</td>
+                <td>{nf(r.c.closed)}</td>
+                <td>{nf(otherCount(r.c))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="qt-text">
+        Tiendas de {name}{rows.some((r) => r.festivo.regions) ? ' (Sant Esteve: solo Cataluña y Baleares)' : ''}. «Sin dato»: {name} no ha publicado nada para ese día o solo su horario habitual, que no confirma un festivo.
+        En cada día verás qué hacen también las demás cadenas.
+      </p>
+    </section>
+  )}
+
+  {provinceRows.length > 1 && (
+    <section class="qt-panel">
+      <div class="qt-panel-head">
+        <p class="qt-kicker">Por provincia</p>
+        <h2 class="qt-h2">Tiendas {name} abiertas en festivos, por provincia</h2>
+        <p class="qt-panel-lead">Tiendas abiertas de cada provincia en los festivos que {name} ya ha publicado. «Sin dato»: {name} aún no lo ha publicado para la mayoría de las tiendas de la provincia. Entra en tu provincia para ver el horario de cada tienda.</p>
+      </div>
+      <div class="qf-table-wrap">
+        <table class="qf-table qf-provs">
+          <thead>
+            <tr><th scope="col">Provincia</th>{cols.map((r) => <th scope="col">{r.festivo.es.name}</th>)}</tr>
+          </thead>
+          <tbody>
+            {provinceRows.map(({ province, cells }) => (
+              <tr>
+                <th scope="row"><a href={province.url}>{province.name}</a></th>
+                {cells.map((cell) => <td>{celda(cell)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  {!chain.weeklyOnly && chain.hoursNote && <p class="qt-text">{chain.hoursNote}</p>}
+
+  <section class="qt-panel">
+    <div class="qt-panel-head">
+      <p class="qt-kicker">Otras cadenas</p>
+      <h2 class="qt-h2">¿Abren otros supermercados en festivos?</h2>
+    </div>
+    <ul class="qt-rows" style="margin-top: 14px">
+      <li><span><a href="/supermercados/abiertos/">Todas las cadenas, festivo a festivo</a></span><span>{nf(otras.length + 1)} cadenas</span></li>
+      {otras.map((o) => <li><span><a href={festivosPath(o)}>¿Abre {o.name} en festivos?</a></span><span><a href={o.base}>Tiendas</a></span></li>)}
+    </ul>
+  </section>
+</TiendasShell>
+
+<style>
+  .qf-answer { margin: 0 0 8px; max-width: 760px; font-size: 18px; line-height: 1.55; font-weight: 500; }
+  .qf-table-wrap { overflow-x: auto; margin-top: 18px; }
+  .qf-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--sx-fg); font-size: 15px; }
+  .qf-table th, .qf-table td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--sx-line); vertical-align: top; }
+  .qf-table thead th { font: 800 12px/1.2 var(--sx-font); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sx-muted); }
+  .qf-table tbody th { font-weight: 800; }
+  .qf-table tbody th small { display: block; margin-top: 2px; font-weight: 500; font-size: 13px; color: var(--sx-muted); white-space: nowrap; }
+  .qf-days td:nth-child(n+3), .qf-days thead th:nth-child(n+3),
+  .qf-provs td, .qf-provs thead th:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .qf-table tr.is-pending td { color: var(--sx-muted); }
+  /* En móvil «Qué hace» ya lleva las cifras. */
+  @media (max-width: 640px) {
+    .qf-days td:nth-child(n+3), .qf-days thead th:nth-child(n+3) { display: none; }
+  }
+</style>

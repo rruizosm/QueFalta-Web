@@ -1,0 +1,15 @@
+---
+// ¿Qué supermercados abren en cada festivo? (lib/festivos.js)
+import FestivoPage from '../../../../components/festivos/FestivoPage.astro';
+import { FESTIVOS, resumenFestivo } from '../../../../lib/festivos.js';
+import { hoyMadrid, loadDirectorios } from '../../../../lib/tiendas.js';
+
+export async function getStaticPaths() {
+  return FESTIVOS.map((festivo) => ({ params: { festivo: festivo.ca.slug }, props: { festivo } }));
+}
+
+const { festivo } = Astro.props;
+const directories = Object.values(await loadDirectorios());
+const resumen = resumenFestivo(directories, festivo, hoyMadrid());
+---
+<FestivoPage resumen={resumen} lang="ca" />

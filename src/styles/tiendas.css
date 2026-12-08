@@ -107,6 +107,9 @@
 .qt-btn:hover { border-color: var(--sx-fg); }
 .qt-btn-hot { background: var(--sx-ink); border-color: var(--sx-ink); color: #fff; }
 .qt-btn-hot:hover { background: var(--sx-hi); border-color: var(--sx-hi); color: #fff; }
+.qt .qt-btn-blue { background: var(--sx-hi); border-color: var(--sx-hi); color: #fff; }
+.qt .qt-btn-blue:hover { background: var(--sx-ink); border-color: var(--sx-ink); color: #fff; }
+@media (max-width: 600px) { .qt-actions-map { flex-direction: column; align-items: stretch; } .qt-actions-map .qt-btn { justify-content: center; } }
 [data-theme="dark"] .qt-btn-hot { background: #fff; border-color: #fff; color: var(--sx-ink); }
 
 /* Ficha de tienda: mapa y horario arriba; dirección y servicios bajo el mapa.

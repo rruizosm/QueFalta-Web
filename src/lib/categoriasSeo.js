@@ -25,7 +25,7 @@ const THEMATIC = /novedad|navidad|nadal|km ?0|solidari|ofert|promo|black friday|
 
 // Subpáginas de cada cadena que ya existen o están previstas: una categoría no
 // puede llamarse igual.
-const RESERVED = new Set(['ofertas', 'bajadas', 'marca-blanca', 'novedades', 'tiendas', 'p', 'datos', 'categorias']);
+const RESERVED = new Set(['ofertas', 'bajadas', 'marca-blanca', 'novedades', 'tiendas', 'festivos', 'p', 'datos', 'categorias']);
 const RESERVED_CA = new Set(['ofertes', 'baixades', 'marca-blanca', 'novetats', 'botigues', 'p', 'dades', 'categories']);
 
 /**

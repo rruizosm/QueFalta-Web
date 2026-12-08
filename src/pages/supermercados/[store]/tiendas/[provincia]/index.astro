@@ -5,6 +5,7 @@ import Basicos from '../../../../../components/tiendas/Basicos.astro';
 import { loadTiendas } from '../../../../../lib/tiendas.js';
 import { TIENDA_IDS } from '../../../../../data/tiendasCadenas.js';
 import { fechaDia, franja, lista, plural, tiendas } from '../../../../../lib/tiendasFormato.js';
+import { festivosPath } from '../../../../../lib/festivosCadena.js';
 
 export async function getStaticPaths() {
   const all = await Promise.all(TIENDA_IDS.map((id) => loadTiendas(id)));
@@ -60,6 +61,7 @@ const faqs = [
     items: [
       ...region.provinces.map((p) => ({ href: p.url, label: p.name, count: p.stores.length, current: p === province })),
       { href: BASE, label: 'Todas las comunidades', count: '↗' },
+      ...(noHours ? [] : [{ href: festivosPath(chain), label: 'Festivos', count: '↗' }]),
     ],
   }}
   faqs={faqs}
@@ -90,6 +92,7 @@ const faqs = [
       <p class="qt-panel-lead">
         {first.name} concentra {tiendas(first.stores.length)} de las {n} de la provincia.
         {horario && ` El horario más repetido es ${horario}.`} {sundayText}
+        {!noHours && <> <a href={festivosPath(chain)}>¿Abre {name} en festivos?</a></>}
       </p>
     </div>
     <div class="qt-cols">

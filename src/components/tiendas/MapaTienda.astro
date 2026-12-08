@@ -2,7 +2,7 @@
 // Ubicación de una tienda en Google Maps, visible al entrar en la ficha. Las
 // coordenadas son las de la fuente oficial.
 import { tieneCoordenadas } from '../../lib/tiendas.js';
-const { store } = Astro.props;
+const { store, products } = Astro.props;
 const point = encodeURIComponent(tieneCoordenadas(store) ? `${store.lat},${store.lon}` : `${store.brand}, ${store.address}, ${store.cp} ${store.city}, España`);
 const embed = `https://www.google.com/maps?q=${point}&z=16&hl=es&output=embed`;
 const open = `https://www.google.com/maps/search/?api=1&query=${point}`;
@@ -16,7 +16,8 @@ const label = `Mapa del ${store.chain.name} de ${store.address}, ${store.city}`;
   <div class="qt-map-box">
     <iframe src={embed} title={label} referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
   </div>
-  <div class="qt-actions">
+  <div class="qt-actions qt-actions-map">
+    {products && <a class="qt-btn qt-btn-blue" href={products}>Ver productos y precios</a>}
     <a class="qt-btn qt-btn-hot" href={route} target="_blank" rel="noopener">Cómo llegar ↗</a>
     <a class="qt-btn" href={open} target="_blank" rel="noopener">Abrir en Google Maps ↗</a>
   </div>

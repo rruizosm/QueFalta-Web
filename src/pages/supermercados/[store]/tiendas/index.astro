@@ -5,6 +5,7 @@ import Basicos from '../../../../components/tiendas/Basicos.astro';
 import { loadTiendas } from '../../../../lib/tiendas.js';
 import { TIENDA_IDS } from '../../../../data/tiendasCadenas.js';
 import { fechaDia, franja, lista, tiendas } from '../../../../lib/tiendasFormato.js';
+import { festivosPath } from '../../../../lib/festivosCadena.js';
 
 export function getStaticPaths() {
   return TIENDA_IDS.map((store) => ({ params: { store } }));
@@ -56,7 +57,7 @@ const jsonld = [{
   lead={`${nf(total)} tiendas ${name} en ${area} con dirección${noHours ? ' y ubicación' : ' y horario'}. Encuentra la tuya por comunidad autónoma, provincia y municipio.`}
   checked={data.checked}
   crumbs={[{ name: 'Tiendas', url: BASE }]}
-  side={{ title: 'Comunidades', count: data.regions.length, items: data.regions.map((r) => ({ href: `#${r.slug}`, label: r.name, count: r.count })) }}
+  side={{ title: 'Comunidades', count: data.regions.length, items: [...data.regions.map((r) => ({ href: `#${r.slug}`, label: r.name, count: r.count })), ...(noHours ? [] : [{ href: festivosPath(chain), label: `¿Abre ${name} en festivos?`, count: '↗' }])] }}
   faqs={faqs}
   faqTitle={`Preguntas sobre ${name}`}
   jsonld={jsonld}
@@ -88,6 +89,7 @@ const jsonld = [{
       <p class="qt-panel-lead">
         {nf(total)} tiendas en {data.provinces.length} {provincias}, en {nf(data.cities.length)} localidades.
         {horario && ` El horario más repetido es ${horario}.`} {sundayText}
+        {!noHours && <> <a href={festivosPath(chain)}>Qué tiendas abren en festivos</a>.</>}
       </p>
     </div>
     <div class="qt-cols">

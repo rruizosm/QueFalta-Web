@@ -2,7 +2,7 @@
 
 > QuéFalta es una app gratuita de lista de la compra compartida para iPhone y Android, hecha en España. Los grupos (familia, piso compartido, oficina) comparten una misma lista en tiempo real y añaden productos con imágenes y precios reales de veintiún supermercados nacionales y regionales.
 
-Última actualización de este fichero: 2026-11-11.
+Última actualización de este fichero: 2026-12-06.
 
 ## Qué es
 
@@ -29,6 +29,8 @@ Mercadona, Lidl, Carrefour, Consum, Dia, Bonpreu i Esclat, bonÀrea, Sorli, Eros
 - [Precios por producto](https://quefalta.es/precios/): comparativas de productos básicos por supermercado con precios de referencia actualizados cada semana.
 - [Fichas de producto](https://quefalta.es/productos/): miles de productos que se venden en varias cadenas, cada uno con su ficha (`/supermercados/<supermercado>/p/<nombre-del-producto>/`): precio en cada supermercado, diferencia entre el más barato y el más caro, ingredientes e información nutricional cuando el supermercado los publica. Índice por letra.
 - Categorías de cada supermercado (`/supermercados/<supermercado>/<categoría>/`): todos sus productos por sección, con precio y precio por kilo, litro o unidad.
+- Tiendas de cada supermercado (`/supermercados/<supermercado>/tiendas/<provincia>/<municipio>/<tienda>/`): dirección, horario de los próximos días comprobado a diario o semanalmente según la cadena, domingos y festivos publicados, servicios y otras cadenas a menos de 2 km. Más de 19.000 tiendas de 21 cadenas.
+- [Supermercados abiertos en festivos](https://quefalta.es/supermercados/abiertos/): qué hace cada cadena el 8 de diciembre, Nochebuena, Navidad, Sant Esteve, Nochevieja, Año Nuevo y Reyes, con el número de tiendas que abren y cierran por cadena y por comunidad. Solo cuenta lo que cada cadena ha publicado para esa fecha; no se deduce nada de años anteriores. También en catalán: [supermercats oberts en festius](https://quefalta.es/ca/supermercats/oberts/).
 - [Cómo funciona](https://quefalta.es/como-funciona/): qué es la app QuéFalta y cómo funciona.
 - [Preguntas frecuentes](https://quefalta.es/preguntas/): respuestas directas sobre precios, supermercados, idiomas y privacidad.
 - [Supermercados](https://quefalta.es/supermercados/): qué ofrece QuéFalta de cada cadena, con página propia por supermercado ([Mercadona](https://quefalta.es/supermercados/mercadona/), [Lidl](https://quefalta.es/supermercados/lidl/), [Carrefour](https://quefalta.es/supermercados/carrefour/), [Consum](https://quefalta.es/supermercados/consum/), [Dia](https://quefalta.es/supermercados/dia/), [Bonpreu i Esclat](https://quefalta.es/supermercados/bonpreu/), [bonÀrea](https://quefalta.es/supermercados/bonarea/), [Sorli](https://quefalta.es/supermercados/sorli/), [Eroski](https://quefalta.es/supermercados/eroski/), [Caprabo](https://quefalta.es/supermercados/caprabo/), [Condis](https://quefalta.es/supermercados/condis/), [Ametller Origen](https://quefalta.es/supermercados/ametller/), [Aldi](https://quefalta.es/supermercados/aldi/), [HiperDino](https://quefalta.es/supermercados/hiperdino/), [Alcampo](https://quefalta.es/supermercados/alcampo/), [Plusfresc](https://quefalta.es/supermercados/plusfresc/), [Gadis](https://quefalta.es/supermercados/gadis/), [Froiz](https://quefalta.es/supermercados/froiz/), [Ahorramás](https://quefalta.es/supermercados/ahorramas/), [BM](https://quefalta.es/supermercados/bm/), [El Jamón](https://quefalta.es/supermercados/eljamon/)).

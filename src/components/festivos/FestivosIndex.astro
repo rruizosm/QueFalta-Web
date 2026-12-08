@@ -1,0 +1,75 @@
+---
+// Índice de festivos y vísperas con lo que ha publicado cada cadena.
+import Layout from '../../layouts/Layout.astro';
+import { FESTIVOS, fechaFestivo, nf, resumenFestivo } from '../../lib/festivos.js';
+import { hoyMadrid, loadDirectorios } from '../../lib/tiendas.js';
+import { festivosPath } from '../../lib/festivosCadena.js';
+import '../../styles/tiendas.css';
+
+const { lang = 'es' } = Astro.props;
+const ca = lang === 'ca';
+const loc = ca ? 'ca-ES' : 'es-ES';
+const today = hoyMadrid();
+const directories = Object.values(await loadDirectorios());
+const items = FESTIVOS
+  .map((f) => ({ f, r: resumenFestivo(directories, f, today) }))
+  .sort((a, b) => a.r.date.localeCompare(b.r.date));
+const larga = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(',', '');
+const capital = (s) => s.charAt(0).toLocaleUpperCase(loc) + s.slice(1);
+const url = (f, l = lang) => (l === 'ca' ? `/ca/supermercats/oberts/${f.ca.slug}/` : `/supermercados/abiertos/${f.es.slug}/`);
+const total = items[0]?.r.chains.length ?? 0;
+// Una página por cadena (solo en castellano): «¿Abre Carrefour en festivos?».
+const cadenas = (items[0]?.r.chains ?? []).map((c) => c.chain).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+const resumenTexto = ({ f, r }) => (f.kind === 'vispera'
+  ? (ca ? `${nf(r.published.length, lang)} de ${nf(r.chains.length, lang)} cadenes amb horari especial publicat` : `${nf(r.published.length, lang)} de ${nf(r.chains.length, lang)} cadenas con horario especial publicado`)
+  : (ca ? `${nf(r.published.length, lang)} de ${nf(r.chains.length, lang)} cadenes ho han publicat · obren ${nf(r.totals.open, lang)} botigues` : `${nf(r.published.length, lang)} de ${nf(r.chains.length, lang)} cadenas lo han publicado · abren ${nf(r.totals.open, lang)} tiendas`));
+const title = ca ? 'Supermercats oberts en festius: Nadal, Sant Esteve, Cap d’Any i Reis | QuéFalta' : 'Supermercados abiertos en festivos: Navidad, Año Nuevo y Reyes | QuéFalta';
+const description = ca
+  ? `Quins supermercats obren en cada festiu i vigília de Nadal, a ${total} cadenes. Només el que ha publicat cada cadena, comprovat cada dia.`
+  : `Qué supermercados abren en cada festivo y víspera de Navidad, en ${total} cadenas. Solo lo que ha publicado cada cadena, comprobado a diario.`;
+const heading = ca ? 'Supermercats oberts en festius' : 'Supermercados abiertos en festivos';
+const lead = ca
+  ? `Què fa cada una de les ${total} cadenes que seguim en cada festiu i vigília. Només comptem el que la cadena ha publicat per a aquella data.`
+  : `Qué hace cada una de las ${total} cadenas que seguimos en cada festivo y víspera. Solo contamos lo que la cadena ha publicado para esa fecha.`;
+const base = ca ? '/ca/supermercats/oberts/' : '/supermercados/abiertos/';
+const trail = ca
+  ? [{ name: 'Inici', url: '/ca/' }, { name: 'Supermercats', url: '/ca/supermercats/' }, { name: 'Oberts en festius', url: base }]
+  : [{ name: 'Inicio', url: '/' }, { name: 'Supermercados', url: '/supermercados/' }, { name: 'Abiertos en festivos', url: base }];
+const jsonld = [
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.url, 'https://quefalta.es').href })) },
+  { '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: items.map(({ f }, i) => ({ '@type': 'ListItem', position: i + 1, name: f[lang].name, url: new URL(url(f), 'https://quefalta.es').href })) },
+];
+---
+<Layout title={title} description={description} jsonld={jsonld} lang={lang} alternates={{ es: '/supermercados/abiertos/', ca: '/ca/supermercats/oberts/' }}>
+  <link slot="head" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap" />
+  <div class="qt">
+    <nav class="qt-crumbs" aria-label={ca ? 'Fil d’Ariadna' : 'Migas de pan'}>
+      <ol>
+        {trail.map((c, i) => (<>{i > 0 && <li aria-hidden="true">›</li>}{i < trail.length - 1 ? <li><a href={c.url}>{c.name}</a></li> : <li aria-current="page">{c.name}</li>}</>))}
+      </ol>
+    </nav>
+    <header class="qt-hero">
+      <h1 class="qt-title">{heading}</h1>
+      <p class="qt-lead">{lead}</p>
+    </header>
+    <div class="qt-grid" style="margin-top: 40px">
+      {items.map((item) => (
+        <a class="qt-card" href={url(item.f)}>
+          <p class="qt-card-meta">{capital(larga(item.r.date))}</p>
+          <p class="qt-card-title">{capital(item.f[lang].name.replace(/^la /, ''))}</p>
+          <p class="qt-card-desc">{resumenTexto(item)}</p>
+        </a>
+      ))}
+    </div>
+    {cadenas.length > 0 && (
+      <section class="qt-panel" style="margin-top: 56px">
+        <p class="qt-kicker">{ca ? 'Per cadena' : 'Por cadena'}</p>
+        <h2 class="qt-h2">{ca ? 'Tots els festius d’una cadena' : 'Todos los festivos de una cadena'}</h2>
+        <ul class="qt-rows" style="margin-top: 18px">
+          {cadenas.map((chain) => <li><span><a href={festivosPath(chain)}>{ca ? `Obre ${chain.name} en festius?` : `¿Abre ${chain.name} en festivos?`}</a></span><span>{chain.area ?? (ca ? 'Espanya' : 'España')}</span></li>)}
+        </ul>
+      </section>
+    )}
+    <p class="qt-disclaimer">{ca ? 'Horaris del localitzador oficial de cada cadena. Poden canviar: confirma’ls abans de desplaçar-te.' : 'Horarios del localizador oficial de cada cadena. Pueden cambiar: confírmalos antes de desplazarte.'}</p>
+  </div>
+</Layout>

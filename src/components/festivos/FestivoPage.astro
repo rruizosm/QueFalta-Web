@@ -1,0 +1,242 @@
+---
+// Página «¿Qué supermercados abren el …?» en castellano o catalán.
+// Todo sale de resumenFestivo() (lib/festivos.js): solo se afirma lo publicado.
+import Layout from '../../layouts/Layout.astro';
+import AdBand from '../AdBand.astro';
+import { FESTIVOS, fechaFestivo, nf } from '../../lib/festivos.js';
+import { festivosPath } from '../../lib/festivosCadena.js';
+import '../../styles/tiendas.css';
+
+const { resumen, lang = 'es' } = Astro.props;
+const { festivo, date, today, chains, published, pending, regions, totals } = resumen;
+const ca = lang === 'ca';
+const L = festivo[lang];
+const site = 'https://quefalta.es';
+const loc = ca ? 'ca-ES' : 'es-ES';
+const base = ca ? '/ca/supermercats/oberts/' : '/supermercados/abiertos/';
+const url = `${base}${L.slug}/`;
+const altUrl = (f, l) => (l === 'ca' ? `/ca/supermercats/oberts/${f.ca.slug}/` : `/supermercados/abiertos/${f.es.slug}/`);
+
+const utc = (iso) => new Date(`${iso}T12:00:00Z`);
+const larga = (iso) => utc(iso).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(',', '');
+const sinDia = (iso) => utc(iso).toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const corta = (iso) => utc(iso).toLocaleDateString(loc, { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '');
+const lista = (items) => new Intl.ListFormat(loc, { style: 'long', type: 'conjunction' }).format(items);
+const n = (x) => nf(x, lang);
+const vispera = festivo.kind === 'vispera';
+const regional = !!festivo.regions;
+const year = date.slice(0, 4);
+const dayName = L.name;
+// «el 8 de diciembre» / «en Nochebuena» (y en catalán «el 8 de desembre» / «per Nadal»).
+const enEl = /^\d/.test(dayName) ? `el ${dayName}` : (ca ? `per ${dayName}` : `en ${dayName}`);
+// «el 8 de diciembre de 2026» / «en Nochebuena 2026».
+const cuando = /^\d/.test(dayName) ? `${enEl} de ${year}` : `${enEl} ${year}`;
+
+const hoursText = (c) => (c.topHours ? (ca ? ` · el més habitual, ${c.topHours.value}` : ` · lo más habitual, ${c.topHours.value}`) : '');
+
+function verdictText(c) {
+  const { open, closed, special, active } = c;
+  switch (c.verdict) {
+    case 'closed-all': return ca ? 'Tanca' : 'Cierra';
+    case 'closed-most': return ca ? `Tanca la majoria (${n(closed)} de ${n(active)})` : `Cierra la mayoría (${n(closed)} de ${n(active)})`;
+    case 'open-all': return (ca ? 'Obre' : 'Abre') + hoursText(c);
+    case 'open-most': return (ca ? `Obre la majoria (${n(open)} de ${n(active)})` : `Abre la mayoría (${n(open)} de ${n(active)})`) + hoursText(c);
+    case 'partial': return ca ? `Només ho ha publicat per a ${n(c.confirmed)} de ${n(active)} botigues: obren ${n(open)} i tanquen ${n(closed)}` : `Solo lo ha publicado para ${n(c.confirmed)} de ${n(active)} tiendas: abren ${n(open)} y cierran ${n(closed)}`;
+    case 'mixed': return ca ? `Obren ${n(open)} i tanquen ${n(closed)} de ${n(active)}` : `Abren ${n(open)} y cierran ${n(closed)} de ${n(active)}`;
+    case 'special': return (ca ? `Horari especial a ${n(special)} de ${n(active)}` : `Horario especial en ${n(special)} de ${n(active)}`) + hoursText(c);
+    default:
+      if (vispera) return ca ? 'Sense horari especial publicat' : 'Sin horario especial publicado';
+      if (c.chain.sinFestivos) return ca ? 'No publica l’horari dels festius' : 'No publica el horario de los festivos';
+      return ca ? 'Encara no l’ha publicat' : 'Aún no lo ha publicado';
+  }
+}
+
+const names = (list) => lista(list.map((c) => c.chain.name));
+const abren = published.filter((c) => c.verdict === 'open-all' || c.verdict === 'open-most');
+const cierran = published.filter((c) => c.verdict === 'closed-all' || c.verdict === 'closed-most');
+const mixtas = published.filter((c) => c.verdict === 'mixed');
+const parciales = published.filter((c) => c.verdict === 'partial');
+const especiales = published.filter((c) => c.verdict === 'special');
+
+// Respuesta directa: primera frase citable, con cifras y fecha de comprobación.
+let answer;
+if (vispera) {
+  answer = ca
+    ? `${capital(larga(date))} és ${L.what}: els supermercats obren. ${especiales.length ? `${n(especiales.length)} de les ${n(chains.length)} cadenes que seguim han publicat un horari especial (${names(especiales)}).` : `Cap de les ${n(chains.length)} cadenes que seguim no ha publicat encara un horari especial.`} La resta apareix amb l’horari habitual, que pot canviar.`
+    : `El ${larga(date)} es ${L.what}: los supermercados abren. ${especiales.length ? `${n(especiales.length)} de las ${n(chains.length)} cadenas que seguimos han publicado horario especial (${names(especiales)}).` : `Ninguna de las ${n(chains.length)} cadenas que seguimos ha publicado aún horario especial.`} El resto figura con su horario habitual, que puede cambiar.`;
+} else if (!published.length) {
+  answer = ca
+    ? `${capital(larga(date))} és ${L.what}. Cap de les ${n(chains.length)} cadenes que seguim no ha publicat encara què fan les seves botigues aquell dia. No ho deduïm d’anys anteriors: ho comprovem cada dia.`
+    : `El ${larga(date)} es ${L.what}. Ninguna de las ${n(chains.length)} cadenas que seguimos ha publicado todavía qué hacen sus tiendas ese día. No lo deducimos de años anteriores: lo comprobamos a diario.`;
+} else {
+  const parts = ca
+    ? [abren.length && `${abren.length > 1 ? 'obren' : 'obre'} ${names(abren)}`, cierran.length && `${cierran.length > 1 ? 'tanquen' : 'tanca'} ${names(cierran)}`, mixtas.length && `a ${names(mixtas)} obren unes botigues i en tanquen d’altres`, parciales.length && `${names(parciales)} només ho ${parciales.length > 1 ? 'han' : 'ha'} publicat per a una part de les botigues`].filter(Boolean)
+    : [abren.length && `${abren.length > 1 ? 'abren' : 'abre'} ${names(abren)}`, cierran.length && `${cierran.length > 1 ? 'cierran' : 'cierra'} ${names(cierran)}`, mixtas.length && `en ${names(mixtas)} abren unas tiendas y cierran otras`, parciales.length && `${names(parciales)} solo lo ${parciales.length > 1 ? 'han' : 'ha'} publicado para parte de sus tiendas`].filter(Boolean);
+  answer = ca
+    ? `${capital(larga(date))} és ${L.what}. ${n(published.length)} de les ${n(chains.length)} cadenes que seguim${regional ? ' amb botigues on és festiu' : ''} ja han publicat què fan: ${parts.join('; ')}. En total, ${n(totals.open)} ${totals.open === 1 ? 'botiga té' : 'botigues tenen'} l’obertura confirmada i ${n(totals.closed)} el tancament, de ${n(totals.stores)}.`
+    : `El ${larga(date)} es ${L.what}. ${n(published.length)} de las ${n(chains.length)} cadenas que seguimos${regional ? ' con tiendas donde es festivo' : ''} ya han publicado qué hacen: ${parts.join('; ')}. En total, ${n(totals.open)} ${totals.open === 1 ? 'tienda tiene' : 'tiendas tienen'} la apertura confirmada y ${n(totals.closed)} el cierre, de ${n(totals.stores)}.`;
+}
+if (regional && !vispera) answer += ca ? ' A la resta d’Espanya és un dia laborable.' : ' En el resto de España es un día laborable.';
+function capital(s) { return s.charAt(0).toLocaleUpperCase(loc) + s.slice(1); }
+
+const title = ca
+  ? `Supermercats oberts ${cuando}: quins obren i quins tanquen | QuéFalta`
+  : `Supermercados abiertos ${cuando}: cuáles abren y cuáles cierran | QuéFalta`;
+const heading = ca ? `Quins supermercats obren ${cuando}?` : `¿Qué supermercados abren ${cuando}?`;
+const description = vispera
+  ? (ca ? `Horari dels supermercats ${cuando} a ${n(chains.length)} cadenes: quines han publicat horari especial i a quina hora tanquen. Comprovat el ${corta(today)}.`
+    : `Horario de los supermercados ${cuando} en ${n(chains.length)} cadenas: cuáles han publicado horario especial y a qué hora cierran. Comprobado el ${corta(today)}.`)
+  : (ca ? `${n(published.length)} de ${n(chains.length)} cadenes han publicat què fan ${cuando}: obren ${n(totals.open)} botigues. Cadena per cadena i per comunitat, comprovat el ${corta(today)}.`
+    : `${n(published.length)} de ${n(chains.length)} cadenas han publicado qué hacen ${cuando}: abren ${n(totals.open)} tiendas. Cadena a cadena y por comunidad, comprobado el ${corta(today)}.`);
+
+// FAQ con las cadenas que más se buscan.
+const FAQ_CHAINS = ['mercadona', 'lidl', 'carrefour', 'dia', 'aldi', 'consum', 'bonpreu', 'eroski', 'alcampo'];
+const faqChains = FAQ_CHAINS.map((id) => chains.find((c) => c.chain.id === id)).filter(Boolean).slice(0, 6);
+const faqs = [
+  { q: ca ? `Quins supermercats obren ${cuando}?` : `¿Qué supermercados abren ${cuando}?`, a: answer },
+  ...faqChains.map((c) => ({
+    q: ca ? `Obre ${c.chain.name} ${enEl}?` : `¿Abre ${c.chain.name} ${enEl}?`,
+    a: `${verdictText(c)}. ${ca
+      ? `Dada de ${n(c.active)} botigues${regional ? ' on és festiu' : ''}, llegida del localitzador oficial de ${c.chain.name}${c.checked ? ` el ${sinDia(c.checked)}` : ''}.`
+      : `Dato de ${n(c.active)} tiendas${regional ? ' donde es festivo' : ''}, leído del localizador oficial de ${c.chain.name}${c.checked ? ` el ${sinDia(c.checked)}` : ''}.`}`,
+  })),
+  {
+    q: ca ? 'D’on surten aquestes dades?' : '¿De dónde salen estos datos?',
+    a: ca
+      ? 'Del localitzador oficial de cada cadena, que llegim cada dia o cada setmana segons la cadena. Una botiga només compta com a oberta o tancada si la cadena ho ha publicat per a aquesta data: l’horari habitual no confirma un festiu i no deduïm res d’anys anteriors.'
+      : 'Del localizador oficial de cada cadena, que leemos a diario o semanalmente según la cadena. Una tienda solo cuenta como abierta o cerrada si la cadena lo ha publicado para esa fecha: el horario habitual no confirma un festivo y no deducimos nada de años anteriores.',
+  },
+];
+
+const trail = ca
+  ? [{ name: 'Inici', url: '/ca/' }, { name: 'Supermercats', url: '/ca/supermercats/' }, { name: 'Oberts en festius', url: base }, { name: capital(dayName.replace(/^la /, '')), url }]
+  : [{ name: 'Inicio', url: '/' }, { name: 'Supermercados', url: '/supermercados/' }, { name: 'Abiertos en festivos', url: base }, { name: dayName, url }];
+const jsonld = [
+  { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.url, site).href })) },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang, mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+  { '@context': 'https://schema.org', '@type': 'WebPage', name: heading, url: new URL(url, site).href, inLanguage: lang, dateModified: today,
+    speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#respuesta'] } },
+];
+const others = FESTIVOS.filter((f) => f.id !== festivo.id).sort((a, b) => fechaFestivo(a, today).localeCompare(fechaFestivo(b, today)));
+const T = ca
+  ? { kicker: 'Cadena per cadena', h2: `Què fa cada cadena ${enEl}`, chain: 'Cadena', what: 'Què fa', open: 'Obren', closed: 'Tanquen', other: 'Sense dada', regK: 'Per comunitat', regH: `Botigues obertes ${enEl}, per comunitat`, reg: 'Comunitat', pendK: 'Pendents', pendH: 'Cadenes que encara no ho han publicat', pendT: 'No ho deduïm d’anys anteriors. Quan la cadena ho publiqui, ho veuràs aquí.', moreK: 'Altres dates', moreH: 'Altres festius i vigílies', faqK: 'Dubtes', faqH: 'Preguntes freqüents', checked: 'Comprovat el', dirs: 'Botigues de', note: 'Horaris del localitzador oficial de cada cadena. Poden canviar: confirma’ls abans de desplaçar-te. Veus una dada malament?', mail: 'Avisa’ns', aff: 'QuéFalta no està afiliada, associada ni patrocinada per cap supermercat.', usual: 'Horari habitual', special: 'Horari especial' }
+  : { kicker: 'Cadena a cadena', h2: `Qué hace cada cadena ${enEl}`, chain: 'Cadena', what: 'Qué hace', open: 'Abren', closed: 'Cierran', other: 'Sin dato', regK: 'Por comunidad', regH: `Tiendas abiertas ${enEl}, por comunidad`, reg: 'Comunidad', pendK: 'Pendientes', pendH: 'Cadenas que aún no lo han publicado', pendT: 'No lo deducimos de años anteriores. Cuando la cadena lo publique, lo verás aquí.', moreK: 'Otras fechas', moreH: 'Otros festivos y vísperas', faqK: 'Dudas', faqH: 'Preguntas frecuentes', checked: 'Comprobado el', dirs: 'Tiendas de', note: 'Horarios del localizador oficial de cada cadena. Pueden cambiar: confírmalos antes de desplazarte. ¿Ves un dato mal?', mail: 'Avísanos', aff: 'QuéFalta no está afiliada, asociada ni patrocinada por ningún supermercado.', usual: 'Horario habitual', special: 'Horario especial' };
+const otherCount = (c) => c.active - c.open - c.closed - c.special;
+---
+<Layout title={title} description={description} jsonld={jsonld} lang={lang} alternates={{ es: altUrl(festivo, 'es'), ca: altUrl(festivo, 'ca') }}>
+  <link slot="head" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap" />
+  <div class="qt">
+    <nav class="qt-crumbs" aria-label={ca ? 'Fil d’Ariadna' : 'Migas de pan'}>
+      <ol>
+        {trail.map((c, i) => (
+          <>
+            {i > 0 && <li aria-hidden="true">›</li>}
+            {i < trail.length - 1 ? <li><a href={c.url}>{c.name}</a></li> : <li aria-current="page">{c.name}</li>}
+          </>
+        ))}
+      </ol>
+    </nav>
+
+    <header class="qt-hero">
+      <h1 class="qt-title">{heading}</h1>
+      <p class="qt-lead">{capital(larga(date))} · {T.checked} <time datetime={today}>{sinDia(today)}</time></p>
+    </header>
+
+    <p id="respuesta" class="qf-answer">{answer}</p>
+    <AdBand inset />
+
+    <section class="qt-panel" style="margin-top: 40px">
+      <div class="qt-panel-head">
+        <p class="qt-kicker">{T.kicker}</p>
+        <h2 class="qt-h2">{T.h2}</h2>
+      </div>
+      <div class="qf-table-wrap">
+        <table class="qf-table qf-chains">
+          <thead>
+            <tr><th scope="col">{T.chain}</th><th scope="col">{T.what}</th><th scope="col">{vispera ? T.special : T.open}</th><th scope="col">{T.closed}</th><th scope="col">{vispera ? T.usual : T.other}</th></tr>
+          </thead>
+          <tbody>
+            {chains.map((c) => (
+              <tr class:list={{ 'is-pending': c.verdict === 'none' }}>
+                <th scope="row"><a href={festivosPath(c.chain)}>{c.chain.name}</a></th>
+                <td>{verdictText(c)}</td>
+                <td>{n(vispera ? c.special : c.open)}</td>
+                <td>{n(c.closed)}</td>
+                <td>{n(vispera ? c.usual + c.unknown + c.none : otherCount(c))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="qt-text">{ca
+        ? `Botigues de cada cadena${regional ? ' a Catalunya i les Illes Balears' : ''}. «Sense dada»: la cadena no ha publicat res per a aquest dia, o només el seu horari habitual.`
+        : `Tiendas de cada cadena${regional ? ' en Cataluña y Baleares' : ''}. «Sin dato»: la cadena no ha publicado nada para ese día, o solo su horario habitual.`}</p>
+    </section>
+
+    {!vispera && regions.length > 1 && (
+      <section class="qt-panel" style="margin-top: 56px">
+        <div class="qt-panel-head">
+          <p class="qt-kicker">{T.regK}</p>
+          <h2 class="qt-h2">{T.regH}</h2>
+        </div>
+        <div class="qf-table-wrap">
+          <table class="qf-table">
+            <thead><tr><th scope="col">{T.reg}</th><th scope="col">{T.open}</th><th scope="col">{T.closed}</th><th scope="col">{T.other}</th></tr></thead>
+            <tbody>
+              {regions.map((r) => <tr><th scope="row">{r.name}</th><td>{n(r.open)}</td><td>{n(r.closed)}</td><td>{n(r.other)}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    {!vispera && pending.length > 0 && (
+      <section class="qt-panel" style="margin-top: 56px">
+        <p class="qt-kicker">{T.pendK}</p>
+        <h2 class="qt-h2">{T.pendH}</h2>
+        <p class="qt-text">{names(pending)}. {T.pendT}</p>
+      </section>
+    )}
+
+    <section class="qt-faq-wrap">
+      <div>
+        <p class="qt-kicker">{T.faqK}</p>
+        <h2 class="qt-h2">{T.faqH}</h2>
+      </div>
+      <div class="qt-faq">
+        {faqs.map((f) => (
+          <details>
+            <summary>{f.q}<span class="qt-faq-icon" aria-hidden="true"></span></summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+
+    <section class="qt-panel" style="margin-top: 56px">
+      <p class="qt-kicker">{T.moreK}</p>
+      <h2 class="qt-h2">{T.moreH}</h2>
+      <ul class="qt-rows" style="margin-top: 18px">
+        {others.map((f) => <li><span><a href={altUrl(f, lang)}>{capital(f[lang].name.replace(/^la /, ''))}</a></span><span>{sinDia(fechaFestivo(f, today))}</span></li>)}
+      </ul>
+    </section>
+
+    <p class="qt-disclaimer">{T.note} <a href="mailto:contacto@quefalta.es">{T.mail}</a>. {T.aff}</p>
+  </div>
+</Layout>
+
+<style>
+  .qf-answer { margin: 28px 0 0; max-width: 760px; font-size: 18px; line-height: 1.55; font-weight: 500; }
+  .qf-table-wrap { overflow-x: auto; margin-top: 18px; }
+  .qf-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--sx-fg); font-size: 15px; }
+  .qf-table th, .qf-table td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--sx-line); vertical-align: top; }
+  .qf-table thead th { font: 800 12px/1.2 var(--sx-font); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sx-muted); }
+  .qf-table td:nth-child(n+3), .qf-table thead th:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .qf-table tbody th { font-weight: 800; white-space: nowrap; }
+  .qf-table tr.is-pending td { color: var(--sx-muted); }
+  /* En móvil «Qué hace» ya lleva las cifras: fuera las columnas numéricas de la tabla de cadenas. */
+  @media (max-width: 640px) {
+    .qf-chains td:nth-child(n+3), .qf-chains thead th:nth-child(n+3) { display: none; }
+    .qf-chains tbody th { white-space: normal; }
+  }
+</style>

@@ -140,14 +140,16 @@ for (const store of STORES) {
 
 // Categorías (/supermercados/<súper>/<categoría>/[n/]): productos en el HTML y
 // enlazadas desde la página de su cadena.
-const RESERVED_SUB = new Set(['ofertas', 'bajadas', 'marca-blanca', 'p', 'tiendas', 'ofertes', 'baixades', 'folleto', 'fullet']);
+const RESERVED_SUB = new Set(['ofertas', 'bajadas', 'marca-blanca', 'p', 'tiendas', 'ofertes', 'baixades', 'folleto', 'fullet', 'festivos']);
+// Páginas de festivos por fecha (/supermercados/abiertos/<festivo>/): no son cadenas.
+const NOT_STORES = new Set(['abiertos', 'oberts']);
 // En castellano (/supermercados/…) y en catalán (/ca/supermercats/…, solo las
 // cadenas con productos en catalán).
 const categoryOf = (u) => {
   const parts = new URL(u).pathname.split('/').filter(Boolean);
   const ca = parts[0] === 'ca' && parts[1] === 'supermercats';
   const rest = ca ? parts.slice(2) : parts[0] === 'supermercados' ? parts.slice(1) : null;
-  if (!rest || rest.length < 2 || RESERVED_SUB.has(rest[1])) return null;
+  if (!rest || rest.length < 2 || NOT_STORES.has(rest[0]) || RESERVED_SUB.has(rest[1])) return null;
   return { base: ca ? '/ca/supermercats' : '/supermercados', slug: rest[0], cat: rest[1], page: rest[2] ?? null, ca };
 };
 const categoryUrls = [...pages.keys()].filter((u) => categoryOf(u));
