@@ -1,19 +1,30 @@
 ---
+import { getCollection } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
+import NotaDatos from '../../components/NotaDatos.astro';
 import AdBand from '../../components/AdBand.astro';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 import { loadPrecios } from '../../lib/preciosSeo.js';
 import { CATEGORIES } from '../../data/preciosProductos.js';
+import { PRECIOS_ARTICULO, PRECIOS_GUIA } from '../../data/preciosGuia.js';
 import { TITLE_TEST_SLUGS } from '../../data/preciosTituloTest.js';
 import { euro, fechaLarga, mesAnio, UNIT_NAME } from '../../lib/preciosFormato.js';
+import { evolucion, formatos, lista, marcas, masBaratos, ofertas, porCadena, storeName, unique } from '../../lib/preciosAnalisis.js';
+import { fmtNum, periodoCorto, periodoLargo } from '../../lib/macro.js';
 import { loadGeneratedIds } from '../../lib/productoSeo.js';
 import { isGenerated } from '../../lib/fichas.js';
 import { productPath } from '../../lib/productoApi.js';
+import { urlArticulo } from '../../lib/economia/bloques.js';
 import '../../styles/precios-qf.css';
 
 // Una página por producto, con los precios escritos en el HTML en cada
 // compilación (ver preciosSeo.js). Respuesta directa primero; los precios
 // cambian cada semana, así que el texto sale de los datos, nunca a mano.
+// Apartados (cada uno solo si hay datos): tabla por cadena, los más baratos,
+// evolución oficial (IPC del INE), formatos, marca propia o de fabricante,
+// cadena a cadena, ofertas, qué mirar, cómo pagar menos, preguntas,
+// metodología y glosario. Cálculos en lib/preciosAnalisis.js.
+// OJO: title y description están en una prueba A/B (preciosTituloTest.js).
 
 export async function getStaticPaths() {
   const { products, updated } = await loadPrecios();
@@ -24,7 +35,7 @@ export async function getStaticPaths() {
 }
 
 const { product: p, updated, related } = Astro.props;
-// Cada producto de la tabla enlaza a su ficha cuando tiene página propia.
+// Cada producto enlaza a su ficha cuando tiene página propia.
 await loadGeneratedIds();
 const fichaOf = (r) => (r.id != null && isGenerated(r.store, r.id) ? productPath(r.store, r.id) : null);
 const best = STORE_BY_KEY[p.best.store];
@@ -32,22 +43,111 @@ const worst = STORE_BY_KEY[p.worst.store];
 const unit = UNIT_NAME[p.unit];
 const isCheapest = (r) => r.ppu <= p.best.ppu + 0.0001;
 const ties = p.rows.filter(isCheapest).length;
+// Cadenas empatadas en el precio más bajo: se nombran todas, no solo la primera.
+const tiedNames = lista([...new Set(p.rows.filter(isCheapest).map((r) => STORE_BY_KEY[r.store].name))]);
 const category = CATEGORIES.find((c) => c.id === p.category);
+
+// Gramática: «los huevos cuestan», «el agua mineral cuesta», «Coca-Cola» en mayúscula.
+const lower = /[A-Z]/.test(p.name.slice(1)) ? p.name : p.name.toLowerCase();
+const art = PRECIOS_ARTICULO[p.slug] ?? 'el';
+const plural = art === 'los' || art === 'las';
+const elX = `${art} ${lower}`;
+const ElX = elX.charAt(0).toUpperCase() + elX.slice(1);
+const cuesta = plural ? 'cuestan' : 'cuesta';
+const delX = art === 'el' ? `del ${lower}` : `de ${elX}`;
+// Cifras del IPC: con un decimal, como las publica el INE. `pct` sin signo (la frase dice si sube o baja), `pctS` con él.
+const pct = (n) => `${fmtNum(Math.abs(n), 1)} %`;
+const pctS = (n) => `${n < 0 ? '−' : ''}${pct(n)}`;
+const ud = (n) => `${euro(n)}/${p.unit}`;
+
+// Apartados calculados.
+const items = unique(p.items);
+const cadenas = porCadena(p);
+const top = masBaratos(p, 10);
+const fmt = formatos(p);
+const mar = marcas(p);
+const ofe = ofertas(p);
+const evo = await evolucion(p.slug);
+const guia = PRECIOS_GUIA[p.slug] ?? [];
+const cadenaDe = (key) => cadenas.find((c) => c.store === key);
+
+// Artículo de Noticias que comenta este ranking, si lo hay (el blog puede no estar en la compilación).
+let articulo = null;
+try {
+  const entradas = await getCollection('economia');
+  const conRanking = entradas.filter((e) => e.body?.includes(`<RankingPrecios slug="${p.slug}"`));
+  const e = conRanking.find((x) => x.id.startsWith('donde-comprar-')) ?? conRanking[0];
+  if (e) articulo = { titulo: e.data.title, href: urlArticulo(e) };
+} catch { /* sin colección de Noticias */ }
+
+// Evolución: barras de la variación anual de los últimos 24 meses.
+let barras = [];
+if (evo) {
+  const vals = evo.puntos.map((x) => x.v);
+  const hi = Math.max(0, ...vals);
+  const lo = Math.min(0, ...vals);
+  const range = hi - lo || 1;
+  barras = evo.puntos.map((x) => ({
+    ...x,
+    top: ((hi - Math.max(x.v, 0)) / range) * 100,
+    height: (Math.abs(x.v) / range) * 100,
+  }));
+}
+
+// Envase grande que compensa: el formato más barato por unidad si es más
+// grande que el más pequeño; si no, el más grande (y solo si sale más barato).
+const grande = fmt && (fmt.list[0].qty > fmt.smallest.qty ? fmt.list[0] : fmt.largest);
+const compensaGrande = fmt && grande.best.ppu < fmt.smallest.best.ppu;
+
+// Cómo pagar menos: consejos con las cifras de esta semana.
+const ahorro = [
+  `Compara por ${unit}, no por envase. Esta semana, entre la opción más barata de ${best.name} y la de ${worst.name} hay un ${p.spreadPct} % de diferencia.`,
+];
+if (compensaGrande) {
+  ahorro.push(`Si vas a gastar mucho, compra un envase grande: el formato de ${grande.label} sale desde ${ud(grande.best.ppu)} y el de ${fmt.smallest.label}, desde ${ud(fmt.smallest.best.ppu)}.`);
+}
+if (mar && mar.diffPct > 0) {
+  ahorro.push(`Prueba la marca propia: la más barata (${mar.ownBest.label}, en ${storeName(mar.ownBest.item.store)}) sale a ${ud(mar.ownBest.item.ppu)}, un ${mar.diffPct} % menos que la marca de fabricante más barata.`);
+}
+if (ofe) ahorro.push(`Mira las ofertas: esta semana hay ${ofe.total} ${ofe.total === 1 ? 'producto rebajado o en promoción' : 'productos rebajados o en promoción'} en ${ofe.stores.length > 4 ? `${ofe.stores.slice(0, 4).join(', ')} y otras cadenas` : lista(ofe.stores)}.`);
+ahorro.push('Comprueba los precios de tu zona: algunas cadenas cambian precios y surtido según el código postal. En el comparador de QuéFalta los ves con el tuyo.');
 
 // Prueba de título en curso: ver src/data/preciosTituloTest.js.
 const title = TITLE_TEST_SLUGS.has(p.slug)
   ? `Precio de ${p.name.toLowerCase()}: desde ${euro(p.best.ppu)}/${p.unit} en ${best.name} | QuéFalta`
   : `Precio de ${p.name.toLowerCase()} en ${p.rows.length} supermercados (${mesAnio(updated)}) | QuéFalta`;
 
+// Preguntas frecuentes: las mismas en la página y en el JSON-LD.
+const NACIONALES = ['mercadona', 'lidl', 'carrefour', 'dia', 'aldi', 'alcampo'];
 const faqs = [
   {
-    q: `¿Dónde comprar ${p.name.toLowerCase()} más barato?`,
-    a: `Con los precios de referencia de esta semana, la opción más barata es ${p.best.name} de ${best.name}, a ${euro(p.best.ppu)} por ${unit}${ties > 1 ? `, empatada con otras ${ties - 1} cadenas` : ''}.`,
+    q: `¿Dónde comprar ${lower} más barato?`,
+    a: ties > 1
+      ? `Con los precios de referencia de esta semana, lo más barato está en ${tiedNames}, empatados a ${euro(p.best.ppu)} por ${unit}.`
+      : `Con los precios de referencia de esta semana, la opción más barata es ${p.best.name} de ${best.name}, a ${euro(p.best.ppu)} por ${unit}.`,
   },
   {
-    q: `¿Cuánto cuesta de media ${p.name.toLowerCase()} en el supermercado?`,
+    q: `¿Cuánto ${cuesta} de media ${elX} en el supermercado?`,
     a: `La media de la opción más barata de cada una de las ${p.rows.length} cadenas comparadas es de ${euro(p.average)} por ${unit}. El precio varía entre ${euro(p.best.ppu)} y ${euro(p.worst.ppu)} por ${unit}.`,
   },
+  ...NACIONALES.map(cadenaDe).filter(Boolean).map((c) => ({
+    q: `¿Cuánto ${cuesta} ${elX} en ${c.name}?`,
+    a: `En ${c.name}, la opción más barata por ${unit} es ${c.best.name}, a ${ud(c.best.ppu)} (${euro(c.best.price)} el envase).${c.pack ? ` El envase más barato es ${c.pack.name}, a ${euro(c.pack.price)}.` : ''} Comparamos ${c.count} ${c.count === 1 ? 'producto' : 'productos'} de la cadena.`,
+  })),
+  ...(fmt ? [{
+    q: `¿Qué formato de ${lower} sale más barato?`,
+    a: `Esta semana, el formato de ${fmt.list[0].label} sale desde ${ud(fmt.list[0].best.ppu)} (${fmt.list[0].best.name}, en ${storeName(fmt.list[0].best.store)}). El de ${fmt.list.at(-1).label} es el más caro por ${unit}: desde ${ud(fmt.list.at(-1).best.ppu)}.`,
+  }] : []),
+  ...(mar ? [{
+    q: `¿Es más barata la marca propia del supermercado?`,
+    a: mar.diffPct > 0
+      ? `Esta semana, sí. La marca propia más barata es ${mar.ownBest.label} (${storeName(mar.ownBest.item.store)}), a ${ud(mar.ownBest.item.ppu)}; la marca de fabricante más barata, ${mar.brandBest.label}, sale a ${ud(mar.brandBest.item.ppu)}.`
+      : `Esta semana no: la marca de fabricante más barata, ${mar.brandBest.label} (${storeName(mar.brandBest.item.store)}), sale a ${ud(mar.brandBest.item.ppu)}, y la marca propia más barata, ${mar.ownBest.label} (${storeName(mar.ownBest.item.store)}), a ${ud(mar.ownBest.item.ppu)}.`,
+  }] : []),
+  ...(evo ? [{
+    q: `¿Está subiendo el precio ${delX}?`,
+    a: `Según el IPC del INE, en ${periodoLargo(evo.ultimo.t)} los precios de la subclase «${evo.nombre}» estaban un ${pct(evo.ultimo.v)} ${evo.ultimo.v >= 0 ? 'por encima' : 'por debajo'} de los de un año antes. Es el dato oficial de toda esa subclase, no solo de este producto.`,
+  }] : []),
   {
     q: '¿Estos precios son los de mi supermercado?',
     a: 'Son precios de referencia de la tienda online de cada cadena en una zona donde opera. Algunas cadenas cambian precios y surtido según la zona: para verlos con tu código postal, usa el comparador.',
@@ -60,6 +160,7 @@ const breadcrumbs = [
   { name: p.name, url: `/precios/${p.slug}/` },
 ];
 
+const prices = items.map((i) => i.price);
 const schemas = [
   {
     '@context': 'https://schema.org',
@@ -67,6 +168,20 @@ const schemas = [
     itemListElement: breadcrumbs.map((c, i) => ({
       '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.url, Astro.site).href,
     })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: p.name,
+    description: p.note,
+    ...(p.best.image ? { image: p.best.image } : {}),
+    offers: {
+      '@type': 'AggregateOffer',
+      priceCurrency: 'EUR',
+      lowPrice: Math.min(...prices).toFixed(2),
+      highPrice: Math.max(...prices).toFixed(2),
+      offerCount: items.length,
+    },
   },
   {
     '@context': 'https://schema.org',
@@ -78,6 +193,20 @@ const schemas = [
     })),
   },
 ];
+
+const indice = [
+  ['por-cadena', 'Por supermercado'],
+  ['mas-baratos', 'Los más baratos'],
+  evo && ['evolucion', 'Evolución del precio'],
+  fmt && ['formatos', 'Formatos'],
+  mar && ['marcas', 'Marcas'],
+  ['cadena-a-cadena', 'Cadena a cadena'],
+  ofe && ['ofertas', 'Ofertas'],
+  guia.length && ['que-mirar', 'Qué mirar'],
+  ['pagar-menos', 'Cómo pagar menos'],
+  ['preguntas', 'Preguntas'],
+  ['metodologia', 'Cómo lo calculamos'],
+].filter(Boolean);
 ---
 
 <Layout
@@ -98,20 +227,24 @@ const schemas = [
       <h1 class="px-title">Precio de {p.name.toLowerCase()} en supermercados</h1>
       <p class="px-lead">{p.note} Mostramos la opción más barata por {unit} de cada cadena.</p>
     </header>
-    <AdBand inset />
+    <AdBand inset ezoic="top" />
 
     <div class="px-answer">
       <p>
-        La opción más barata es <strong>{p.best.name}</strong> de <strong>{best.name}</strong>,
-        a <strong>{euro(p.best.ppu)} por {unit}</strong>. La opción más económica de {worst.name} sale
+        {ties > 1
+          ? <>Lo más barato está en <strong>{tiedNames}</strong>, empatados a <strong>{euro(p.best.ppu)} por {unit}</strong>.</>
+          : <>La opción más barata es <strong>{p.best.name}</strong> de <strong>{best.name}</strong>, a <strong>{euro(p.best.ppu)} por {unit}</strong>.</>}
+        La opción más económica de {worst.name} sale
         a {euro(p.worst.ppu)}: <strong>un {p.spreadPct} % de diferencia</strong> entre
         las {p.rows.length} cadenas comparadas.
       </p>
-      <p class="px-updated">{category.name} · Actualizado el <time datetime={updated}>{fechaLarga(updated)}</time></p>
+      <p class="px-updated">
+        {category.name} · Actualizado el <time datetime={updated}>{fechaLarga(updated)}</time> · {items.length} productos en {p.rows.length} cadenas
+      </p>
     </div>
 
     <div class="px-stats">
-      <div class="is-best"><span>Más barato</span><strong>{euro(p.best.ppu)}/{p.unit}</strong><em>{best.name}</em></div>
+      <div class="is-best"><span>Más barato</span><strong>{euro(p.best.ppu)}/{p.unit}</strong><em>{tiedNames}</em></div>
       <div><span>Precio medio</span><strong>{euro(p.average)}/{p.unit}</strong><em>{p.rows.length} cadenas</em></div>
       <div><span>Más caro</span><strong>{euro(p.worst.ppu)}/{p.unit}</strong><em>{worst.name}</em></div>
     </div>
@@ -124,9 +257,17 @@ const schemas = [
       <span class="px-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9" /></svg></span>
     </a>
 
-    <section class="px-section">
-      <div class="px-head"><h2 class="px-h2">Comparativa por supermercado</h2></div>
-      <div class="px-ad-inline"><AdBand lazy /></div>
+    <nav class="px-toc" aria-label="En esta página">
+      <span>En esta página</span>
+      <ul>{indice.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}</ul>
+    </nav>
+
+    <section class="px-section" id="por-cadena">
+      <div class="px-head">
+        <h2 class="px-h2">Comparativa por supermercado</h2>
+        <p>La opción más barata por {unit} de cada cadena, de la más barata a la más cara.</p>
+      </div>
+      <div class="px-ad-inline"><AdBand lazy ezoic="mid" /></div>
       <div class="px-table-wrap">
         <table class="px-table">
           <thead>
@@ -148,7 +289,11 @@ const schemas = [
                   <td>
                     <span class="px-product">
                       {r.image && <img src={r.image} alt={r.name} width="44" height="44" loading="lazy" />}
-                      <span>{fichaOf(r) ? <a href={fichaOf(r)}>{r.name}</a> : r.name}{r.format && <small>{r.format}</small>}</span>
+                      <span>
+                        {fichaOf(r) ? <a href={fichaOf(r)}>{r.name}</a> : r.name}
+                        {r.format && <small>{r.format}</small>}
+                        {r.offer && <small class="px-tag">{r.offer.badge}</small>}
+                      </span>
                     </span>
                   </td>
                   <td class="px-num"><span class="px-unit-label">Precio del envase: </span>{euro(r.price)}</td>
@@ -161,7 +306,182 @@ const schemas = [
       </div>
     </section>
 
-    <section class="px-section px-faq-wrap">
+    <section class="px-section" id="mas-baratos">
+      <div class="px-head">
+        <h2 class="px-h2">Los más baratos por {unit}</h2>
+        <p>Los {top.length} productos más baratos de todas las cadenas juntas. Puede repetirse cadena si tiene varias opciones baratas.</p>
+      </div>
+      <ol class="px-top">
+        {top.map((i, n) => (
+          <li>
+            <span class="px-rank">{n + 1}</span>
+            <img class="px-logo" src={STORE_BY_KEY[i.store].logo} alt="" width="28" height="28" loading="lazy" />
+            <span class="px-top-name">
+              {fichaOf(i) ? <a href={fichaOf(i)}>{i.name}</a> : i.name}
+              <small>{storeName(i.store)} · {euro(i.price)} el envase{i.offer ? ` · ${i.offer.badge}` : ''}</small>
+            </span>
+            <strong>{ud(i.ppu)}</strong>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    {evo && (
+      <section class="px-section" id="evolucion">
+        <div class="px-head">
+          <h2 class="px-h2">Cómo ha cambiado el precio</h2>
+          <p>
+            Según el IPC del Instituto Nacional de Estadística, en {periodoLargo(evo.ultimo.t)} los precios de
+            la subclase <strong>«{evo.nombre}»</strong> estaban un <strong>{pct(evo.ultimo.v)} {evo.ultimo.v >= 0 ? 'por encima' : 'por debajo'}</strong> de
+            los de un año antes{evo.alimentos != null && <>, frente al {pctS(evo.alimentos)} de los alimentos y bebidas en general</>}.
+            {evo.hace12 && <> Hace un año, la variación anual era del {pctS(evo.hace12.v)}.</>}
+          </p>
+        </div>
+        <figure class="px-chart">
+          <figcaption>Variación anual del IPC de «{evo.nombre}», últimos {evo.puntos.length} meses</figcaption>
+          <div class="px-bars" role="img" aria-label={`Variación anual mensual entre ${periodoLargo(evo.puntos[0].t)} y ${periodoLargo(evo.ultimo.t)}: máximo ${pctS(evo.max.v)} en ${periodoLargo(evo.max.t)}, mínimo ${pctS(evo.min.v)} en ${periodoLargo(evo.min.t)}.`}>
+            {barras.map((b) => (
+              <span class:list={['px-bar', b.v < 0 && 'is-neg']} style={`--top:${b.top.toFixed(2)}%;--h:${b.height.toFixed(2)}%`} title={`${periodoCorto(b.t)}: ${pctS(b.v)}`}></span>
+            ))}
+          </div>
+          <div class="px-bars-axis" aria-hidden="true">
+            <span>{periodoCorto(evo.puntos[0].t)}</span>
+            <span>{periodoCorto(evo.puntos[Math.floor(evo.puntos.length / 2)].t)}</span>
+            <span>{periodoCorto(evo.ultimo.t)}: {pctS(evo.ultimo.v)}</span>
+          </div>
+          <details class="px-chart-data">
+            <summary>Ver los datos</summary>
+            <table>
+              <thead><tr><th scope="col">Mes</th><th scope="col">Variación anual</th></tr></thead>
+              <tbody>{[...evo.puntos].reverse().map((x) => <tr><td>{periodoLargo(x.t)}</td><td>{pctS(x.v)}</td></tr>)}</tbody>
+            </table>
+          </details>
+        </figure>
+        <p class="px-note">
+          En los últimos dos años, la variación más alta fue un {pctS(evo.max.v)} en {periodoLargo(evo.max.t)} y la más baja, un {pctS(evo.min.v)} en {periodoLargo(evo.min.t)}.
+          El IPC mide toda la subclase en todo tipo de tiendas, no solo este producto ni estas cadenas.
+          Fuente: <a href={evo.url} rel="noopener">INE, índices nacionales de subclases (base 2025)</a>. Se actualiza en cada compilación.
+        </p>
+      </section>
+    )}
+
+    {fmt && (
+      <section class="px-section" id="formatos">
+        <div class="px-head">
+          <h2 class="px-h2">¿Qué formato sale más a cuenta?</h2>
+          <p>
+            Agrupamos los productos por tamaño de envase. Esta semana, el más barato por {unit} es el de <strong>{fmt.list[0].label}</strong>,
+            desde {ud(fmt.list[0].best.ppu)}{compensaGrande
+              ? `${grande !== fmt.list[0] ? `; el de ${grande.label}, desde ${ud(grande.best.ppu)}` : ''}, y el más pequeño, el de ${fmt.smallest.label}, desde ${ud(fmt.smallest.best.ppu)}.`
+              : `. Esta semana el envase grande no sale más barato: el de ${fmt.largest.label} empieza en ${ud(fmt.largest.best.ppu)} y el de ${fmt.smallest.label}, en ${ud(fmt.smallest.best.ppu)}.`}
+          </p>
+        </div>
+        <div class="px-table-wrap">
+          <table class="px-table px-table-simple">
+            <thead><tr><th scope="col">Formato</th><th scope="col">El más barato</th><th scope="col">Productos</th><th scope="col">Desde</th></tr></thead>
+            <tbody>
+              {fmt.list.map((g, n) => (
+                <tr class={n === 0 ? 'is-best' : ''}>
+                  <th scope="row">{g.label}</th>
+                  <td>{g.best.name} <small>{storeName(g.best.store)}</small></td>
+                  <td class="px-num">{g.count}</td>
+                  <td class="px-num"><strong>{ud(g.best.ppu)}</strong></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    {mar && (
+      <section class="px-section" id="marcas">
+        <div class="px-head">
+          <h2 class="px-h2">Marca propia o marca de fabricante</h2>
+          <p>
+            {mar.diffPct > 0
+              ? <>La marca propia más barata es <strong>{mar.ownBest.label}</strong> ({storeName(mar.ownBest.item.store)}), a {ud(mar.ownBest.item.ppu)}. La marca de fabricante más barata, <strong>{mar.brandBest.label}</strong>, sale a {ud(mar.brandBest.item.ppu)}: un {mar.diffPct} % más.</>
+              : <>Esta semana la marca de fabricante más barata, <strong>{mar.brandBest.label}</strong> ({storeName(mar.brandBest.item.store)}), {mar.diffPct === 0 ? 'cuesta lo mismo que' : 'cuesta menos que'} la marca propia más barata, <strong>{mar.ownBest.label}</strong> ({storeName(mar.ownBest.item.store)}): {ud(mar.brandBest.item.ppu)} frente a {ud(mar.ownBest.item.ppu)}.</>}
+          </p>
+        </div>
+        <ol class="px-brands">
+          {mar.ranking.map((g) => (
+            <li>
+              <span class="px-brand-name">{g.label}{g.own && <small class="px-tag">Marca propia</small>}</span>
+              <span class="px-brand-meta">{g.count} {g.count === 1 ? 'producto' : 'productos'} · más barato en {storeName(g.best.store)}</span>
+              <strong>desde {ud(g.best.ppu)}</strong>
+            </li>
+          ))}
+        </ol>
+        <p class="px-note">
+          {mar.total} marcas con precio esta semana; {mar.ownCount} son marcas propias de una cadena.
+          {mar.unknownStores.length > 0 && <> {lista(mar.unknownStores)} no publican la marca de cada producto: solo cuentan aquí sus marcas propias cuando aparecen en el nombre.</>}
+        </p>
+      </section>
+    )}
+
+    <section class="px-section" id="cadena-a-cadena">
+      <div class="px-head">
+        <h2 class="px-h2">Precio de {lower} cadena a cadena</h2>
+        <p>Lo que encontramos en cada supermercado: cuántos productos entran en la comparación, el más barato por {unit} y el envase más barato.</p>
+      </div>
+      <div class="px-chains">
+        {cadenas.map((c) => (
+          <div class="px-chain">
+            <h3><img class="px-logo" src={STORE_BY_KEY[c.store].logo} alt="" width="28" height="28" loading="lazy" />Precio de {lower} en {c.name}</h3>
+            <p>
+              {c.name} tiene {c.count} {c.count === 1 ? 'producto' : 'productos'} en la comparación. El más barato por {unit} es {fichaOf(c.best) ? <a href={fichaOf(c.best)}>{c.best.name}</a> : c.best.name}, a <strong>{ud(c.best.ppu)}</strong> ({euro(c.best.price)} el envase).
+              {c.pack && ` El envase más barato es ${c.pack.name}, a ${euro(c.pack.price)}.`}
+              {c.median != null && ` La mitad de sus productos están por debajo de ${ud(c.median)}.`}
+              {c.own && c.own.item !== c.best && ` Su marca propia (${c.own.label}) empieza en ${ud(c.own.item.ppu)}.`}
+              {c.offers > 0 && ` Tiene ${c.offers} ${c.offers === 1 ? 'producto' : 'productos'} en oferta.`}
+              {' '}{c.vsBest === 0
+                ? <strong>Es la cadena más barata esta semana.</strong>
+                : `Frente a la más barata (${best.name}), su opción más económica cuesta un ${c.vsBest} % más.`}
+            </p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    {ofe && (
+      <section class="px-section" id="ofertas">
+        <div class="px-head">
+          <h2 class="px-h2">Ofertas de esta semana</h2>
+          <p>{ofe.total} {ofe.total === 1 ? 'producto está rebajado o en promoción' : 'productos están rebajados o en promoción'} según la tienda online de la cadena. {ofe.total > ofe.list.length && `Estos son los ${ofe.list.length} más baratos por ${unit}.`}</p>
+        </div>
+        <ol class="px-top">
+          {ofe.list.map((i) => (
+            <li>
+              <img class="px-logo" src={STORE_BY_KEY[i.store].logo} alt="" width="28" height="28" loading="lazy" />
+              <span class="px-top-name">
+                {fichaOf(i) ? <a href={fichaOf(i)}>{i.name}</a> : i.name}
+                <small>{storeName(i.store)} · {euro(i.price)}{i.offer.was ? ` (antes ${euro(i.offer.was)})` : ''}</small>
+              </span>
+              <span class="px-tag">{i.offer.badge}</span>
+              <strong>{ud(i.ppu)}</strong>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    {guia.length > 0 && (
+      <section class="px-section" id="que-mirar">
+        <div class="px-head"><h2 class="px-h2">Qué mirar al comprar {lower}</h2></div>
+        <ul class="px-tips">{guia.map((t) => <li>{t}</li>)}</ul>
+      </section>
+    )}
+
+    <section class="px-section" id="pagar-menos">
+      <div class="px-head"><h2 class="px-h2">Cómo pagar menos por {lower}</h2></div>
+      <ol class="px-tips is-numbered">{ahorro.map((t) => <li>{t}</li>)}</ol>
+      {articulo && (
+        <p class="px-note">Lo explicamos con más detalle en <a href={articulo.href}>{articulo.titulo}</a>.</p>
+      )}
+    </section>
+
+    <section class="px-section px-faq-wrap" id="preguntas">
       <h2 class="px-h2">Preguntas frecuentes</h2>
       <div class="px-faq">
         {faqs.map((f, i) => (
@@ -171,6 +491,35 @@ const schemas = [
           </details>
         ))}
       </div>
+    </section>
+
+    <section class="px-section" id="metodologia">
+      <div class="px-head"><h2 class="px-h2">Cómo lo calculamos</h2></div>
+      <div class="px-method">
+        <p>
+          Buscamos «{p.query}» en la tienda online de {p.rows.length} cadenas, cada una con el código postal de una zona donde opera,
+          y nos quedamos con los productos que de verdad son {lower}: descartamos variantes y productos que solo lo llevan en el nombre.
+          Esta semana entran {items.length} productos.
+        </p>
+        <p>
+          Comparamos siempre el precio por {unit}, el que publica la cadena o, si no lo publica, el que sale del tamaño del envase.
+          Descartamos los precios por {unit} por debajo de {euro(p.range[0])} o por encima de {euro(p.range[1])}:
+          casi siempre son errores de la tienda o productos que no son este.
+          Si un producto está en oferta, usamos el precio que se paga.
+        </p>
+        <p>
+          Los datos se actualizan en cada compilación de la web (la última, el {fechaLarga(updated)}).
+          La evolución del precio no es nuestra: es el IPC oficial del INE.
+        </p>
+      </div>
+      <h3 class="px-h3">Glosario</h3>
+      <dl class="px-glossary">
+        <dt>Precio por {unit}</dt><dd>Lo que cuesta {p.unit === 'ud' ? 'cada unidad' : `un ${unit}`} de producto. Es la única forma justa de comparar envases de tamaños distintos.</dd>
+        <dt>Precio de referencia</dt><dd>El de la tienda online de la cadena en una zona concreta. En tienda física o en otra zona puede ser distinto.</dd>
+        <dt>Marca propia</dt><dd>La marca de la propia cadena (también llamada marca blanca o de distribuidor). Solo se vende en esa cadena.</dd>
+        <dt>Oferta</dt><dd>Rebaja o promoción que publica la propia tienda online: precio rebajado, segunda unidad, 3x2…</dd>
+        <dt>IPC</dt><dd>Índice de Precios de Consumo del INE. Su variación anual dice cuánto han subido o bajado los precios respecto al mismo mes del año anterior.</dd>
+      </dl>
     </section>
 
     {related.length > 0 && (
@@ -183,10 +532,7 @@ const schemas = [
     )}
 
     <p class="px-disclaimer">
-      Precios de referencia de las tiendas online de cada cadena, que pueden variar según
-      la zona y la fecha. La comparación se hace por nombre y tipo de producto: pueden diferir
-      en marca, calidad o formato. Comprueba siempre el precio en tu supermercado. QuéFalta
-      no está afiliada a ninguna de estas cadenas.
+      <NotaDatos date={updated} byName anchor="comparacion" />
     </p>
   </article>
 </Layout>

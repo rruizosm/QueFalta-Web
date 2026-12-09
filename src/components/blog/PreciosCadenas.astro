@@ -1,0 +1,61 @@
+---
+// Precio de un producto de /precios/ en cada gran cadena, con un h3 por cadena
+// («Precio de los huevos en Mercadona»): es lo que más se busca. Debajo, el
+// resto de cadenas en una lista. Todo sale de los datos de la compilación
+// (lib/preciosAnalisis.js), igual que <RankingPrecios>.
+//   <PreciosCadenas slug="huevos" de="de los huevos" />
+import { loadPrecio } from '../../lib/preciosSeo.js';
+import { porCadena, lista } from '../../lib/preciosAnalisis.js';
+import { euro } from '../../lib/preciosFormato.js';
+import { productPath } from '../../lib/productoApi.js';
+
+interface Props { slug: string; de: string }
+const { slug, de } = Astro.props;
+const { product: p } = await loadPrecio(slug);
+const NACIONALES = ['mercadona', 'lidl', 'carrefour', 'dia', 'aldi', 'alcampo'];
+const cadenas = p ? porCadena(p) : [];
+const grandes = NACIONALES.map((k) => cadenas.find((c) => c.store === k)).filter(Boolean) as any[];
+const faltan = NACIONALES.filter((k) => !cadenas.some((c) => c.store === k));
+const resto = cadenas.filter((c) => !NACIONALES.includes(c.store));
+const ud = (n: number) => `${euro(n)}/${p.unit}`;
+const fichaOf = (r: any) => (r.id != null ? productPath(r.store, r.id) : null);
+const NOMBRE: Record<string, string> = { mercadona: 'Mercadona', lidl: 'Lidl', carrefour: 'Carrefour', dia: 'Dia', aldi: 'Aldi', alcampo: 'Alcampo' };
+---
+{p && (
+  <div class="pc">
+    {grandes.map((c) => (
+      <section class="pc-c">
+        <h3>Precio {de} en {c.name}</h3>
+        <p>
+          La opción más barata por {p.unit === 'ud' ? 'unidad' : p.unit === 'kg' ? 'kilo' : 'litro'} es {fichaOf(c.best) ? <a href={fichaOf(c.best)}>{c.best.name}</a> : c.best.name}: <strong>{euro(c.best.price)}</strong>, que salen a <strong>{ud(c.best.ppu)}</strong>.
+          {c.pack && ` El envase más barato es ${c.pack.name}, a ${euro(c.pack.price)}.`}
+          {` Comparamos ${c.count} ${c.count === 1 ? 'producto' : 'productos'} de ${c.name}`}{c.offers > 0 ? `, ${c.offers} en oferta.` : '.'}
+          {' '}{c.vsBest === 0 ? <strong>Es la cadena más barata esta semana.</strong> : `Su opción más económica cuesta un ${c.vsBest} % más que la más barata de todas.`}
+        </p>
+      </section>
+    ))}
+    {resto.length > 0 && (
+      <section class="pc-c">
+        <h3>Precio {de} en otros supermercados</h3>
+        <ul class="pc-l">
+          {resto.map((c) => <li><strong>{c.name}:</strong> {c.best.name}, {euro(c.best.price)} ({ud(c.best.ppu)}).</li>)}
+        </ul>
+      </section>
+    )}
+    {faltan.length > 0 && (
+      <p class="pc-n">Esta semana no tenemos un precio comparable de {lista(faltan.map((k) => NOMBRE[k]))}.</p>
+    )}
+  </div>
+)}
+
+<style>
+  .pc { margin: 24px 0; }
+  .pc-c { padding: 16px 0 6px; border-top: 1px solid var(--qb-rule); }
+  .pc-c h3 { margin: 0 0 8px; font: 900 clamp(17px, 1.5vw, 20px)/1.2 var(--qb-sans); letter-spacing: -0.02em; }
+  .pc-c p, .pc-l { font-size: 16px; line-height: 1.6; color: var(--qb-ink-2); }
+  .pc-c strong { color: var(--qb-ink); }
+  .pc-l { margin: 0; padding-left: 20px; }
+  .pc-l li + li { margin-top: 4px; }
+  .pc a { color: var(--qb-ink); text-decoration: underline; text-decoration-color: var(--qb-blue); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .pc-n { font-size: 14px; color: var(--qb-ink-3); }
+</style>

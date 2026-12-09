@@ -2,9 +2,18 @@
 import BlogLayout from '../../layouts/BlogLayout.astro';
 import { getCollection } from 'astro:content';
 import { BLOG_DRAFT, NOTICIAS, EXPLICADORES_PORTADA } from '../../data/blog.js';
-import { urlArticulo, BASE_ECONOMIA } from '../../lib/economia/bloques.js';
+import { urlArticulo, urlBloque } from '../../lib/economia/bloques.js';
 
 const economia = await getCollection('economia');
+const explicados = economia.filter((a) => a.data.bloque === 'economia');
+// Los href de NOTICIAS se recalculan desde la colección (la categoría manda).
+const porId = new Map(economia.map((a) => [a.id, a]));
+const hrefDe = (href?: string) => {
+  const id = href?.match(/^\/noticias\/[^/]+\/([^/]+)\/$/)?.[1];
+  const a = id ? porId.get(id) : undefined;
+  return a ? urlArticulo(a) : href;
+};
+const noticias = NOTICIAS.map((n) => ({ ...n, href: hrefDe(n.href) }));
 const EXPLICADORES = EXPLICADORES_PORTADA
   .map((id) => economia.find((a) => a.id === id))
   .filter((a) => a !== undefined)
@@ -14,7 +23,7 @@ const EXPLICADORES = EXPLICADORES_PORTADA
     minutos: a.data.minutos,
     actualizado: a.data.actualizado,
     ilustracion: a.data.ilustracion,
-    href: urlArticulo(a.id),
+    href: urlArticulo(a),
   }));
 
 // Foto de portada del artículo al que apunta una noticia (si la tiene).
@@ -37,7 +46,7 @@ const jsonld = [
     isPartOf: { '@type': 'WebSite', name: 'QuéFalta', url: Astro.site?.href },
     mainEntity: {
       '@type': 'ItemList',
-      itemListElement: NOTICIAS.filter((n) => n.href).slice(0, 4).map((n, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(n.href!), name: n.titulo })),
+      itemListElement: noticias.filter((n) => n.href).slice(0, 4).map((n, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(n.href!), name: n.titulo })),
     },
   },
   {
@@ -66,10 +75,10 @@ const description = 'Dónde está más barato el turrón, el mazapán o el panet
     <section class="sec sec-first" id="cesta" aria-labelledby="noticias-h">
       <div class="sec-h">
         <h2 id="noticias-h" class="qb-panel-h">Últimas noticias</h2>
-        <a class="sec-aside sec-link" href="/noticias/todas/">Ver las {NOTICIAS.filter((n) => n.href).length} noticias →</a>
+        <a class="sec-aside sec-link" href="/noticias/todas/">Ver las {noticias.filter((n) => n.href).length} noticias →</a>
       </div>
       <ul class="cards cards-4">
-        {NOTICIAS.slice(0, 4).map((n, i) => {
+        {noticias.slice(0, 4).map((n, i) => {
           const img = imagenDe(n.href);
           return (
           <li class="card">
@@ -98,7 +107,7 @@ const description = 'Dónde está más barato el turrón, el mazapán o el panet
     <section class="sec" id="economia" aria-labelledby="economia-h">
       <div class="sec-h">
         <h2 id="economia-h" class="qb-panel-h">Economía explicada</h2>
-        <a class="sec-aside sec-link" href={BASE_ECONOMIA}>Ver los {economia.length} artículos →</a>
+        <a class="sec-aside sec-link" href={urlBloque('economia')}>Ver los {explicados.length} artículos →</a>
       </div>
       <ul class="cards cards-4">
         {EXPLICADORES.map((e) => (

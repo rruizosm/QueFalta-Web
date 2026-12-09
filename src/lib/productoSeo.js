@@ -16,7 +16,7 @@ import {
 } from './comparadorApi.js';
 import { EAN_STORES, detailColumns, detailScore, eanVariants, toDetail } from './productoApi.js';
 import { markGenerated } from './fichas.js';
-import { CATALAN_PRODUCTS, lastLocationChanges, locationFilter, resolveBmLocation } from './comparadorApi.js';
+import { BRAND_COLUMN, CATALAN_PRODUCTS, lastLocationChanges, locationFilter, resolveBmLocation } from './comparadorApi.js';
 import { DROP_COLS, hasDrops } from './bajadas.js';
 
 /**
@@ -236,18 +236,16 @@ export const OWN_BRANDS = {
   ahorramas: [['Alipende', /^alipende\b/]],
   eljamon: [['El Jamón', /^el jamon$/]],
 };
-// Cadenas cuya marca se lee de la columna `brand` (Mercadona y Carrefour no la tienen).
-const BRAND_COLUMN = new Set(['esclat', 'lidl', 'dia', 'aldi', 'alcampo', 'consum', 'eroski', 'caprabo', 'condis', 'bm', 'ametller', 'froiz', 'sorli', 'plusfresc', 'ahorramas', 'eljamon']);
 export const MIN_SIMILAR_STORES = 2;
 const MAX_SIMILAR = 8;
 // Precio por unidad fuera de ×3 o ÷3 del producto: emparejado dudoso (otro
 // formato, un aparato frente a su recambio, un dato mal guardado…).
 const PPU_RATIO = 3;
 
-function plainBrand(s) {
+export function plainBrand(s) {
   return (s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[®™]/g, '').replace(/\s+/g, ' ').trim();
 }
-const ownBrandOf = (store, name, brand) => {
+export const ownBrandOf = (store, name, brand) => {
   const text = BRAND_COLUMN.has(store) ? plainBrand(brand) : name;
   return text ? OWN_BRANDS[store]?.find(([, re]) => re.test(text))?.[0] ?? null : null;
 };

@@ -134,7 +134,8 @@ const es = {
     ['Compara en tu zona', 'Te enseñamos productos similares en cada súper cercano, ordenados por precio por kilo o litro.'],
     ['Llévalo a tu lista', 'Apunta la opción más barata en la lista compartida de QuéFalta.'],
   ],
-  disclaimer: 'Precios de las tiendas online de cada cadena, actualizados cada semana. QuéFalta no está afiliada a ninguno de estos supermercados.',
+  disclaimer: 'Precios publicados por cada cadena en su tienda online, actualizados cada semana. Son orientativos y pueden variar en la tienda. El precio por kilo, litro o unidad y las comparaciones los calcula QuéFalta, que no está afiliada a ninguna cadena.',
+  howData: 'Cómo obtenemos los datos', howDataHref: '/metodologia/#precios', reportError: 'Avisar de un error',
 
   // Tarjeta
   cardCompare: (name, store) => `Ver ${name} de ${store} y comparar precios`,
@@ -218,7 +219,7 @@ const es = {
     additivesHint: 'Aditivos declarados por Open Food Facts.',
     additiveItem: 'Aditivo del producto',
     additivesNone: 'No se han identificado aditivos.',
-    sourceOff: 'Datos de Open Food Facts por 100 g/ml.',
+    sourceOff: 'Datos de Open Food Facts (licencia ODbL) por 100 g/ml.',
     sourceMercadona: 'Datos nutricionales de Mercadona por 100 g/ml. Índice estimado solo con nutrición.',
     sourceCatalog: 'Datos nutricionales de la ficha del producto por 100 g/ml. Índice estimado solo con nutrición.',
     disclaimer: 'Índice orientativo calculado con los datos disponibles. No sustituye el consejo de un profesional sanitario.',
@@ -382,7 +383,8 @@ const ca = {
     ['Compara a la teva zona', "T'ensenyem productes similars a cada súper proper, ordenats per preu per quilo o litre."],
     ['Porta-ho a la teva llista', "Apunta l'opció més barata a la llista compartida de QuéFalta."],
   ],
-  disclaimer: "Preus de les botigues en línia de cada cadena, actualitzats cada setmana. QuéFalta no està afiliada a cap d'aquests supermercats.",
+  disclaimer: 'Preus publicats per cada cadena a la seva botiga en línia, actualitzats cada setmana. Són orientatius i poden variar a la botiga. El preu per quilo, litre o unitat i les comparacions els calcula QuéFalta, que no està afiliada a cap cadena.',
+  howData: 'Com obtenim les dades', howDataHref: '/ca/metodologia/#precios', reportError: "Avisar d'un error",
 
   cardCompare: (name, store) => `Veure ${name} ${de(store)} i comparar preus`,
   cardOpen: 'Veure i comparar',
@@ -465,7 +467,7 @@ const ca = {
     additivesHint: 'Additius declarats per Open Food Facts.',
     additiveItem: 'Additiu del producte',
     additivesNone: "No s'han identificat additius.",
-    sourceOff: "Dades d'Open Food Facts per 100 g/ml.",
+    sourceOff: "Dades d'Open Food Facts (llicència ODbL) per 100 g/ml.",
     sourceMercadona: 'Dades nutricionals de Mercadona per 100 g/ml. Índex estimat només amb nutrició.',
     sourceCatalog: 'Dades nutricionals de la fitxa del producte per 100 g/ml. Índex estimat només amb nutrició.',
     disclaimer: "Índex orientatiu calculat amb les dades disponibles. No substitueix el consell d'un professional sanitari.",

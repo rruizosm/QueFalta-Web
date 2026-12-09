@@ -49,8 +49,12 @@ const CATALAN_CATEGORIES = new Set(['esclat', 'bonarea', 'sorli', 'condis', 'ame
 /** Cadenas cuyo precio cambia con el código postal en nuestros datos. */
 export const REGIONAL_STORES = new Set(['mercadona', 'carrefour', 'consum', 'plusfresc', 'lidl', 'bm', 'hiperber']);
 
-export function columnsFor(store, lang) {
+// Cadenas con columna `brand` en su tabla (Mercadona y Carrefour no la tienen).
+export const BRAND_COLUMN = new Set(['esclat', 'lidl', 'dia', 'aldi', 'alcampo', 'consum', 'eroski', 'caprabo', 'condis', 'bm', 'ametller', 'froiz', 'sorli', 'plusfresc', 'ahorramas', 'eljamon', 'hiperber']);
+
+export function columnsFor(store, lang, { withBrand = false } = {}) {
   const cols = [BASE_COLS];
+  if (withBrand && BRAND_COLUMN.has(store)) cols.push('brand');
   if (lang === 'ca' && CATALAN_PRODUCTS.has(store)) cols.push('display_name_ca');
   if (store !== 'mercadona') cols.push('price_format');
   if (WITH_PACKAGING.has(store)) cols.push('packaging');
@@ -123,9 +127,10 @@ export const norm = (s) => (s ?? '').toLowerCase().normalize('NFD').replace(/[̀
 
 /** Cantidad total en l / kg / ud leída del texto ("6 x 1 l", "500 g", "12 uds").
  *  Solo se usa si la cadena no publica precio por unidad. */
-function parseQuantity(text) {
+export function parseQuantity(text) {
   const t = norm(text).replace(/,/g, '.').replace(/\b(1\/2|media) docena\b/g, '6 uds');
-  const m = t.match(/(?:(\d+)\s*x\s*)?(\d+(?:\.\d+)?)\s*(kg|kilos?|g|gr|grs|gramos|l|lt|litros?|ml|cl|uds?|u|unidades|rollos?|docenas?)\b/);
+  // Lidl publica el formato en alemán: «12Stk.» (Stück, unidades).
+  const m = t.match(/(?:(\d+)\s*x\s*)?(\d+(?:\.\d+)?)\s*(kg|kilos?|g|gr|grs|gramos|l|lt|litros?|ml|cl|uds?|u|unidades|stk|rollos?|docenas?)\b/);
   if (!m) return null;
   const packs = m[1] ? Number(m[1]) : 1;
   let n = Number(m[2]) * packs;
@@ -223,7 +228,10 @@ export function toProduct(store, r, cp, lang) {
   const q = price > 0 ? parseQuantity(`${format ?? ''} ${r.display_name ?? ''}`) : null;
   if (q) {
     const computed = Math.round((price / q.qty) * 100) / 100;
-    const off = ppu == null || ppuUnit !== q.unit || Math.abs(ppu - computed) / computed > 0.4;
+    // Plusfresc guarda a veces el precio por unidad de su promoción de 2.ª unidad
+    // (un 25 % menos) junto al precio de una unidad suelta: ahí manda el envase.
+    const tolerance = store === 'plusfresc' ? 0.05 : 0.4;
+    const off = ppu == null || ppuUnit !== q.unit || Math.abs(ppu - computed) / computed > tolerance;
     if (off) { ppu = computed; ppuUnit = q.unit; }
   }
   return {
@@ -240,6 +248,8 @@ export function toProduct(store, r, cp, lang) {
     unit: ppuUnit,
     image: r.thumbnail ?? null,
     offer,
+    // Solo si se pidió (searchStore con withBrand): marca tal cual la guarda la cadena.
+    brand: r.brand ?? null,
   };
 }
 
@@ -248,9 +258,9 @@ export const valid = (p) => p.name && Number.isFinite(p.price) && p.price > 0;
 /* ───────────────────────────── Búsqueda ───────────────────────────── */
 
 /** Una página de búsqueda en un súper, ya normalizada. */
-export async function searchStore(store, query, cp, { limit, signal, lang = 'es', queryLang = lang }) {
+export async function searchStore(store, query, cp, { limit, signal, lang = 'es', queryLang = lang, withBrand = false }) {
   const region = REGION_CATALOG_NAME[regionFromPostalCode(cp)] ?? null;
-  const cols = columnsFor(store, lang);
+  const cols = columnsFor(store, lang, { withBrand });
   // Texto en catalán: las cadenas bilingües lo buscan en su catálogo catalán; el
   // resto, traducido, porque en castellano «llet» solo encuentra Llet Nostra.
   const inCatalan = queryLang === 'ca' && CATALAN_PRODUCTS.has(store);

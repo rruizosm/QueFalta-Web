@@ -1,0 +1,110 @@
+---
+// Portada de una categoría de Noticias: /noticias/<slug>/ (lib/economia/bloques.js).
+import { getCollection } from 'astro:content';
+import BlogLayout from '../../../layouts/BlogLayout.astro';
+import { BLOQUES, urlArticulo, urlBloque, fechaCorta } from '../../../lib/economia/bloques.js';
+import { BLOG_DRAFT } from '../../../data/blog.js';
+
+export function getStaticPaths() {
+  return BLOQUES.map((b) => ({ params: { bloque: b.slug }, props: { bloque: b } }));
+}
+
+const { bloque } = Astro.props;
+const todos = await getCollection('economia');
+const items = todos
+  .filter((a) => a.data.bloque === bloque.id)
+  .sort((x, y) => y.data.publicado.localeCompare(x.data.publicado) || x.data.title.localeCompare(y.data.title, 'es'));
+
+const TEXTOS: Record<string, { title: string; description: string }> = {
+  supermercados: {
+    title: 'Noticias de supermercados: aperturas, folletos y novedades',
+    description: 'Aperturas de tiendas, folletos, catálogos y promociones de Mercadona, Lidl, Aldi, Carrefour, Dia y más cadenas, con los precios de sus productos.',
+  },
+  comparativas: {
+    title: '¿Dónde es más barato? Comparativas de precios por producto',
+    description: 'Comparamos el precio del mismo producto en todos los supermercados: huevos, leche, aceite, turrón, cava y más, con datos que se actualizan solos.',
+  },
+  consejos: {
+    title: 'Consejos para ahorrar en la compra del supermercado',
+    description: 'Cómo comparar por kilo, aprovechar las ofertas sin caer en trampas, leer etiquetas y conservar bien la comida para gastar menos en el súper.',
+  },
+  economia: {
+    title: 'Economía de la compra: IPC, inflación e IVA de los alimentos',
+    description: 'Qué es el IPC, por qué suben los alimentos, cómo funciona el IVA de la comida y qué es la reduflación, con datos oficiales del INE.',
+  },
+};
+const { title, description } = TEXTOS[bloque.id];
+const path = urlBloque(bloque.id);
+const abs = (href: string) => new URL(href, Astro.site).href;
+const jsonld = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: bloque.nombre,
+    url: abs(path),
+    inLanguage: 'es-ES',
+    isPartOf: { '@type': 'WebSite', name: 'QuéFalta', url: Astro.site?.href },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: items.length,
+      itemListElement: items.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(urlArticulo(a)), name: a.data.title })),
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: Astro.site?.href },
+      { '@type': 'ListItem', position: 2, name: 'Noticias', item: abs('/noticias/') },
+      { '@type': 'ListItem', position: 3, name: bloque.nombre, item: abs(path) },
+    ],
+  },
+];
+---
+
+<BlogLayout
+  title={title}
+  description={description}
+  noindex={BLOG_DRAFT}
+  jsonld={jsonld}
+  crumbs={[{ name: 'Inicio', url: '/' }, { name: 'Noticias', url: '/noticias/' }, { name: bloque.nombre }]}
+  hero={{ titulo: bloque.nombre, entradilla: bloque.intro }}
+>
+  <div class="qb-wrap">
+    <section class="sx-sec" aria-labelledby="lista-h">
+      <div class="sx-sec-h">
+        <h2 id="lista-h" class="qb-panel-h">{items.length} {items.length === 1 ? 'artículo' : 'artículos'}</h2>
+      </div>
+      <ul class="sx-list">
+        {items.map((a) => (
+          <li>
+            <a href={urlArticulo(a)}>
+              <span class="sx-tema">{a.data.tema}</span>
+              <span class="sx-title">{a.data.title}</span>
+              <span class="sx-meta">{a.data.minutos} min · {fechaCorta(a.data.actualizado)}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</BlogLayout>
+
+<style>
+
+  .sx-sec { margin-top: 32px; scroll-margin-top: 90px; }
+  .sx-sec-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; border-top: 2px solid var(--qb-ink); padding: 12px 0 10px; border-bottom: 1px solid var(--qb-rule); }
+  .sx-sec-h p { font-size: 15px; color: var(--qb-ink-3); }
+  .sx-list { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
+  .sx-list li { border-bottom: 1px solid var(--qb-rule); min-width: 0; }
+  .sx-list a { display: flex; flex-direction: column; gap: 6px; padding: 18px 0; text-decoration: none; }
+  .sx-tema { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-blue); }
+  .sx-title { font: 900 19px/1.2 var(--qb-sans); letter-spacing: -0.02em; text-wrap: balance; }
+  .sx-meta { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); }
+
+  @media (hover: hover) {
+    .sx-list a:hover .sx-title { text-decoration: underline; text-decoration-color: var(--qb-blue); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  }
+  @media (max-width: 1100px) { .sx-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .sx-list { grid-template-columns: minmax(0, 1fr); } }
+</style>

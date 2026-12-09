@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import NotaDatos from '../../components/NotaDatos.astro';
 import { STORES } from '../../data/comparadorZonas.js';
 import { loadProductPages, productDirectory } from '../../lib/productoSeo.js';
 import { fechaLarga } from '../../lib/preciosFormato.js';
@@ -73,9 +74,8 @@ const schemas = [{
     </section>
 
     <p class="pr-disclaimer">
-      Precios de referencia de las tiendas online de cada cadena, actualizados cada semana. Para ver los
-      de tu zona, abre cualquier ficha o usa el <a href="/">comparador con tu código postal</a>.
-      QuéFalta no está afiliada a ninguna de estas cadenas.
+      <NotaDatos anchor="comparacion" /> Para ver los precios de tu zona, abre cualquier ficha o usa el
+      <a href="/">comparador con tu código postal</a>.
     </p>
   </div>
 </Layout>

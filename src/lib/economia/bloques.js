@@ -1,14 +1,28 @@
-// Bloques de la sección «Economía explicada», en el orden en que se muestran.
+// Categorías de Noticias, en el orden en que se muestran. Cada artículo
+// (src/content/economia/*.mdx) lleva una en `bloque`, y su URL es
+// /noticias/<slug de la categoría>/<fichero>/.
+// 2026-12-09: se retiraron los artículos de finanzas personales sin relación con
+// la compra (lista en docs/noticias-retiradas/LISTA.txt; el Worker les da 410) y
+// las noticias pasaron de /noticias/economia-explicada/ a su categoría (301).
 export const BLOQUES = [
-  { id: 'precios', nombre: 'Precios e inflación', intro: 'Por qué sube lo que compras y cómo defenderte.' },
-  { id: 'tipos', nombre: 'Tipos, euríbor y economía', intro: 'Los indicadores que mueven tu hipoteca y tus ahorros.' },
-  { id: 'ahorro', nombre: 'Ahorro y presupuesto', intro: 'Ordenar el dinero del mes para que sobre algo.' },
-  { id: 'inversion', nombre: 'Hacer rendir el dinero', intro: 'Dónde poner lo que ahorras sin jugártela.' },
-  { id: 'deudas', nombre: 'Deudas y vivienda', intro: 'Préstamos, hipotecas y alquiler con números.' },
+  { id: 'supermercados', slug: 'supermercados', nombre: 'Supermercados', intro: 'Aperturas, folletos, catálogos y novedades de cada cadena.' },
+  { id: 'comparativas', slug: 'donde-comprar-mas-barato', nombre: '¿Dónde es más barato?', intro: 'El mismo producto, comparado en todos los supermercados.' },
+  { id: 'consejos', slug: 'consejos-de-compra', nombre: 'Consejos de compra', intro: 'Trucos para pagar menos y comprar mejor en el súper.' },
+  { id: 'economia', slug: 'economia-explicada', nombre: 'Economía explicada', intro: 'IPC, inflación e impuestos: por qué sube lo que compras.' },
 ];
+const POR_ID = new Map(BLOQUES.map((b) => [b.id, b]));
+export const bloquePorId = (id) => POR_ID.get(id);
 
-export const BASE_ECONOMIA = '/noticias/economia-explicada/';
-export const urlArticulo = (id) => `${BASE_ECONOMIA}${id}/`;
+/** Portada de una categoría: /noticias/<slug>/. */
+export const urlBloque = (id) => `/noticias/${POR_ID.get(id).slug}/`;
+
+/** URL de un artículo. Recibe la entrada de la colección o (id, bloque). */
+export const urlArticulo = (a, bloque) => {
+  const id = typeof a === 'string' ? a : a.id;
+  const b = typeof a === 'string' ? bloque : a.data.bloque;
+  if (!POR_ID.has(b)) throw new Error(`urlArticulo: categoría desconocida «${b}» para ${id}`);
+  return `${urlBloque(b)}${id}/`;
+};
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 /** '2026-11-26' → '26 nov 2026'. */
@@ -20,64 +34,43 @@ export const fechaCorta = (iso) => {
 /** Lecturas relacionadas a mano (por tema, no por bloque). Si un artículo no
     está aquí, se usan los de su mismo bloque. */
 export const RELACIONADOS = {
-  'que-es-el-ipc': ['que-es-la-inflacion', 'inflacion-subyacente', 'poder-adquisitivo', 'subida-del-alquiler'],
+  'que-es-el-ipc': ['que-es-la-inflacion', 'inflacion-subyacente', 'poder-adquisitivo'],
   'que-es-la-inflacion': ['que-es-el-ipc', 'inflacion-subyacente', 'por-que-suben-los-alimentos', 'reduflacion'],
-  'inflacion-subyacente': ['que-es-el-ipc', 'que-es-la-inflacion', 'tipos-de-interes-del-bce'],
-  'poder-adquisitivo': ['que-es-el-ipc', 'que-es-la-inflacion', 'salario-bruto-a-neto'],
+  'inflacion-subyacente': ['que-es-el-ipc', 'que-es-la-inflacion'],
+  'poder-adquisitivo': ['que-es-el-ipc', 'que-es-la-inflacion'],
   'por-que-suben-los-alimentos': ['iva-de-los-alimentos', 'reduflacion', 'marcas-blancas', 'como-ahorrar-en-la-compra'],
   'iva-de-los-alimentos': ['por-que-suben-los-alimentos', 'que-es-el-ipc', 'como-ahorrar-en-la-compra'],
   'reduflacion': ['por-que-suben-los-alimentos', 'marcas-blancas', 'como-ahorrar-en-la-compra'],
-  'marcas-blancas': ['como-ahorrar-en-la-compra', 'reduflacion', 'gastos-hormiga'],
-  'como-ahorrar-en-la-compra': ['marcas-blancas', 'gastos-hormiga', 'presupuesto-familiar', 'por-que-suben-los-alimentos'],
-  'que-es-el-euribor': ['euribor-y-tu-hipoteca', 'tipos-de-interes-del-bce', 'hipoteca-fija-o-variable'],
-  'euribor-y-tu-hipoteca': ['que-es-el-euribor', 'hipoteca-fija-o-variable', 'amortizar-hipoteca-plazo-o-cuota'],
-  'tipos-de-interes-del-bce': ['que-es-el-euribor', 'que-es-la-inflacion', 'cuentas-remuneradas'],
-  'hipoteca-fija-o-variable': ['que-es-el-euribor', 'euribor-y-tu-hipoteca', 'gastos-de-comprar-vivienda', 'tae-y-tin'],
-  'amortizar-hipoteca-plazo-o-cuota': ['euribor-y-tu-hipoteca', 'hipoteca-fija-o-variable', 'interes-compuesto'],
-  'gastos-de-comprar-vivienda': ['alquilar-o-comprar', 'hipoteca-fija-o-variable', 'tae-y-tin'],
-  'alquilar-o-comprar': ['gastos-de-comprar-vivienda', 'subida-del-alquiler', 'hipoteca-fija-o-variable'],
-  'subida-del-alquiler': ['que-es-el-ipc', 'alquilar-o-comprar', 'poder-adquisitivo'],
-  'tae-y-tin': ['prestamo-personal', 'tarjetas-revolving', 'cuentas-remuneradas'],
-  'prestamo-personal': ['tae-y-tin', 'tarjetas-revolving', 'como-salir-de-deudas'],
-  'tarjetas-revolving': ['tae-y-tin', 'como-salir-de-deudas', 'prestamo-personal'],
-  'como-salir-de-deudas': ['tarjetas-revolving', 'presupuesto-familiar', 'prestamo-personal'],
-  'presupuesto-familiar': ['regla-50-30-20', 'gastos-hormiga', 'como-ahorrar-dinero-cada-mes', 'fondo-de-emergencia'],
-  'regla-50-30-20': ['presupuesto-familiar', 'como-ahorrar-dinero-cada-mes', 'gastos-hormiga'],
-  'gastos-hormiga': ['presupuesto-familiar', 'como-ahorrar-dinero-cada-mes', 'como-ahorrar-en-la-compra'],
-  'como-ahorrar-dinero-cada-mes': ['presupuesto-familiar', 'gastos-hormiga', 'fondo-de-emergencia', 'como-ahorrar-luz'],
-  'como-ahorrar-luz': ['factura-de-la-luz-pvpc', 'como-ahorrar-dinero-cada-mes', 'gastos-hormiga'],
-  'factura-de-la-luz-pvpc': ['como-ahorrar-luz', 'que-es-el-ipc', 'presupuesto-familiar'],
-  'fondo-de-emergencia': ['cuentas-remuneradas', 'letras-del-tesoro', 'presupuesto-familiar', 'fondo-de-garantia-de-depositos'],
-  'cuentas-remuneradas': ['deposito-o-cuenta-remunerada', 'fondo-de-garantia-de-depositos', 'como-tributan-los-ahorros', 'fondo-de-emergencia'],
-  'deposito-o-cuenta-remunerada': ['cuentas-remuneradas', 'letras-del-tesoro', 'como-tributan-los-ahorros'],
-  'fondo-de-garantia-de-depositos': ['cuentas-remuneradas', 'deposito-o-cuenta-remunerada', 'estafas-financieras'],
-  'letras-del-tesoro': ['deuda-publica', 'deposito-o-cuenta-remunerada', 'como-tributan-los-ahorros'],
-  'como-tributan-los-ahorros': ['letras-del-tesoro', 'fondos-indexados', 'cuentas-remuneradas', 'plan-de-pensiones'],
-  'interes-compuesto': ['invertir-con-poco-dinero', 'fondos-indexados', 'cuentas-remuneradas'],
-  'invertir-con-poco-dinero': ['interes-compuesto', 'fondos-indexados', 'diversificar-inversiones'],
-  'fondos-indexados': ['que-es-un-etf', 'diversificar-inversiones', 'como-tributan-los-ahorros'],
-  'que-es-un-etf': ['fondos-indexados', 'diversificar-inversiones', 'como-funciona-la-bolsa'],
-  'como-funciona-la-bolsa': ['que-es-un-etf', 'fondos-indexados', 'diversificar-inversiones'],
-  'diversificar-inversiones': ['fondos-indexados', 'que-es-un-etf', 'invertir-en-oro'],
-  'invertir-en-oro': ['diversificar-inversiones', 'criptomonedas-riesgos', 'que-es-la-inflacion'],
-  'criptomonedas-riesgos': ['estafas-financieras', 'diversificar-inversiones', 'invertir-en-oro'],
-  'estafas-financieras': ['criptomonedas-riesgos', 'comisiones-bancarias', 'fondo-de-garantia-de-depositos'],
-  'plan-de-pensiones': ['como-tributan-los-ahorros', 'fondos-indexados', 'salario-bruto-a-neto'],
-  'salario-bruto-a-neto': ['poder-adquisitivo', 'plan-de-pensiones', 'presupuesto-familiar'],
-  'comisiones-bancarias': ['cuentas-remuneradas', 'tae-y-tin', 'estafas-financieras'],
-  'deuda-publica': ['letras-del-tesoro', 'prima-de-riesgo', 'tipos-de-interes-del-bce'],
-  'prima-de-riesgo': ['deuda-publica', 'tipos-de-interes-del-bce', 'que-es-una-recesion'],
-  'que-es-el-pib': ['que-es-una-recesion', 'estanflacion', 'que-es-la-inflacion'],
-  'que-es-una-recesion': ['que-es-el-pib', 'estanflacion', 'tipos-de-interes-del-bce'],
-  'estanflacion': ['que-es-una-recesion', 'que-es-la-inflacion', 'que-es-el-pib'],
+  'marcas-blancas': ['como-ahorrar-en-la-compra', 'reduflacion'],
+  'como-ahorrar-en-la-compra': ['marcas-blancas', 'por-que-suben-los-alimentos'],
   'donde-comprar-turron-mas-barato': ['donde-comprar-polvorones-mas-baratos', 'donde-comprar-mazapan-mas-barato', 'donde-comprar-panettone-mas-barato', 'como-ahorrar-en-la-compra'],
   'donde-comprar-polvorones-mas-baratos': ['donde-comprar-turron-mas-barato', 'donde-comprar-mazapan-mas-barato', 'donde-comprar-panettone-mas-barato', 'como-ahorrar-en-la-compra'],
   'donde-comprar-mazapan-mas-barato': ['donde-comprar-turron-mas-barato', 'donde-comprar-polvorones-mas-baratos', 'donde-comprar-panettone-mas-barato', 'como-ahorrar-en-la-compra'],
+  'donde-comprar-huevos-mas-baratos': ['donde-comprar-aceite-de-oliva-mas-barato', 'donde-comprar-leche-mas-barata', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
+  'donde-comprar-aceite-de-oliva-mas-barato': ['donde-comprar-leche-mas-barata', 'donde-comprar-cafe-molido-mas-barato', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
+  'donde-comprar-leche-mas-barata': ['donde-comprar-cafe-molido-mas-barato', 'donde-comprar-pechuga-de-pollo-mas-barata', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
+  'donde-comprar-cafe-molido-mas-barato': ['donde-comprar-pechuga-de-pollo-mas-barata', 'donde-comprar-tomate-frito-mas-barato', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
+  'donde-comprar-pechuga-de-pollo-mas-barata': ['donde-comprar-tomate-frito-mas-barato', 'donde-comprar-arroz-mas-barato', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
+  'donde-comprar-tomate-frito-mas-barato': ['donde-comprar-arroz-mas-barato', 'donde-comprar-atun-mas-barato', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
+  'donde-comprar-arroz-mas-barato': ['donde-comprar-atun-mas-barato', 'donde-comprar-mantequilla-mas-barata', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
+  'donde-comprar-atun-mas-barato': ['donde-comprar-mantequilla-mas-barata', 'donde-comprar-legumbres-mas-baratas', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
+  'donde-comprar-mantequilla-mas-barata': ['donde-comprar-legumbres-mas-baratas', 'donde-comprar-huevos-mas-baratos', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
+  'donde-comprar-legumbres-mas-baratas': ['donde-comprar-huevos-mas-baratos', 'donde-comprar-aceite-de-oliva-mas-barato', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
   'donde-comprar-panettone-mas-barato': ['donde-comprar-turron-mas-barato', 'donde-comprar-polvorones-mas-baratos', 'donde-comprar-mazapan-mas-barato', 'como-ahorrar-en-la-compra'],
 };
 
 /** Cuadro de enlace al comparador al final de los artículos de la cesta. */
 export const CTA_PRECIOS = {
+  'donde-comprar-huevos-mas-baratos': { texto: 'Mira el precio de los huevos en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/huevos/', label: 'Ver la tabla de precios' },
+  'donde-comprar-aceite-de-oliva-mas-barato': { texto: 'Mira el precio de el aceite de oliva en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/aceite-de-oliva-virgen-extra/', label: 'Ver la tabla de precios' },
+  'donde-comprar-leche-mas-barata': { texto: 'Mira el precio de la leche en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/leche-entera/', label: 'Ver la tabla de precios' },
+  'donde-comprar-cafe-molido-mas-barato': { texto: 'Mira el precio de el café molido en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/cafe-molido/', label: 'Ver la tabla de precios' },
+  'donde-comprar-pechuga-de-pollo-mas-barata': { texto: 'Mira el precio de la pechuga de pollo en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/pechuga-de-pollo/', label: 'Ver la tabla de precios' },
+  'donde-comprar-tomate-frito-mas-barato': { texto: 'Mira el precio de el tomate frito en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/tomate-frito/', label: 'Ver la tabla de precios' },
+  'donde-comprar-arroz-mas-barato': { texto: 'Mira el precio de el arroz en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/arroz-redondo/', label: 'Ver la tabla de precios' },
+  'donde-comprar-atun-mas-barato': { texto: 'Mira el precio de el atún en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/atun-en-aceite/', label: 'Ver la tabla de precios' },
+  'donde-comprar-mantequilla-mas-barata': { texto: 'Mira el precio de la mantequilla en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/mantequilla/', label: 'Ver la tabla de precios' },
+  'donde-comprar-legumbres-mas-baratas': { texto: 'Mira el precio de las lentejas en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/lentejas/', label: 'Ver la tabla de precios' },
   'lidl-ordes-apertura-diciembre-2026': { texto: 'Explora el catálogo de Lidl y compara sus precios con los de otros supermercados.', href: '/supermercados/lidl/', label: 'Ver el catálogo de Lidl' },
   'carrefour-navidad-2026-promociones-platos-preparados': { texto: 'Explora el catálogo de Carrefour y compara sus precios con los de otros supermercados.', href: '/supermercados/carrefour/', label: 'Ver el catálogo de Carrefour' },
   'aldi-precios-noviembre-2026-sin-frescos': { texto: 'Explora el catálogo de Aldi y compara sus precios con los de otros supermercados.', href: '/supermercados/aldi/', label: 'Ver el catálogo de Aldi' },
@@ -87,8 +80,6 @@ export const CTA_PRECIOS = {
   'iva-de-los-alimentos': { texto: 'Compara lo que pagas por los básicos en cada supermercado.', href: '/precios/', label: 'Ver precios de la cesta' },
   'reduflacion': { texto: 'Busca un producto y compara su precio por kilo o por litro en cada cadena.', href: '/buscar/', label: 'Buscar un producto' },
   'marcas-blancas': { texto: 'Compara la marca blanca con la de marca, por kilo, en cada supermercado.', href: '/buscar/', label: 'Buscar un producto' },
-  'gastos-hormiga': { texto: 'La compra es el gasto pequeño que más se repite: mira dónde sale más barata.', href: '/supermercados/', label: 'Ver los supermercados' },
-  'presupuesto-familiar': { texto: 'Ajusta la partida de la compra comparando precios entre supermercados.', href: '/precios/', label: 'Ver precios de la cesta' },
   'que-es-el-ipc': { texto: 'El IPC es una media. Mira cuánto cuesta hoy tu cesta, producto a producto.', href: '/precios/', label: 'Ver precios de la cesta' },
   'que-es-la-inflacion': { texto: 'Comprueba los precios reales de los básicos en cada supermercado.', href: '/precios/', label: 'Ver precios de la cesta' },
   'poder-adquisitivo': { texto: 'Parte de lo que pierdes se recupera comprando donde es más barato.', href: '/buscar/', label: 'Comparar precios' },

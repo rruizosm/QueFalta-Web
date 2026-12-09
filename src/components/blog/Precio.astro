@@ -2,6 +2,8 @@
 // Una cifra del ranking de /precios/ dentro de una frase (se recalcula al compilar).
 //   <Precio slug="panettone" campo="mejor" />       → «5,54 €/kg»
 //   campos: mejor, tienda (todas las empatadas), producto, peor, tiendaPeor, media, diferencia, cadenas, fecha
+//   y mediaDocena (media por unidad × 12, para los huevos), cadenasNacionales
+//   («en Lidl, 0,22 €/ud (…); en Carrefour…»), formatoMasBarato e ipc (variación anual del INE)
 // Sin <style> ni saltos de línea: cualquier espacio de más se vería en la frase.
 import { precioTexto } from '../../lib/blogFaq.js';
 

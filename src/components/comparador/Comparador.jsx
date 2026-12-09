@@ -569,7 +569,10 @@ function ComparadorPage({ mode }) {
           </>
         )}
 
-        <p className="cmp-disclaimer">{t.disclaimer}</p>
+        <p className="cmp-disclaimer">
+          {/* En un <span>: .cmp-disclaimer es flex y separaría los enlaces del texto. */}
+          <span>{t.disclaimer} <a href={t.howDataHref}>{t.howData}</a> · <a href="mailto:contacto@quefalta.es">{t.reportError}</a>.</span>
+        </p>
       </div>
       </>
       )}

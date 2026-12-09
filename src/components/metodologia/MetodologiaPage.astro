@@ -1,0 +1,225 @@
+---
+// Página «Cómo obtenemos los datos» (/metodologia/ y /ca/metodologia/).
+// REGLA: solo afirmar lo que hace el código de verdad. Si cambia una fuente, una
+// frecuencia o un cálculo (comparadorApi.js toProduct, productoSeo.js,
+// preciosSeo.js, bajadas.js, los workflows de sync), actualiza esta página y UPDATED.
+// Las notas de datos de cada plantilla (components/NotaDatos.astro) enlazan a
+// las anclas de aquí (#precios, #tiendas…): no las renombres sin cambiarlas allí.
+import Layout from '../../layouts/Layout.astro';
+import { REFERENCE_CP, STORES } from '../../data/comparadorZonas.js';
+import { DROP_DAYS } from '../../lib/bajadas.js';
+import { MIN_STORES as MIN_FICHA } from '../../lib/productoSeo.js';
+import { MIN_STORES as MIN_PRECIOS } from '../../data/preciosProductos.js';
+
+interface Props { lang?: 'es' | 'ca' }
+const { lang = 'es' } = Astro.props;
+const ca = lang === 'ca';
+
+const UPDATED = '2026-12-09';
+const updatedText = ca ? '9 de desembre del 2026' : '9 de diciembre de 2026';
+
+// Código postal de referencia → ciudad (para la tabla de zonas).
+const CITY = {
+  '28013': 'Madrid', '48001': 'Bilbao', '46001': 'València', '08006': 'Barcelona',
+  '15001': 'A Coruña', '41001': 'Sevilla', '35001': 'Las Palmas de Gran Canaria', '03203': 'Elx',
+};
+// Exónimos en castellano para la página en castellano.
+const CITY_ES = { '46001': 'Valencia', '03203': 'Elche' };
+const nameOf = Object.fromEntries(STORES.map((s) => [s.key, s.name]));
+const zones = Object.entries(
+  Object.entries(REFERENCE_CP).reduce((acc, [store, cp]) => {
+    (acc[cp] ??= []).push(nameOf[store] ?? store);
+    return acc;
+  }, {}),
+).map(([cp, names]) => ({ cp, city: (!ca && CITY_ES[cp]) || CITY[cp] || cp, names: names.sort((a, b) => a.localeCompare(b, 'es')) }))
+  .sort((a, b) => a.city.localeCompare(b.city, 'es'));
+
+const n = STORES.length;
+const mail = 'contacto@quefalta.es';
+
+const T = ca ? {
+  title: 'Com obtenim i calculem els preus | QuéFalta',
+  description: `D'on surten els preus de QuéFalta, cada quant s'actualitzen, a quina zona corresponen, com calculem el preu per quilo i com comparem productes entre ${n} cadenes.`,
+  eyebrow: 'Metodologia',
+  h1: 'Com obtenim i calculem els preus',
+  lead: `Els preus de QuéFalta són els que publica cada cadena a la seva botiga en línia. Els llegim un cop per setmana a ${n} supermercats, amb un codi postal de referència per cadena, i en calculem el preu per quilo, litre o unitat i les comparacions. Són orientatius: a la botiga física o a la teva zona poden canviar.`,
+  updated: 'Actualitzat el',
+  toc: 'En aquesta pàgina',
+  alt: '/metodologia/',
+} : {
+  title: 'Cómo obtenemos y calculamos los precios | QuéFalta',
+  description: `De dónde salen los precios de QuéFalta, cada cuánto se actualizan, a qué zona corresponden, cómo calculamos el precio por kilo y cómo comparamos productos entre ${n} cadenas.`,
+  eyebrow: 'Metodología',
+  h1: 'Cómo obtenemos y calculamos los precios',
+  lead: `Los precios de QuéFalta son los que publica cada cadena en su tienda online. Los leemos una vez por semana en ${n} supermercados, con un código postal de referencia por cadena, y a partir de ellos calculamos el precio por kilo, litro o unidad y las comparaciones. Son orientativos: en la tienda física o en tu zona pueden cambiar.`,
+  updated: 'Actualizado el',
+  toc: 'En esta página',
+  alt: '/ca/metodologia/',
+};
+
+const SECTIONS = ca ? [
+  { id: 'precios', h: "D'on surten els preus", body: [
+    `Llegim el catàleg públic de la botiga en línia de cada cadena: nom del producte, format, preu, preu per unitat quan la cadena el publica, promocions, imatge i, si n'hi ha, codi de barres (EAN), ingredients i informació nutricional. Avui són ${n} cadenes.`,
+    "No tenim cap acord amb els supermercats ni n'obtenim les dades per un canal privat: QuéFalta és un projecte independent, no afiliat a cap cadena. Els noms i les marques són dels seus propietaris.",
+  ] },
+  { id: 'actualizacion', h: "Cada quant s'actualitzen", body: [
+    'El catàleg de cada cadena es llegeix un cop per setmana, la majoria els dilluns (Bonpreu i Esclat, els dimarts). Cada pàgina indica la data de la lectura que mostra.',
+    "Entre una lectura i la següent, la cadena pot canviar un preu o acabar una oferta: per això la data és sempre visible al costat del preu.",
+  ] },
+  { id: 'zona', h: 'A quina zona corresponen', body: [
+    "Algunes cadenes tenen preus diferents segons el codi postal. A les pàgines de la web fem servir un codi postal de referència per cadena, on la cadena opera; al comparador pots posar el teu per veure els de la teva zona.",
+  ], zones: true },
+  { id: 'precio-unidad', h: 'Com calculem el preu per quilo, litre o unitat', body: [
+    "Fem servir el preu per unitat que publica la cadena. Si no en publica cap, o no quadra amb el format del producte, el calculem dividint el preu de l'envàs per la quantitat que indica el nom o el format (per exemple, 6,59 € / 0,5 kg = 13,18 €/kg).",
+    "Amb una rebaixa directa, el preu per unitat és el del preu rebaixat. Les promocions per quantitat (2a unitat, 3x2) es mostren a part, amb les seves condicions.",
+  ] },
+  { id: 'comparacion', h: 'Com comparem productes', body: [
+    `<strong>Mateix producte:</strong> dos productes són el mateix quan tenen el mateix codi de barres (EAN). Les fitxes de producte que publiquem comparen el mateix EAN en almenys ${MIN_FICHA} cadenes.`,
+    '<strong>Alternatives semblants:</strong> les marques pròpies (Hacendado, Milbona, Bonpreu…) no es venen en altres cadenes. Les comparem amb productes semblants, aparellats pel nom i el tipus de producte i amb un preu per unitat comparable. Ho indiquem sempre: no són el mateix producte i cal revisar el format.',
+    `<strong>Comparatives de preus</strong> (/precios/): per a cada producte busquem a cada cadena els articles que porten les paraules clau, n'excloem els que no corresponen i descartem preus per unitat fora d'un rang raonable. Mostrem l'opció més barata de cada cadena i només publiquem la comparativa si hi ha almenys ${MIN_PRECIOS} cadenes.`,
+  ] },
+  { id: 'historial', h: 'Historial, ofertes i baixades de preu', body: [
+    `Guardem cada canvi de preu entre dues lectures. Les <strong>baixades</strong> són els productes que han baixat respecte a la lectura anterior en els últims ${DROP_DAYS} dies. Les <strong>ofertes</strong> són les promocions que la cadena marca a la seva botiga en línia.`,
+  ] },
+  { id: 'nutricion', h: 'Ingredients i informació nutricional', body: [
+    "Mostrem ingredients, al·lèrgens i taula nutricional quan la cadena els publica. Si no ho fa i el producte té EAN, els busquem a Open Food Facts, una base de dades col·laborativa. Si no hi ha cap font, ho diem i no els mostrem.",
+    "L'índex alimentari és una estimació orientativa calculada amb aquestes dades. No substitueix el consell d'un professional sanitari.",
+  ] },
+  { id: 'tiendas', h: 'Botigues, horaris i festius', body: [
+    "Les adreces i els horaris surten del localitzador oficial de cada cadena, que llegim cada dia o cada setmana segons la cadena. Una botiga només compta com a oberta o tancada un festiu si la cadena ho ha publicat; no ho deduïm d'altres anys.",
+    "Les distàncies entre botigues són en línia recta. En algunes cadenes completem el codi postal amb CartoCiudad (Institut Geogràfic Nacional).",
+  ] },
+  { id: 'economia', h: 'Dades econòmiques', body: [
+    "L'IPC i la inflació són les sèries oficials de l'INE; els tipus d'interès i l'euríbor, les del Banc Central Europeu. Cada gràfic indica la font i el període.",
+  ] },
+  { id: 'comprobaciones', h: 'Comprovacions automàtiques', body: [
+    'Abans de publicar, la web comprova que el preu per unitat quadri amb el format, que cada producte de les comparatives estigui dins del seu rang de preu i que hi hagi prou cadenes per comparar. Si la lectura de dades falla, la web no es publica i es manté la versió anterior.',
+    "Aquestes comprovacions redueixen errors, però no els eviten tots: la cadena pot publicar una dada equivocada o un format ambigu.",
+  ] },
+  { id: 'automatico', h: 'Textos automàtics i ús de la IA', body: [
+    "Els textos de les fitxes de producte, ofertes, baixades i botigues es generen automàticament a partir de les dades: ningú no els escriu un per un. Les notícies es redacten amb ajuda d'eines d'intel·ligència artificial a partir de les nostres dades i de les fonts que enllacem.",
+  ] },
+  { id: 'limites', h: 'Límits', body: [
+    'Els preus són orientatius. Poden variar a la botiga física, segons la zona i entre una lectura i la següent. El que val és el preu que indica la cadena en el moment de la compra.',
+  ] },
+  { id: 'errores', h: "Avisar d'un error", body: [
+    `Si veus un preu, un format o una dada que no quadra, escriu-nos a <a href="mailto:${mail}">${mail}</a> amb l'enllaç de la pàgina. Ho revisem i ho corregim a la propera actualització.`,
+  ] },
+  { id: 'quien', h: 'Qui hi ha darrere', body: [
+    `QuéFalta és un projecte independent de Rubén Ruiz Osma, responsable de l'app i de la web. Contacte: <a href="mailto:${mail}">${mail}</a>.`,
+  ] },
+] : [
+  { id: 'precios', h: 'De dónde salen los precios', body: [
+    `Leemos el catálogo público de la tienda online de cada cadena: nombre del producto, formato, precio, precio por unidad cuando la cadena lo publica, promociones, imagen y, si los hay, código de barras (EAN), ingredientes e información nutricional. Hoy son ${n} cadenas.`,
+    'No tenemos ningún acuerdo con los supermercados ni recibimos sus datos por un canal privado: QuéFalta es un proyecto independiente, no afiliado a ninguna cadena. Los nombres y las marcas son de sus propietarios.',
+  ] },
+  { id: 'actualizacion', h: 'Cada cuánto se actualizan', body: [
+    'El catálogo de cada cadena se lee una vez por semana, la mayoría los lunes (Bonpreu i Esclat, los martes). Cada página indica la fecha de la lectura que muestra.',
+    'Entre una lectura y la siguiente, la cadena puede cambiar un precio o terminar una oferta: por eso la fecha está siempre junto al precio.',
+  ] },
+  { id: 'zona', h: 'A qué zona corresponden', body: [
+    'Algunas cadenas tienen precios distintos según el código postal. En las páginas de la web usamos un código postal de referencia por cadena, donde la cadena opera; en el comparador puedes poner el tuyo para ver los de tu zona.',
+  ], zones: true },
+  { id: 'precio-unidad', h: 'Cómo calculamos el precio por kilo, litro o unidad', body: [
+    'Usamos el precio por unidad que publica la cadena. Si no publica ninguno, o no cuadra con el formato del producto, lo calculamos dividiendo el precio del envase entre la cantidad que indica el nombre o el formato (por ejemplo, 6,59 € / 0,5 kg = 13,18 €/kg).',
+    'Con una rebaja directa, el precio por unidad es el del precio rebajado. Las promociones por cantidad (2.ª unidad, 3x2) se muestran aparte, con sus condiciones.',
+  ] },
+  { id: 'comparacion', h: 'Cómo comparamos productos', body: [
+    `<strong>Mismo producto:</strong> dos productos son el mismo cuando tienen el mismo código de barras (EAN). Las fichas de producto que publicamos comparan el mismo EAN en al menos ${MIN_FICHA} cadenas.`,
+    '<strong>Alternativas parecidas:</strong> las marcas propias (Hacendado, Milbona, Bonpreu…) no se venden en otras cadenas. Las comparamos con productos parecidos, emparejados por nombre y tipo de producto y con un precio por unidad comparable. Siempre lo indicamos: no son el mismo producto y conviene revisar el formato.',
+    `<strong>Comparativas de precios</strong> (/precios/): para cada producto buscamos en cada cadena los artículos que llevan las palabras clave, excluimos los que no corresponden y descartamos precios por unidad fuera de un rango razonable. Mostramos la opción más barata de cada cadena y solo publicamos la comparativa si hay al menos ${MIN_PRECIOS} cadenas.`,
+  ] },
+  { id: 'historial', h: 'Historial, ofertas y bajadas de precio', body: [
+    `Guardamos cada cambio de precio entre dos lecturas. Las <strong>bajadas</strong> son los productos que han bajado respecto a la lectura anterior en los últimos ${DROP_DAYS} días. Las <strong>ofertas</strong> son las promociones que la cadena marca en su tienda online.`,
+  ] },
+  { id: 'nutricion', h: 'Ingredientes e información nutricional', body: [
+    'Mostramos ingredientes, alérgenos y tabla nutricional cuando la cadena los publica. Si no lo hace y el producto tiene EAN, los buscamos en Open Food Facts, una base de datos colaborativa. Si no hay ninguna fuente, lo decimos y no los mostramos.',
+    'El índice alimentario es una estimación orientativa calculada con esos datos. No sustituye el consejo de un profesional sanitario.',
+  ] },
+  { id: 'tiendas', h: 'Tiendas, horarios y festivos', body: [
+    'Las direcciones y los horarios salen del localizador oficial de cada cadena, que leemos a diario o cada semana según la cadena. Una tienda solo cuenta como abierta o cerrada un festivo si la cadena lo ha publicado; no lo deducimos de otros años.',
+    'Las distancias entre tiendas son en línea recta. En algunas cadenas completamos el código postal con CartoCiudad (Instituto Geográfico Nacional).',
+  ] },
+  { id: 'economia', h: 'Datos económicos', body: [
+    'El IPC y la inflación son las series oficiales del INE; los tipos de interés y el euríbor, las del Banco Central Europeo. Cada gráfico indica la fuente y el periodo.',
+  ] },
+  { id: 'comprobaciones', h: 'Comprobaciones automáticas', body: [
+    'Antes de publicar, la web comprueba que el precio por unidad cuadre con el formato, que cada producto de las comparativas esté dentro de su rango de precio y que haya cadenas suficientes para comparar. Si la lectura de datos falla, la web no se publica y se mantiene la versión anterior.',
+    'Estas comprobaciones reducen errores, pero no los evitan todos: la cadena puede publicar un dato equivocado o un formato ambiguo.',
+  ] },
+  { id: 'automatico', h: 'Textos automáticos y uso de la IA', body: [
+    'Los textos de las fichas de producto, ofertas, bajadas y tiendas se generan automáticamente a partir de los datos: nadie los escribe uno a uno. Las noticias se redactan con ayuda de herramientas de inteligencia artificial a partir de nuestros datos y de las fuentes que enlazamos.',
+  ] },
+  { id: 'limites', h: 'Límites', body: [
+    'Los precios son orientativos. Pueden variar en la tienda física, según la zona y entre una lectura y la siguiente. El que vale es el precio que indique la cadena en el momento de la compra.',
+  ] },
+  { id: 'errores', h: 'Avisar de un error', body: [
+    `Si ves un precio, un formato o un dato que no cuadra, escríbenos a <a href="mailto:${mail}">${mail}</a> con el enlace de la página. Lo revisamos y lo corregimos en la siguiente actualización.`,
+  ] },
+  { id: 'quien', h: 'Quién está detrás', body: [
+    `QuéFalta es un proyecto independiente de Rubén Ruiz Osma, responsable de la app y de la web. Contacto: <a href="mailto:${mail}">${mail}</a>.`,
+  ] },
+];
+
+const zoneHead = ca ? { cp: 'Codi postal', city: 'Ciutat', chains: 'Cadenes' } : { cp: 'Código postal', city: 'Ciudad', chains: 'Cadenas' };
+const path = ca ? '/ca/metodologia/' : '/metodologia/';
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: T.h1,
+  url: `https://quefalta.es${path}`,
+  inLanguage: lang,
+  dateModified: UPDATED,
+  publisher: { '@type': 'Organization', name: 'QuéFalta', url: 'https://quefalta.es/' },
+};
+---
+
+<Layout title={T.title} description={T.description} lang={lang} alternates={{ es: '/metodologia/', ca: '/ca/metodologia/' }} jsonld={jsonld}>
+  <article class="mt container">
+    <p class="mt-eyebrow">{T.eyebrow}</p>
+    <h1>{T.h1}</h1>
+    <p class="mt-lead">{T.lead}</p>
+    <p class="mt-updated">{T.updated} <time datetime={UPDATED}>{updatedText}</time></p>
+
+    <nav class="mt-toc" aria-label={T.toc}>
+      <p>{T.toc}</p>
+      <ol>{SECTIONS.map((s) => <li><a href={`#${s.id}`}>{s.h}</a></li>)}</ol>
+    </nav>
+
+    {SECTIONS.map((s) => (
+      <section id={s.id}>
+        <h2>{s.h}</h2>
+        {s.body.map((p) => <p set:html={p} />)}
+        {s.zones && (
+          <div class="mt-table">
+            <table>
+              <thead><tr><th>{zoneHead.city}</th><th>{zoneHead.cp}</th><th>{zoneHead.chains}</th></tr></thead>
+              <tbody>{zones.map((z) => <tr><td>{z.city}</td><td>{z.cp}</td><td>{z.names.join(', ')}</td></tr>)}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    ))}
+  </article>
+
+  <style>
+    .mt { max-width: 760px; padding-top: 48px; }
+    .mt-eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+    .mt h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.08; letter-spacing: -1px; }
+    .mt-lead { font-size: 18px; line-height: 1.55; color: var(--ink); margin: 16px 0 10px; }
+    .mt-updated { color: var(--ink-soft); font-size: 13px; margin-bottom: 28px; }
+    .mt-toc { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line, #e3e3e3); padding: 14px 0 12px; margin-bottom: 12px; }
+    .mt-toc p { font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 8px; }
+    .mt-toc ol { margin: 0 0 0 20px; columns: 2; column-gap: 32px; }
+    .mt-toc li { margin-bottom: 4px; font-size: 15px; break-inside: avoid; }
+    .mt section { scroll-margin-top: 90px; }
+    .mt h2 { font-size: 21px; margin: 34px 0 10px; letter-spacing: -0.4px; }
+    .mt p { color: var(--ink); margin-bottom: 12px; line-height: 1.6; }
+    .mt a { color: var(--accent); }
+    .mt-table { overflow-x: auto; margin: 8px 0 12px; }
+    .mt table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .mt th, .mt td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line, #e3e3e3); vertical-align: top; }
+    .mt th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+    @media (max-width: 640px) { .mt-toc ol { columns: 1; } }
+  </style>
+</Layout>

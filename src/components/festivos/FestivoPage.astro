@@ -86,8 +86,16 @@ const heading = ca ? `Quins supermercats obren ${cuando}?` : `¿Qué supermercad
 const description = vispera
   ? (ca ? `Horari dels supermercats ${cuando} a ${n(chains.length)} cadenes: quines han publicat horari especial i a quina hora tanquen. Comprovat el ${corta(today)}.`
     : `Horario de los supermercados ${cuando} en ${n(chains.length)} cadenas: cuáles han publicado horario especial y a qué hora cierran. Comprobado el ${corta(today)}.`)
-  : (ca ? `${n(published.length)} de ${n(chains.length)} cadenes han publicat què fan ${cuando}: obren ${n(totals.open)} botigues. Cadena per cadena i per comunitat, comprovat el ${corta(today)}.`
-    : `${n(published.length)} de ${n(chains.length)} cadenas han publicado qué hacen ${cuando}: abren ${n(totals.open)} tiendas. Cadena a cadena y por comunidad, comprobado el ${corta(today)}.`);
+  : !published.length
+    ? (ca ? `Cap de les ${n(chains.length)} cadenes que seguim no ha publicat encara què fa ${cuando}. Ho comprovem cada dia al localitzador oficial de cada cadena.`
+      : `Ninguna de las ${n(chains.length)} cadenas que seguimos ha publicado aún qué hace ${cuando}. Lo comprobamos a diario en el localizador oficial de cada cadena.`)
+    : (ca ? `${n(published.length)} de ${n(chains.length)} cadenes han publicat què fan ${cuando}: ${totals.open === 1 ? 'obre 1 botiga' : `obren ${n(totals.open)} botigues`}. Cadena per cadena i per comunitat, comprovat el ${corta(today)}.`
+      : `${n(published.length)} de ${n(chains.length)} cadenas han publicado qué hacen ${cuando}: ${totals.open === 1 ? 'abre 1 tienda' : `abren ${n(totals.open)} tiendas`}. Cadena a cadena y por comunidad, comprobado el ${corta(today)}.`);
+// Festivo del que ninguna cadena ha publicado nada (p. ej. el día siguiente al
+// festivo, cuando la página ya apunta al año que viene): noindex y fuera del
+// sitemap, como /supermercados/<cadena>/festivos/. Las vísperas siempre dicen
+// algo (abren con horario habitual o especial), así que se indexan.
+const noindex = !vispera && !published.length;
 
 // FAQ con las cadenas que más se buscan.
 const FAQ_CHAINS = ['mercadona', 'lidl', 'carrefour', 'dia', 'aldi', 'consum', 'bonpreu', 'eroski', 'alcampo'];
@@ -123,7 +131,7 @@ const T = ca
   : { kicker: 'Cadena a cadena', h2: `Qué hace cada cadena ${enEl}`, chain: 'Cadena', what: 'Qué hace', open: 'Abren', closed: 'Cierran', other: 'Sin dato', regK: 'Por comunidad', regH: `Tiendas abiertas ${enEl}, por comunidad`, reg: 'Comunidad', pendK: 'Pendientes', pendH: 'Cadenas que aún no lo han publicado', pendT: 'No lo deducimos de años anteriores. Cuando la cadena lo publique, lo verás aquí.', moreK: 'Otras fechas', moreH: 'Otros festivos y vísperas', faqK: 'Dudas', faqH: 'Preguntas frecuentes', checked: 'Comprobado el', dirs: 'Tiendas de', note: 'Horarios del localizador oficial de cada cadena. Pueden cambiar: confírmalos antes de desplazarte. ¿Ves un dato mal?', mail: 'Avísanos', aff: 'QuéFalta no está afiliada, asociada ni patrocinada por ningún supermercado.', usual: 'Horario habitual', special: 'Horario especial' };
 const otherCount = (c) => c.active - c.open - c.closed - c.special;
 ---
-<Layout title={title} description={description} jsonld={jsonld} lang={lang} alternates={{ es: altUrl(festivo, 'es'), ca: altUrl(festivo, 'ca') }}>
+<Layout title={title} description={description} jsonld={jsonld} lang={lang} noindex={noindex} alternates={{ es: altUrl(festivo, 'es'), ca: altUrl(festivo, 'ca') }}>
   <link slot="head" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap" />
   <div class="qt">
     <nav class="qt-crumbs" aria-label={ca ? 'Fil d’Ariadna' : 'Migas de pan'}>
@@ -221,7 +229,7 @@ const otherCount = (c) => c.active - c.open - c.closed - c.special;
       </ul>
     </section>
 
-    <p class="qt-disclaimer">{T.note} <a href="mailto:contacto@quefalta.es">{T.mail}</a>. {T.aff}</p>
+    <p class="qt-disclaimer">{T.note} <a href="mailto:contacto@quefalta.es">{T.mail}</a>. {T.aff} <a href={ca ? '/ca/metodologia/#tiendas' : '/metodologia/#tiendas'}>{ca ? 'Com obtenim les dades' : 'Cómo obtenemos los datos'}</a>.</p>
   </div>
 </Layout>
 

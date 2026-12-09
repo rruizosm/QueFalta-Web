@@ -1,0 +1,10 @@
+{
+  "_nota": "Copia de las reglas de Amplify (app QueFalta-Web, dzyh40hscuetk, eu-west-2) antes de probar a quitar la regla del 404 el 2026-12-09. Para revertir: UpdateApp con estas customRules.",
+  "customRules": [
+    { "source": "/.well-known/apple-app-site-association", "target": "/.well-known/apple-app-site-association.json", "status": "200" },
+    { "source": "/inicio", "target": "/inicio/index.html", "status": "200" },
+    { "source": "/join/<*>", "target": "/join/index.html", "status": "200" },
+    { "source": "https://www.quefalta.es", "target": "https://quefalta.es", "status": "301" },
+    { "source": "/<*>", "target": "/404.html", "status": "404" }
+  ]
+}

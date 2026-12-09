@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import NotaDatos from '../../components/NotaDatos.astro';
 import StoreCatalog from '../../components/comparador/StoreCatalog.jsx';
 import { STORES } from '../../data/supermercados.js';
 import { OWN_BRANDS, loadGeneratedIds, loadOwnBrandPages, loadProductPages, linkItem, ownBrandSummary } from '../../lib/productoSeo.js';
@@ -295,9 +296,7 @@ const ACCIONES_WEB = [
     </section>
 
     <p class="cat-disclaimer">
-      Los precios y datos de {store.name} mostrados en QuéFalta proceden de su
-      web pública, son orientativos y pueden variar. QuéFalta no está afiliada,
-      asociada ni patrocinada por {store.name}.
+      <NotaDatos store={store.name} />
     </p>
 
     <section class="cat-block">

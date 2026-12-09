@@ -1,15 +1,22 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import KitchenPicks from '../../components/comparador/KitchenPicks.jsx';
-import '../../styles/comparador.css';
+import CocinaPage from '../../components/cocina/CocinaPage.astro';
+
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: 'https://quefalta.es/' },
+    { '@type': 'ListItem', position: 2, name: 'Cocina', item: 'https://quefalta.es/cocina/' },
+  ],
+};
 ---
 
 <Layout
   title="Productos para el hogar que ayudan a ahorrar | QuéFalta"
   description="Tuppers, báscula de cocina, botes para la despensa, bolsas reutilizables y más: utensilios para organizar la compra y desperdiciar menos."
   alternates={{ es: '/cocina/', ca: '/ca/cuina/' }}
+  jsonld={jsonld}
 >
-  <div class="cmp"><div class="cmp-body" style="padding-bottom: 56px">
-    <KitchenPicks lang="es" heading="h1" client:load />
-  </div></div>
+  <CocinaPage lang="es" />
 </Layout>

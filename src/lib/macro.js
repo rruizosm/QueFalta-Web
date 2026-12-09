@@ -115,6 +115,23 @@ export function getSerie(id) {
   return p;
 }
 
+const ineCache = new Map();
+
+/**
+ * Cualquier serie del INE por su código (las subclases del IPC de /precios/,
+ * ver src/data/preciosIne.js). Sin copia de respaldo: si el INE no responde,
+ * devuelve null y la página se publica sin ese apartado.
+ */
+export function getSerieIne(codigo) {
+  if (!ineCache.has(codigo)) {
+    ineCache.set(codigo, fetchIne(codigo).then((p) => (p.length ? p : null)).catch((err) => {
+      console.warn(`[macro] ${codigo}: ${err.message}; sin serie`);
+      return null;
+    }));
+  }
+  return ineCache.get(codigo);
+}
+
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const MESES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 

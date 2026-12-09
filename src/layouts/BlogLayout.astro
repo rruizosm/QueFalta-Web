@@ -1,4 +1,5 @@
 ---
+import { BLOQUES } from '../lib/economia/bloques.js';
 // Marco de las páginas de Noticias (/noticias/). Sigue el lenguaje visual de la web
 // (DESIGN.md, referencia /supermercados/): barra y pie globales de Layout,
 // Outfit, azul como único acento, beige y tinta, esquinas rectas.
@@ -27,7 +28,7 @@ const { title, description, noindex = false, jsonld, crumbs = [], hero, image, i
 // Secciones de Noticias: pastillas bajo la cabecera, la actual en azul.
 const SECCIONES = [
   { label: 'Últimas noticias', href: '/noticias/' },
-  { label: 'Economía explicada', href: '/noticias/economia-explicada/' },
+  ...BLOQUES.map((b) => ({ label: b.nombre, href: `/noticias/${b.slug}/` })),
 ];
 const path = Astro.url.pathname;
 const actual = SECCIONES.findLast((s) => path.startsWith(s.href))?.href;

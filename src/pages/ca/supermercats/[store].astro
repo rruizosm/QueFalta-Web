@@ -1,5 +1,6 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
+import NotaDatos from '../../../components/NotaDatos.astro';
 import StoreCatalog from '../../../components/comparador/StoreCatalog.jsx';
 import { REGION_NAMES_CA } from '../../../components/comparador/i18n.jsx';
 import { STORE_REGIONS } from '../../../data/comparadorZonas.js';
@@ -196,8 +197,7 @@ const schemas = [
     </section>
 
     <p class="cat-disclaimer">
-      Els preus i les dades {de(name)} que mostra QuéFalta surten de la seva web pública, són orientatius i poden
-      variar. QuéFalta no està afiliada ni patrocinada per {name}.
+      <NotaDatos lang="ca" store={name} />
     </p>
 
     <section class="cat-block">

@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import NotaDatos from '../../components/NotaDatos.astro';
 import AdBand from '../../components/AdBand.astro';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 import { loadPrecios } from '../../lib/preciosSeo.js';
@@ -54,7 +55,7 @@ const schemas = [
         los precios de tu zona, usa el <a class="px-hero-link" href="/">comparador con tu código postal</a>.
       </p>
     </header>
-    <AdBand inset />
+    <AdBand inset ezoic="top" />
     <p class="px-updated">Actualizado el <time datetime={updated}>{fechaLarga(updated)}</time></p>
 
     <div class="px-body">
@@ -97,8 +98,7 @@ const schemas = [
     </div>
 
     <p class="px-disclaimer">
-      Precios de referencia de las tiendas online de cada cadena, que pueden variar según
-      la zona y la fecha. QuéFalta no está afiliada a ninguna de estas cadenas.
+      <NotaDatos date={updated} byName anchor="comparacion" />
     </p>
   </div>
 </Layout>

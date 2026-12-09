@@ -58,6 +58,21 @@ export const STORE_REGIONS = {
   hiperber: ['ES-VC'],
 };
 
+/** Comunidades de habla catalana. */
+export const CATALAN_REGIONS = ['ES-CT', 'ES-IB', 'ES-VC'];
+
+/**
+ * ¿Tiene tiendas la cadena en zona de habla catalana? Las páginas /ca/ de
+ * ofertas y bajadas de las que no (Gadis, Froiz, HiperDino…) se compilan para
+ * el selector de idioma, pero van con noindex y sin hreflang. Cadena
+ * desconocida: sí, por no esconder nada por error.
+ */
+export function operaEnZonaCatalana(store) {
+  if (!(store in STORE_REGIONS)) return true;
+  const regions = STORE_REGIONS[store];
+  return regions === null || regions.some((r) => CATALAN_REGIONS.includes(r));
+}
+
 // Hiperber guarda el catálogo de cada centro de su tienda online
 // (hiperber_locations): Valencia usa el de Paiporta y el resto, el de Elche,
 // que es el centro de referencia de su web.

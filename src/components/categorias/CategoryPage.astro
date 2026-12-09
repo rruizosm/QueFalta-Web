@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import NotaDatos from '../NotaDatos.astro';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 import StoreCatalog from '../comparador/StoreCatalog.jsx';
 import { CATALOG_VIEW, MIN_INDEXABLE, PER_PAGE, categoryLinks, categoryPath, loadCategorias } from '../../lib/categoriasSeo.js';
@@ -253,5 +254,7 @@ const siblingsHere = siblings.map(loc).filter((c) => c.parent === category.paren
         <a href={catalogPath(store, lang)}>{T.allCats(storeName)}</a>
       </p>
     </section>
+
+    <p class="pr-updated pcat-note"><NotaDatos lang={lang} store={storeName} date={updated} /></p>
   </div>
 </Layout>

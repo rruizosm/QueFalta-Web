@@ -10,7 +10,7 @@ import { REFERENCE_CP } from '../data/comparadorZonas.js';
 const STORES = Object.keys(REFERENCE_CP);
 const CONCURRENCY = 4;
 const RETRIES = 3;
-const SEARCH_LIMIT = 60;
+const SEARCH_LIMIT = 100;
 
 const tokens = (name) => norm(name).replace(/[^a-z0-9ñ]+/g, ' ').split(/\s+/).filter(Boolean);
 
@@ -49,27 +49,37 @@ async function pool(tasks, size) {
   }));
 }
 
+const byPpu = (a, b) => a.ppu - b.ppu || a.price - b.price;
+
 /**
- * La opción más barata de una cadena. `queries` permite buscar varias veces
- * (los catálogos llaman al mismo producto de formas distintas); por defecto, `query`.
+ * Todos los productos de una cadena que encajan, del más barato por unidad al
+ * más caro. `queries` permite buscar varias veces (los catálogos llaman al
+ * mismo producto de formas distintas); por defecto, `query`.
  */
-async function cheapestIn(store, config) {
+async function matchesIn(store, config) {
   const seen = new Map();
   for (const q of config.queries ?? [config.query]) {
-    const items = await withRetries(() => searchStore(store, q, REFERENCE_CP[store], { limit: SEARCH_LIMIT }));
+    const items = await withRetries(() => searchStore(store, q, REFERENCE_CP[store], { limit: SEARCH_LIMIT, withBrand: true }));
     for (const i of items) if (matches(i, config)) seen.set(i.uid, i);
   }
-  return [...seen.values()].sort((a, b) => a.ppu - b.ppu || a.price - b.price)[0];
+  return [...seen.values()].sort(byPpu);
 }
 
-function summarize(config, offers) {
-  const rows = [...offers].sort((a, b) => a.ppu - b.ppu || a.price - b.price);
+/**
+ * `perStore`: lista por cadena con todos sus productos que encajan. `rows` es
+ * la opción más barata de cada una (la tabla); `items`, todos (los apartados
+ * de formatos, marcas, cadena a cadena…).
+ */
+function summarize(config, perStore) {
+  const rows = perStore.map((list) => list[0]).sort(byPpu);
+  const items = perStore.flat().sort(byPpu);
   const best = rows[0];
   const worst = rows[rows.length - 1];
   const average = rows.reduce((sum, r) => sum + r.ppu, 0) / rows.length;
   return {
     ...config,
     rows,
+    items,
     best,
     worst,
     average,
@@ -85,8 +95,8 @@ async function load() {
   let failures = 0;
   const tasks = PRODUCTS.flatMap((config) => STORES.map((store) => async () => {
     try {
-      const cheapest = await cheapestIn(store, config);
-      if (cheapest) offers.get(config.slug).push(cheapest);
+      const found = await matchesIn(store, config);
+      if (found.length) offers.get(config.slug).push(found);
     } catch {
       failures += 1;
     }
@@ -128,8 +138,8 @@ export function loadPrecio(slug) {
       let failures = 0;
       await pool(STORES.map((store) => async () => {
         try {
-          const cheapest = await cheapestIn(store, config);
-          if (cheapest) offers.push(cheapest);
+          const found = await matchesIn(store, config);
+          if (found.length) offers.push(found);
         } catch {
           failures += 1;
         }

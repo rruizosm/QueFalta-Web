@@ -17,10 +17,15 @@ export async function getStaticPaths() {
   const { updated, productos } = await loadNavidad();
   return PRODUCTOS_NAVIDAD.flatMap((p) => CADENAS_NAVIDAD
     .filter((c) => productos[p.slug][c])
-    .map((c) => ({ params: { pagina: `${p.slug}-${c}` }, props: { producto: p, cadena: c, updated, todas: productos[p.slug] } })));
+    .map((c) => ({
+      params: { pagina: `${p.slug}-${c}` },
+      // Solo los productos con página propia en esta cadena (≥ MIN_PRODUCTOS):
+      // la barra lateral no debe enlazar páginas que no se generan.
+      props: { producto: p, cadena: c, updated, todas: productos[p.slug], otrosProductos: PRODUCTOS_NAVIDAD.filter((x) => x.slug !== p.slug && productos[x.slug][c]) },
+    })));
 }
 
-const { producto: p, cadena, updated, todas } = Astro.props;
+const { producto: p, cadena, updated, todas, otrosProductos } = Astro.props;
 const d = todas[cadena];
 const tienda = STORE_BY_KEY[cadena]?.name ?? cadena;
 const nombreDe = (s: string) => STORE_BY_KEY[s]?.name ?? s;
@@ -172,7 +177,7 @@ const jsonld = [
         </div>
         <p>
           ¿Quieres ver la opción más barata de todos los supermercados, no solo de los grandes?
-          Está en la comparativa <a href={urlArticulo(p.articulo)}>¿dónde está más barato?</a>
+          Está en la comparativa <a href={urlArticulo(p.articulo, 'comparativas')}>¿dónde está más barato?</a>
           Y para los precios de tu código postal, busca en el <a href={`/buscar/?q=${encodeURIComponent(p.plural.split(' ')[0])}`}>comparador de QuéFalta</a>.
         </p>
 
@@ -198,12 +203,16 @@ const jsonld = [
           <li><a href={urlNavidad(p.slug, o.store)}><span>{Plural}</span>de {nombreDe(o.store)}</a></li>
         ))}
       </ul>
-      <p class="nv-side-t nv-side-t2">Más de {tienda}</p>
-      <ul>
-        {PRODUCTOS_NAVIDAD.filter((x) => x.slug !== p.slug).map((x) => (
-          <li><a href={urlNavidad(x.slug, cadena)}><span>Navidad</span>Todos los {x.plural}</a></li>
-        ))}
-      </ul>
+      {otrosProductos.length > 0 && (
+        <>
+          <p class="nv-side-t nv-side-t2">Más de {tienda}</p>
+          <ul>
+            {otrosProductos.map((x: any) => (
+              <li><a href={urlNavidad(x.slug, cadena)}><span>Navidad</span>Todos los {x.plural}</a></li>
+            ))}
+          </ul>
+        </>
+      )}
     </aside>
   </div>
 </BlogLayout>

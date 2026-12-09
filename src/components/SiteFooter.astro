@@ -13,7 +13,7 @@ const T = ca
   ? {
       home: '/ca/comparador/', nav: 'Peu de pàgina', explore: 'Explora', about: 'QuéFalta', legal: 'Legal',
       precios: 'Preus', productos: 'Productes', novedades: 'Novetats', supermercados: 'Supermercats', preguntas: 'Preguntes',
-      preguntasHref: '/ca/preguntes/', apoyar: 'Donar suport', privacidad: 'Privacitat',
+      preguntasHref: '/ca/preguntes/', metodologia: 'Com obtenim les dades', metodologiaHref: '/ca/metodologia/', apoyar: 'Donar suport', privacidad: 'Privacitat',
       condiciones: 'Condicions', cookies: 'Cookies', cookieSettings: 'Configura les cookies',
       contacto: 'Contacte', copy: 'Fet a Espanya', cocina: 'Productes per a la llar', cocinaHref: '/ca/cuina/',
       ofertas: 'Ofertes Bonpreu', ofertasHref: '/ca/supermercats/bonpreu/ofertes/', supersHref: '/ca/supermercats/',
@@ -22,7 +22,7 @@ const T = ca
   : {
       home: '/', nav: 'Pie de página', explore: 'Explora', about: 'QuéFalta', legal: 'Legal',
       precios: 'Precios', productos: 'Productos', novedades: 'Novedades', supermercados: 'Supermercados', preguntas: 'Preguntas',
-      preguntasHref: '/preguntas/', apoyar: 'Apoyar', privacidad: 'Privacidad',
+      preguntasHref: '/preguntas/', metodologia: 'Cómo obtenemos los datos', metodologiaHref: '/metodologia/', apoyar: 'Apoyar', privacidad: 'Privacidad',
       condiciones: 'Condiciones', cookies: 'Cookies', cookieSettings: 'Configurar cookies',
       contacto: 'Contacto', copy: 'Hecho en España', cocina: 'Productos para el hogar', cocinaHref: '/cocina/',
       ofertas: 'Ofertas Bonpreu', ofertasHref: '/supermercados/bonpreu/ofertas/', supersHref: '/supermercados/',
@@ -45,6 +45,7 @@ const GROUPS = [
     id: 'about', title: T.about,
     links: [
       { href: T.preguntasHref, label: T.preguntas },
+      { href: T.metodologiaHref, label: T.metodologia },
       { href: '/apoyar/', label: T.apoyar },
       { href: 'mailto:contacto@quefalta.es', label: T.contacto },
     ],

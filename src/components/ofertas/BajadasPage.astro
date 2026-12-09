@@ -1,10 +1,11 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import NotaDatos from '../../components/NotaDatos.astro';
 import OffersBrowser from './OffersBrowser.jsx';
 import ResumenSemana from './ResumenSemana.astro';
 import OtrasCadenas from './OtrasCadenas.astro';
 import { collectionSchema, count, de, itemPhrase, loadResumen, onDate } from '../../lib/resumenCadena.js';
-import { REFERENCE_CP, STORE_BY_KEY } from '../../data/comparadorZonas.js';
+import { REFERENCE_CP, STORE_BY_KEY, operaEnZonaCatalana } from '../../data/comparadorZonas.js';
 import { loadDropCategories } from '../../lib/bajadasCategoriasSeo.js';
 import { dropCategoryPath } from '../../lib/bajadasCategorias.js';
 import { loadBajadas } from '../../lib/ofertasSeo.js';
@@ -44,6 +45,10 @@ const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => parse(iso).toLoca
 const updatedLong = fmt(data.updated, { day: 'numeric', month: 'long', year: 'numeric' });
 const month = `${fmt(data.updated, { month: 'long' }).replace(/^(de |d')/, '')} ${data.updated.slice(0, 4)}`;
 const n = (x: number) => count(x, lang);
+// «1 producto más barato» / «3 productos más baratos» (y en catalán).
+const cheaper = (x: number) => lang === 'ca'
+  ? `${n(x)} ${x === 1 ? 'producte més barat' : 'productes més barats'}`
+  : `${n(x)} ${x === 1 ? 'producto más barato' : 'productos más baratos'}`;
 const of = de(name, lang);
 const onDay = onDate(data.updated, lang);
 
@@ -68,14 +73,20 @@ const maxPct = data.top[0]?.d ?? null;
 
 const catalogLink = catalogPath(store, lang);
 const dataUrl = `${dropsPagePath(store, 'es')}datos.json`;
-const thin = category ? false : data.total < 10;
+// Mínimos para indexar: 10 productos la portada de la cadena y 5 una categoría.
+// Por debajo, la página existe (la enlazan el menú y el comparador) pero va con
+// noindex y sale del sitemap. Cambia cada semana con las ofertas o bajadas.
+const thin = data.total < (category ? 5 : 10);
+// Cadena sin tiendas en zona de habla catalana: la versión /ca/ no se indexa y
+// ninguna de las dos declara hreflang (data/comparadorZonas.js).
+const sinCatalan = !operaEnZonaCatalana(store);
 
 const T = ca ? {
   title: `Baixades de preu ${of} aquesta setmana (${month}) | QuéFalta`,
   description: `${n(data.total)} productes ${of} han baixat de preu en els últims ${DROP_DAYS} dies${maxPct ? `, fins a un ${maxPct} %` : ''}. Per seccions i amb el preu d'abans, sense codi postal.`,
   crumbs: ['Inici', 'Supermercats', name, 'Baixades de preu'],
   h1: `Baixades de preu ${of} aquesta setmana`,
-  lead: `<strong>${n(data.total)} productes més barats</strong> que la setmana passada${zoneCity ? ` (preus de referència de ${zoneCity})` : ''} · actualitzat ${onDay}`,
+  lead: `<strong>${cheaper(data.total)}</strong> que la setmana passada${zoneCity ? ` (preus de referència de ${zoneCity})` : ''} · actualitzat ${onDay}`,
   catalog: 'Veure tot el catàleg',
   faqTitle: 'Preguntes freqüents',
   faqs: [
@@ -84,13 +95,12 @@ const T = ca ? {
     { q: 'És una oferta o una baixada definitiva?', a: `Pot ser qualsevol de les dues: una promoció temporal o un canvi de preu de ${name}. Si vols veure només les promocions, consulta les ofertes de la setmana.` },
     ...(zoneCity ? [{ q: 'Són les mateixes a tot arreu?', a: `No sempre: ${name} pot tenir preus diferents segons la zona. Aquí es mostren els de ${zoneCity}; al <a href="${catalogLink}">catàleg del comparador</a> pots posar el teu codi postal.` }] : []),
   ],
-  disclaimer: `Preus de la botiga en línia de ${name}, orientatius. QuéFalta és una app independent, no afiliada a ${name}.`,
 } : {
   title: `Bajadas de precio de ${name} esta semana (${month}) | QuéFalta`,
   description: `${n(data.total)} productos de ${name} han bajado de precio en los últimos ${DROP_DAYS} días${maxPct ? `, hasta un ${maxPct} %` : ''}. Por secciones y con el precio anterior, sin código postal.`,
   crumbs: ['Inicio', 'Supermercados', name, 'Bajadas de precio'],
   h1: `Bajadas de precio de ${name} esta semana`,
-  lead: `<strong>${n(data.total)} productos más baratos</strong> que la semana pasada${zoneCity ? ` (precios de referencia de ${zoneCity})` : ''} · actualizado ${onDay}`,
+  lead: `<strong>${cheaper(data.total)}</strong> que la semana pasada${zoneCity ? ` (precios de referencia de ${zoneCity})` : ''} · actualizado ${onDay}`,
   catalog: 'Ver todo el catálogo',
   faqTitle: 'Preguntas frecuentes',
   faqs: [
@@ -99,13 +109,12 @@ const T = ca ? {
     { q: '¿Es una oferta o una bajada definitiva?', a: `Puede ser cualquiera de las dos: una promoción temporal o un cambio de precio de ${name}. Si quieres ver solo las promociones, consulta las ofertas de la semana.` },
     ...(zoneCity ? [{ q: '¿Son las mismas en todas partes?', a: `No siempre: ${name} puede tener precios distintos según la zona. Aquí se muestran los de ${zoneCity}; en el <a href="${catalogLink}">catálogo del comparador</a> puedes poner tu código postal.` }] : []),
   ],
-  disclaimer: `Precios de la tienda online de ${name}, orientativos. QuéFalta es una app independiente, no afiliada a ${name}.`,
 };
 
 if (category) {
   T.title = `${sectionName}: ${ca ? 'baixades de preu' : 'bajadas de precio'} de ${name} (${month}) | QuéFalta`;
   T.h1 = `${ca ? 'Baixades de preu' : 'Bajadas de precio'}: ${sectionName} de ${name}`;
-  T.description = `${data.total} ${ca ? 'productes més barats' : 'productos más baratos'}: ${sectionName} de ${name}. ${ca ? 'Preu actual i anterior de les baixades dels últims' : 'Precio actual y anterior de las bajadas de los últimos'} ${DROP_DAYS} ${ca ? 'dies' : 'días'}.`;
+  T.description = `${cheaper(data.total)}: ${sectionName} de ${name}. ${ca ? 'Preu actual i anterior de les baixades dels últims' : 'Precio actual y anterior de las bajadas de los últimos'} ${DROP_DAYS} ${ca ? 'dies' : 'días'}.`;
 }
 const crumbUrls = ca
   ? ['/ca/comparador/', '/ca/supermercats/', `/ca/supermercats/${slug}/`, dropsPagePath(store, 'ca')]
@@ -146,7 +155,8 @@ const generated = generatedKeys([...data.top, ...(category ? data.rows : data.ro
   title={T.title}
   description={T.description}
   lang={lang}
-  noindex={thin}
+  noindex={thin || (ca && sinCatalan)}
+  hreflang={!sinCatalan}
   alternates={{ es: category ? dropCategoryPath(store, category, 'es') : dropsPagePath(store, 'es'), ca: category ? dropCategoryPath(store, category, 'ca') : dropsPagePath(store, 'ca') }}
   jsonld={schemas}
 >
@@ -198,6 +208,6 @@ const generated = generatedKeys([...data.top, ...(category ? data.rows : data.ro
       </div>
     </section>
     {!category && <OtrasCadenas store={store} lang={lang} page="bajadas" />}
-    <p class="cat-disclaimer">{T.disclaimer}</p>
+    <p class="cat-disclaimer"><NotaDatos lang={lang} store={name} date={data.updated} zone={zoneCity} /></p>
   </section>
 </Layout>

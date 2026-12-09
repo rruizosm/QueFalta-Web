@@ -1,0 +1,48 @@
+---
+// Qué tamaño de envase sale más barato por kilo, litro o unidad (todos los
+// productos de todas las cadenas agrupados por formato). Datos de la compilación.
+//   <FormatosPrecio slug="huevos" titulo="Huevos: precio según el tamaño de la caja" />
+import { loadPrecio } from '../../lib/preciosSeo.js';
+import { formatos, storeName } from '../../lib/preciosAnalisis.js';
+import { euro, UNIT_NAME } from '../../lib/preciosFormato.js';
+
+interface Props { slug: string; titulo: string; max?: number }
+const { slug, titulo, max = 8 } = Astro.props;
+const { product: p } = await loadPrecio(slug);
+const f = p ? formatos(p) : null;
+const unit = p ? UNIT_NAME[p.unit as keyof typeof UNIT_NAME] : '';
+// Los formatos con más productos (los habituales), ordenados de más barato a más caro.
+const filas = f ? [...f.list].sort((a, b) => b.count - a.count).slice(0, max).sort((a, b) => a.best.ppu - b.best.ppu) : [];
+---
+{f && (
+  <figure class="fp">
+    <figcaption><h3 class="fp-t">{titulo}</h3><span class="fp-s">El más barato por {unit} de cada formato, en todas las cadenas</span></figcaption>
+    <table>
+      <thead><tr><th scope="col">Formato</th><th scope="col">El más barato</th><th scope="col" class="n">Desde</th></tr></thead>
+      <tbody>
+        {filas.map((g, i) => (
+          <tr class={i === 0 ? 'is-best' : ''}>
+            <th scope="row">{g.label}</th>
+            <td>{g.best.name} <small>{storeName(g.best.store)} · {euro(g.best.price)}</small></td>
+            <td class="n"><strong>{euro(g.best.ppu)}/{p.unit}</strong></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </figure>
+)}
+
+<style>
+  .fp { margin: 28px 0; }
+  .fp figcaption { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 10px; border-top: 2px solid var(--qb-ink); border-bottom: 1px solid var(--qb-rule); }
+  .fp-t { margin: 0; font: 900 clamp(18px, 1.6vw, 22px)/1.15 var(--qb-sans); letter-spacing: -0.03em; text-transform: uppercase; }
+  .fp-s { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); }
+  .fp table { width: 100%; border-collapse: collapse; margin-top: 0 !important; font-size: 15px; }
+  .fp th, .fp td { text-align: left; padding: 10px; border-bottom: 1px solid var(--qb-rule); vertical-align: top; }
+  .fp thead th { font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--qb-ink-2); }
+  .fp tbody th { white-space: nowrap; font-weight: 800; }
+  .fp td small { display: block; margin-top: 2px; font-size: 13px; color: var(--qb-ink-3); }
+  .fp .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .fp tr.is-best { background: var(--qb-blue-soft); }
+  .fp tr.is-best strong { color: var(--qb-blue); }
+</style>

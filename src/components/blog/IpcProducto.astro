@@ -1,0 +1,26 @@
+---
+// Variación anual del IPC (INE) de la subclase de un producto de /precios/,
+// últimos 24 meses, con el gráfico del blog. Sin serie, no pinta nada.
+//   <IpcProducto slug="huevos" />
+import Grafico from './Grafico.astro';
+import { evolucion } from '../../lib/preciosAnalisis.js';
+import { periodoCorto, periodoLargo } from '../../lib/macro.js';
+
+interface Props { slug: string; titulo?: string }
+const { slug, titulo } = Astro.props;
+const e = await evolucion(slug);
+---
+{e && (
+  <Grafico
+    titulo={titulo ?? `IPC de «${e.nombre}»: variación anual`}
+    subtitulo={`Cuánto han subido o bajado los precios respecto al mismo mes del año anterior, en %`}
+    tipo="barras"
+    etiquetas={e.puntos.map((x) => periodoCorto(x.t))}
+    series={[{ nombre: e.nombre, valores: e.puntos.map((x) => x.v), color: 1 }]}
+    unidad="%"
+    decimales={1}
+    fuente="INE (Instituto Nacional de Estadística), índices nacionales de subclases, base 2025"
+    nota={`Último dato: ${periodoLargo(e.ultimo.t)}. Mide toda la subclase en todo tipo de tiendas. Se actualiza automáticamente.`}
+    filasTabla={24}
+  />
+)}

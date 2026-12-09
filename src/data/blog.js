@@ -19,7 +19,16 @@ export const NOTICIAS = [
     entradilla: 'Lo que de verdad funciona, comprobado con los precios reales de 21 supermercados.',
     actualizado: '2026-11-26',
     minutos: 8,
-    href: '/noticias/economia-explicada/como-ahorrar-en-la-compra/',
+    href: '/noticias/consejos-de-compra/como-ahorrar-en-la-compra/',
+  },
+  {
+    "seccion": "Navidad",
+    "tipo": "Noticia",
+    "titulo": "Marisco de Navidad en Aldi: gambón a 8,99 €/kg del 14 al 20 de diciembre",
+    "entradilla": "Folleto de Aldi del 14 al 20 de diciembre en Península: gambón, langostino, cigalas, vieiras, pulpo y cordero, con precio por kilo y qué es oferta y qué no.",
+    "actualizado": "2026-12-09",
+    "minutos": 4,
+    "href": "/noticias/supermercados/aldi-marisco-navidad-folleto-14-20-diciembre-2026/"
   },
   {
     "seccion": "Supermercados",
@@ -28,7 +37,7 @@ export const NOTICIAS = [
     "entradilla": "El nuevo Ahorramas de avenida de Portugal, 44–46, suma seis mostradores de frescos. Consulta horario, servicios y productos para la compra de Navidad.",
     "actualizado": "2026-12-07",
     "minutos": 3,
-    "href": "/noticias/economia-explicada/ahorramas-talavera-avenida-portugal-navidad/"
+    "href": "/noticias/supermercados/ahorramas-talavera-avenida-portugal-navidad/"
   },
   {
     "seccion": "Navidad",
@@ -37,7 +46,7 @@ export const NOTICIAS = [
     "entradilla": "Comparamos el precio por kilo de los galets de Bonpreu y El Pavo y explicamos cómo funciona el lote de caldo de 4,99 €.",
     "actualizado": "2026-12-07",
     "minutos": 3,
-    "href": "/noticias/economia-explicada/bonpreu-esclat-galets-caldo-diciembre/"
+    "href": "/noticias/supermercados/bonpreu-esclat-galets-caldo-diciembre/"
   },
   {
     "seccion": "Navidad",
@@ -46,7 +55,7 @@ export const NOTICIAS = [
     "entradilla": "Cuatro productos del catálogo de Consum para distinguir el ahorro inmediato del saldo del Cheque Regalo y comprobar cuándo termina cada oferta.",
     "actualizado": "2026-12-07",
     "minutos": 3,
-    "href": "/noticias/economia-explicada/consum-catalogo-diciembre-descuento-cheque-regalo/"
+    "href": "/noticias/supermercados/consum-catalogo-diciembre-descuento-cheque-regalo/"
   },
   {
     "seccion": "Navidad",
@@ -55,7 +64,7 @@ export const NOTICIAS = [
     "entradilla": "Cuándo refrigerar las sobras de la cena, qué hacer si han estado dos horas fuera y cómo guardar porciones sin volver a calentar toda la fuente.",
     "actualizado": "2026-12-07",
     "minutos": 3,
-    "href": "/noticias/economia-explicada/guardar-sobras-cena-navidad/"
+    "href": "/noticias/consejos-de-compra/guardar-sobras-cena-navidad/"
   },
   {
     "seccion": "Navidad",
@@ -64,7 +73,7 @@ export const NOTICIAS = [
     "entradilla": "Qué significan los ingredientes destacados y el aviso «puede contener», y dónde pedir información si compras en un mostrador o por internet.",
     "actualizado": "2026-12-07",
     "minutos": 3,
-    "href": "/noticias/economia-explicada/alergenos-etiquetas-compra-navidad/"
+    "href": "/noticias/consejos-de-compra/alergenos-etiquetas-compra-navidad/"
   },
   {
     "seccion": "Navidad",
@@ -73,7 +82,7 @@ export const NOTICIAS = [
     "entradilla": "HiperDino Navidad: seis productos del folleto del 4 al 17 de diciembre, precios, condiciones de pescadería y enlaces a catálogo y tiendas.",
     "actualizado": "2026-12-06",
     "minutos": 4,
-    "href": "/noticias/economia-explicada/hiperdino-navidad-2026-ofertas-canarias/"
+    "href": "/noticias/supermercados/hiperdino-navidad-2026-ofertas-canarias/"
   },
   {
     "seccion": "Navidad",
@@ -82,7 +91,7 @@ export const NOTICIAS = [
     "entradilla": "Troncos Special de Aldi a 5,99 € por 500 g del 7 al 13 de diciembre en Península: variedades, otros postres, coste por porción y tiendas.",
     "actualizado": "2026-12-06",
     "minutos": 3,
-    "href": "/noticias/economia-explicada/aldi-troncos-navidad-diciembre-2026-precio/"
+    "href": "/noticias/supermercados/aldi-troncos-navidad-diciembre-2026-precio/"
   },
   {
     "seccion": "Supermercados",
@@ -91,7 +100,7 @@ export const NOTICIAS = [
     "entradilla": "Lidl traslada su tienda de Villanueva de la Serena al Parque Comercial Ribera del Guadiana. Consulta la nueva dirección y el horario habitual.",
     "actualizado": "2026-12-06",
     "minutos": 4,
-    "href": "/noticias/economia-explicada/lidl-villanueva-serena-traslado-ribera-guadiana/"
+    "href": "/noticias/supermercados/lidl-villanueva-serena-traslado-ribera-guadiana/"
   },
   {
     "seccion": "Supermercados",
@@ -100,7 +109,7 @@ export const NOTICIAS = [
     "entradilla": "Consulta el folleto de tu tienda Dia y distingue entre precio rebajado, cupón del Club y coste final del pedido online.",
     "actualizado": "2026-12-06",
     "minutos": 4,
-    "href": "/noticias/economia-explicada/dia-folleto-cupon-envio-comparar-precio/"
+    "href": "/noticias/supermercados/dia-folleto-cupon-envio-comparar-precio/"
   },
   {
     "seccion": "Navidad",
@@ -109,7 +118,7 @@ export const NOTICIAS = [
     "entradilla": "Cómo transportar los congelados del súper, qué hacer al llegar a casa y cómo descongelarlos con las recomendaciones de AESAN.",
     "actualizado": "2026-12-06",
     "minutos": 4,
-    "href": "/noticias/economia-explicada/congelados-supermercado-casa-cadena-frio/"
+    "href": "/noticias/consejos-de-compra/congelados-supermercado-casa-cadena-frio/"
   },
   {
     "seccion": "Supermercados",
@@ -118,7 +127,7 @@ export const NOTICIAS = [
     "entradilla": "Aldi suma dos supermercados en Parque Venecia (Zaragoza) y Playa Paraíso (Adeje). Consulta las direcciones y cómo comprobar el horario.",
     "actualizado": "2026-12-06",
     "minutos": 4,
-    "href": "/noticias/economia-explicada/aldi-nuevas-tiendas-zaragoza-adeje-diciembre-2026/"
+    "href": "/noticias/supermercados/aldi-nuevas-tiendas-zaragoza-adeje-diciembre-2026/"
   },
   {
     "seccion": "Navidad",
@@ -127,7 +136,7 @@ export const NOTICIAS = [
     "entradilla": "Consulta los precios de panettone, polvorones y turrón del folleto del Charter de Valderrobres, válidos hasta el 16 de diciembre de 2026.",
     "actualizado": "2026-12-06",
     "minutos": 4,
-    "href": "/noticias/economia-explicada/charter-valderrobres-ofertas-navidad-diciembre-2026/"
+    "href": "/noticias/supermercados/charter-valderrobres-ofertas-navidad-diciembre-2026/"
   },
   {
     "seccion": "Navidad",
@@ -136,7 +145,7 @@ export const NOTICIAS = [
     "entradilla": "Eroski ofrece encargos de Navidad para recoger en tienda. Consulta qué productos incluye y qué confirmar antes de reservar.",
     "actualizado": "2026-12-06",
     "minutos": 4,
-    "href": "/noticias/economia-explicada/eroski-encargos-navidad-2026-recogida-tienda/"
+    "href": "/noticias/supermercados/eroski-encargos-navidad-2026-recogida-tienda/"
   },
   {
     "seccion": "Navidad",
@@ -145,7 +154,7 @@ export const NOTICIAS = [
     "entradilla": "Mercadona permite pedir con hasta 10 días de antelación. Comprueba qué fechas y tramos de reparto admite la compra online en tu código postal.",
     "actualizado": "2026-12-06",
     "minutos": 3,
-    "href": "/noticias/economia-explicada/mercadona-pedido-online-adelantar-navidad/"
+    "href": "/noticias/supermercados/mercadona-pedido-online-adelantar-navidad/"
   },
   {
     "seccion": "Cesta y precios",
@@ -154,7 +163,16 @@ export const NOTICIAS = [
     "entradilla": "Aprende a distinguir peso neto y peso escurrido y recalcula el precio por kilo de aceitunas y otras conservas con un ejemplo sencillo.",
     "actualizado": "2026-12-06",
     "minutos": 4,
-    "href": "/noticias/economia-explicada/peso-neto-escurrido-comparar-precios-conservas/"
+    "href": "/noticias/consejos-de-compra/peso-neto-escurrido-comparar-precios-conservas/"
+  },
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde están más baratos los huevos?',
+    entradilla: 'El precio de la docena de huevos en Mercadona, Lidl, Carrefour, Dia y más supermercados, y qué caja sale más barata por huevo.',
+    actualizado: '2026-12-04',
+    minutos: 6,
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-huevos-mas-baratos/',
   },
   {
     "seccion": "Supermercados",
@@ -163,7 +181,7 @@ export const NOTICIAS = [
     "entradilla": "Lidl prevé abrir en Ordes el 4 de diciembre. Consulta la dirección, el horario anunciado y las otras aperturas previstas para este mes.",
     "actualizado": "2026-12-04",
     "minutos": 3,
-    "href": "/noticias/economia-explicada/lidl-ordes-apertura-diciembre-2026/"
+    "href": "/noticias/supermercados/lidl-ordes-apertura-diciembre-2026/"
   },
   {
     "seccion": "Navidad",
@@ -172,7 +190,7 @@ export const NOTICIAS = [
     "entradilla": "Carrefour presenta su campaña de Navidad 2026 con más platos listos para cocinar. Consulta qué cambia y qué revisar antes de comprar.",
     "actualizado": "2026-12-04",
     "minutos": 3,
-    "href": "/noticias/economia-explicada/carrefour-navidad-2026-promociones-platos-preparados/"
+    "href": "/noticias/supermercados/carrefour-navidad-2026-promociones-platos-preparados/"
   },
   {
     "seccion": "Cesta y precios",
@@ -181,7 +199,7 @@ export const NOTICIAS = [
     "entradilla": "Aldi comunica una bajada interanual del 0,2 % en su surtido sin frescos. Qué mide el dato y cómo comparar su gama navideña.",
     "actualizado": "2026-12-04",
     "minutos": 3,
-    "href": "/noticias/economia-explicada/aldi-precios-noviembre-2026-sin-frescos/"
+    "href": "/noticias/supermercados/aldi-precios-noviembre-2026-sin-frescos/"
   },
   {
     "seccion": "Economía",
@@ -199,7 +217,88 @@ export const NOTICIAS = [
     "entradilla": "Aprende a calcular el descuento real de una segunda unidad al 70 % y a comparar ofertas por kilo, litro y desembolso final.",
     "actualizado": "2026-12-04",
     "minutos": 5,
-    "href": "/noticias/economia-explicada/segunda-unidad-70-descuento-supermercado/"
+    "href": "/noticias/consejos-de-compra/segunda-unidad-70-descuento-supermercado/"
+  },
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde está más barato el aceite de oliva?',
+    entradilla: 'El aceite de oliva virgen extra más barato por litro de cada supermercado: botella de 1 litro, garrafa de 5 y qué mirar en la etiqueta.',
+    actualizado: '2026-12-04',
+    minutos: 6,
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-aceite-de-oliva-mas-barato/',
+  },
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde está más barata la leche?',
+    entradilla: 'La leche entera y semidesnatada más barata por litro de cada supermercado, en brik suelto o en pack de seis.',
+    actualizado: '2026-12-04',
+    minutos: 6,
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-leche-mas-barata/',
+  },
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde está más barato el café molido?',
+    entradilla: 'El café molido más barato por kilo de cada supermercado, natural o mezcla, y qué paquete sale mejor.',
+    actualizado: '2026-12-04',
+    minutos: 5,
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-cafe-molido-mas-barato/',
+  },
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde está más barata la pechuga de pollo?',
+    entradilla: 'La pechuga de pollo fresca más barata por kilo de cada supermercado y cuándo compensa la bandeja familiar.',
+    actualizado: '2026-12-04',
+    minutos: 5,
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-pechuga-de-pollo-mas-barata/',
+  },
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde está más barato el tomate frito?',
+    entradilla: 'El tomate frito más barato por kilo de cada supermercado, en brik, frasco o pack de tres.',
+    actualizado: '2026-12-04',
+    minutos: 5,
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-tomate-frito-mas-barato/',
+  },
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde está más barato el arroz?',
+    entradilla: 'El arroz redondo más barato por kilo de cada supermercado, con los precios de esta semana.',
+    actualizado: '2026-12-04',
+    minutos: 5,
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-arroz-mas-barato/',
+  },
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde está más barato el atún en lata?',
+    entradilla: 'El atún en aceite más barato por kilo de cada supermercado y por qué conviene mirar el peso escurrido.',
+    actualizado: '2026-12-04',
+    minutos: 5,
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-atun-mas-barato/',
+  },
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde está más barata la mantequilla?',
+    entradilla: 'La mantequilla más barata por kilo de cada supermercado, en pastilla o tarrina.',
+    actualizado: '2026-12-04',
+    minutos: 5,
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-mantequilla-mas-barata/',
+  },
+  {
+    seccion: 'Cesta y precios',
+    tipo: 'Comparativa',
+    titulo: '¿Dónde están más baratas las lentejas y los garbanzos?',
+    entradilla: 'Las lentejas secas y los garbanzos cocidos más baratos por kilo de cada supermercado.',
+    actualizado: '2026-12-04',
+    minutos: 6,
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-legumbres-mas-baratas/',
   },
 
   {
@@ -209,7 +308,7 @@ export const NOTICIAS = [
     entradilla: 'Qué lleva cada panettone por dentro (mantequilla o margarina) y cuánto cuesta el kilo en Mercadona, Dia, Carrefour, Eroski y más.',
     actualizado: '2026-12-03',
     minutos: 7,
-    href: '/noticias/economia-explicada/mejores-panettones-supermercado/',
+    href: '/noticias/donde-comprar-mas-barato/mejores-panettones-supermercado/',
   },
   {
     seccion: 'Navidad',
@@ -218,7 +317,7 @@ export const NOTICIAS = [
     entradilla: 'El turrón de chocolate crujiente más barato por kilo de cada supermercado, con los precios de esta semana.',
     actualizado: '2026-12-03',
     minutos: 4,
-    href: '/noticias/economia-explicada/donde-comprar-turron-chocolate-mas-barato/',
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-turron-chocolate-mas-barato/',
   },
   {
     seccion: 'Navidad',
@@ -227,7 +326,7 @@ export const NOTICIAS = [
     entradilla: 'Los langostinos cocidos más baratos por kilo de cada supermercado, con los precios de esta semana.',
     actualizado: '2026-12-03',
     minutos: 5,
-    href: '/noticias/economia-explicada/donde-comprar-langostinos-mas-baratos/',
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-langostinos-mas-baratos/',
   },
   {
     seccion: 'Navidad',
@@ -236,7 +335,7 @@ export const NOTICIAS = [
     entradilla: 'El cava brut y el semiseco más baratos por litro de cada supermercado, con los precios de esta semana.',
     actualizado: '2026-12-03',
     minutos: 5,
-    href: '/noticias/economia-explicada/donde-comprar-cava-mas-barato/',
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-cava-mas-barato/',
   },
   {
     seccion: 'Navidad',
@@ -245,7 +344,7 @@ export const NOTICIAS = [
     entradilla: 'Los polvorones de almendra más baratos por kilo de cada supermercado, con los precios de esta semana.',
     actualizado: '2026-12-02',
     minutos: 4,
-    href: '/noticias/economia-explicada/donde-comprar-polvorones-mas-baratos/',
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-polvorones-mas-baratos/',
   },
   {
     seccion: 'Navidad',
@@ -254,7 +353,7 @@ export const NOTICIAS = [
     entradilla: 'Las figuritas de mazapán más baratas por kilo de cada supermercado, con los precios de esta semana.',
     actualizado: '2026-12-02',
     minutos: 4,
-    href: '/noticias/economia-explicada/donde-comprar-mazapan-mas-barato/',
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-mazapan-mas-barato/',
   },
   {
     seccion: 'Navidad',
@@ -263,7 +362,7 @@ export const NOTICIAS = [
     entradilla: 'El turrón blando y el duro más baratos por kilo de cada supermercado, con los precios de esta semana.',
     actualizado: '2026-12-02',
     minutos: 5,
-    href: '/noticias/economia-explicada/donde-comprar-turron-mas-barato/',
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-turron-mas-barato/',
   },
   {
     seccion: 'Navidad',
@@ -272,10 +371,12 @@ export const NOTICIAS = [
     entradilla: 'El panettone más barato por kilo de cada supermercado, con los precios de esta semana.',
     actualizado: '2026-12-02',
     minutos: 4,
-    href: '/noticias/economia-explicada/donde-comprar-panettone-mas-barato/',
+    href: '/noticias/donde-comprar-mas-barato/donde-comprar-panettone-mas-barato/',
   },
 ];
 
 // Explicadores destacados en la portada (ids de src/content/economia/). El
-// resto se listan en /noticias/economia-explicada/.
-export const EXPLICADORES_PORTADA = ['que-es-el-ipc', 'que-es-la-inflacion', 'interes-compuesto', 'tae-y-tin'];
+// resto se listan en /noticias/economia-explicada/. Los `href` de NOTICIAS
+// siguen /noticias/<categoría>/<id>/ (lib/economia/bloques.js); la portada los
+// recalcula desde la colección, así que una categoría cambiada no los rompe.
+export const EXPLICADORES_PORTADA = ['que-es-el-ipc', 'que-es-la-inflacion', 'reduflacion', 'iva-de-los-alimentos'];

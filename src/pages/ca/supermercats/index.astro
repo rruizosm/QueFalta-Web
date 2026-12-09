@@ -1,5 +1,6 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
+import NotaDatos from '../../../components/NotaDatos.astro';
 import AdBand from '../../../components/AdBand.astro';
 import { REGION_NAMES_CA } from '../../../components/comparador/i18n.jsx';
 import { STORE_REGIONS } from '../../../data/comparadorZonas.js';
@@ -29,15 +30,15 @@ const schema = {
 ---
 
 <Layout
-  title="Catàlegs i ofertes de 21 supermercats | QuéFalta"
-  description="Consulta el catàleg, els preus i les ofertes de 21 supermercats: Mercadona, Bonpreu i Esclat, bonÀrea, Lidl, Carrefour, Condis i més. Sense registrar-te."
+  title={`Catàlegs i ofertes de ${STORES.length} supermercats | QuéFalta`}
+  description={`Consulta el catàleg, els preus i les ofertes de ${STORES.length} supermercats: Mercadona, Bonpreu i Esclat, bonÀrea, Lidl, Carrefour, Condis i més. Sense registrar-te.`}
   lang="ca"
   alternates={{ es: '/supermercados/', ca: '/ca/supermercats/' }}
   jsonld={schema}
 >
   <section class="sc container">
     <header class="sc-head">
-      <h1 class="sc-title">Catàlegs de vint-i-un supermercats</h1>
+      <h1 class="sc-title">Catàlegs de {STORES.length} supermercats</h1>
       <p class="sc-lead">
         Tria un supermercat per veure el seu catàleg per seccions, amb preus i, si en té, les ofertes de la
         setmana. No cal registrar-se ni posar el codi postal.
@@ -59,8 +60,7 @@ const schema = {
       ))}
     </div>
     <p class="sc-disclaimer">
-      Els preus són orientatius i surten de les webs públiques de cada cadena. QuéFalta no està afiliada ni
-      patrocinada per cap d'aquests supermercats.
+      <NotaDatos lang="ca" />
     </p>
   </section>
 </Layout>

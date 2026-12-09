@@ -1,15 +1,19 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
-// Artículos de «Economía explicada» (blog). Un .mdx por artículo; el nombre del
-// fichero es la URL: /noticias/economia-explicada/<fichero>/.
+// Artículos de Noticias. Un .mdx por artículo; el nombre del fichero y la
+// categoría (`bloque`) dan la URL: /noticias/<categoría>/<fichero>/ (ver
+// src/lib/economia/bloques.js).
 const economia = defineCollection({
   loader: glob({ pattern: '*.mdx', base: './src/content/economia' }),
   schema: z.object({
     title: z.string(),
     /** Entradilla y meta description (≈150-160 caracteres). */
     description: z.string(),
-    bloque: z.enum(['precios', 'tipos', 'ahorro', 'inversion', 'deudas']),
+    /** Categoría: supermercados (novedades de cadenas), comparativas («¿Dónde
+        es más barato…?»), consejos (consejos de compra) o economia (IPC,
+        inflación, impuestos de la compra). */
+    bloque: z.enum(['supermercados', 'comparativas', 'consejos', 'economia']),
     /** Antetítulo corto (p. ej. «IPC»). */
     tema: z.string(),
     minutos: z.number(),

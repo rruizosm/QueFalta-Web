@@ -1,10 +1,11 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import NotaDatos from '../../components/NotaDatos.astro';
 import OffersBrowser from './OffersBrowser.jsx';
 import ResumenSemana from './ResumenSemana.astro';
 import OtrasCadenas from './OtrasCadenas.astro';
 import { collectionSchema, count, de, itemPhrase, loadResumen, onDate } from '../../lib/resumenCadena.js';
-import { REFERENCE_CP, STORE_BY_KEY } from '../../data/comparadorZonas.js';
+import { REFERENCE_CP, STORE_BY_KEY, operaEnZonaCatalana } from '../../data/comparadorZonas.js';
 import { loadOfferCategories } from '../../lib/ofertasCategoriasSeo.js';
 import { offerCategoryPath } from '../../lib/ofertasCategorias.js';
 import { loadOfertas } from '../../lib/ofertasSeo.js';
@@ -57,6 +58,8 @@ const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => parse(iso).toLoca
 const updatedLong = fmt(data.updated, { day: 'numeric', month: 'long', year: 'numeric' });
 const month = `${fmt(data.updated, { month: 'long' }).replace(/^(de |d')/, '')} ${data.updated.slice(0, 4)}`;
 const n = (x: number) => count(x, lang);
+// «1 producto» / «3 productos» (y en catalán, «1 producte» / «3 productes»).
+const prods = (x: number) => `${n(x)} ${x === 1 ? (lang === 'ca' ? 'producte' : 'producto') : (lang === 'ca' ? 'productes' : 'productos')}`;
 const of = de(name, lang);
 const onDay = onDate(data.updated, lang);
 
@@ -102,7 +105,13 @@ const flyerPage = flyerPagePath(store, lang);
 const dataUrl = `${offersPagePath(store, 'es')}datos.json`;
 // Con muy pocas ofertas la página no aporta: existe (el botón del comparador
 // enlaza aquí) pero no se indexa.
-const thin = category ? false : data.total < 10;
+// Mínimos para indexar: 10 productos la portada de la cadena y 5 una categoría.
+// Por debajo, la página existe (la enlazan el menú y el comparador) pero va con
+// noindex y sale del sitemap. Cambia cada semana con las ofertas o bajadas.
+const thin = data.total < (category ? 5 : 10);
+// Cadena sin tiendas en zona de habla catalana: la versión /ca/ no se indexa y
+// ninguna de las dos declara hreflang (data/comparadorZonas.js).
+const sinCatalan = !operaEnZonaCatalana(store);
 // Fechas del folleto en corto para el <title> («17–30 nov»): quien busca
 // «folleto/último catálogo Bonpreu» quiere saber si es el vigente.
 const range = folletoRange(folleto?.validity, lang);
@@ -118,7 +127,7 @@ const T = ca ? {
   description: `${validity && hasFolleto ? `Fullet de ${name} ${validity.toLowerCase()} i ${n(data.total)} ofertes` : `${n(data.total)} ofertes ${of}`}${upTo}, actualitzades ${onDay}: preus rebaixats, 2a unitat, 3x2 i lots per seccions.`,
   crumbs: ['Inici', 'Supermercats', name, 'Ofertes'],
   h1: `Ofertes ${of} aquesta setmana`,
-  lead: `<strong>${n(data.total)} productes en oferta</strong> a la botiga en línia${zoneCity ? ` (preus de referència de ${zoneCity})` : ''} · actualitzat ${onDay}`,
+  lead: `<strong>${prods(data.total)} en oferta</strong> a la botiga en línia${zoneCity ? ` (preus de referència de ${zoneCity})` : ''} · actualitzat ${onDay}`,
   catalog: 'Veure tot el catàleg',
   faqTitle: 'Preguntes freqüents',
   faqs: [
@@ -135,7 +144,6 @@ const T = ca ? {
     { q: 'Cada quant s’actualitzen?', a: 'Cada setmana, quan QuéFalta torna a llegir el catàleg de la cadena.' },
     { q: 'Què vol dir «2a unitat −50 %» o «3x2»?', a: "A «2a unitat −50 %» la segona unitat surt a meitat de preu. A «3x2» t'emportes tres unitats i en pagues dues. Els lots són packs a preu tancat i les bonificacions es descompten amb la targeta de client." },
   ],
-  disclaimer: `Preus i promocions de la botiga en línia de ${name}, orientatius. QuéFalta és una app independent, no afiliada a ${name}.`,
 } : {
   title: hasFolleto && range
     ? `Folleto ${searchName} (${range}): ${n(data.total)} ofertas | QuéFalta`
@@ -145,7 +153,7 @@ const T = ca ? {
   description: `${validity && hasFolleto ? `Folleto de ${name} ${validity.toLowerCase()} y ${n(data.total)} ofertas` : `${n(data.total)} ofertas de ${name}`}${upTo}, actualizadas ${onDay}: precios rebajados, 2ª unidad, 3x2 y lotes por secciones.`,
   crumbs: ['Inicio', 'Supermercados', name, 'Ofertas'],
   h1: `Ofertas de ${name} esta semana`,
-  lead: `<strong>${n(data.total)} productos en oferta</strong> en su tienda online${zoneCity ? ` (precios de referencia de ${zoneCity})` : ''} · actualizado ${onDay}`,
+  lead: `<strong>${prods(data.total)} en oferta</strong> en su tienda online${zoneCity ? ` (precios de referencia de ${zoneCity})` : ''} · actualizado ${onDay}`,
   catalog: 'Ver todo el catálogo',
   faqTitle: 'Preguntas frecuentes',
   faqs: [
@@ -162,13 +170,12 @@ const T = ca ? {
     { q: '¿Cada cuánto se actualizan?', a: 'Cada semana, cuando QuéFalta vuelve a leer el catálogo de la cadena.' },
     { q: '¿Qué significa «2ª ud. −50 %» o «3x2»?', a: 'En «2ª ud. −50 %» la segunda unidad sale a mitad de precio. En «3x2» te llevas tres unidades y pagas dos. Los lotes son packs a precio cerrado y las bonificaciones se descuentan con la tarjeta de cliente.' },
   ],
-  disclaimer: `Precios y promociones de la tienda online de ${name}, orientativos. QuéFalta es una app independiente, no afiliada a ${name}.`,
 };
 
 if (category) {
   T.title = `${sectionName}: ${ca ? 'ofertes' : 'ofertas'} de ${name} (${month}) | QuéFalta`;
   T.h1 = `${ca ? 'Ofertes' : 'Ofertas'}: ${sectionName} de ${name}`;
-  T.description = `${n(data.total)} ${ca ? 'productes en oferta' : 'productos en oferta'}: ${sectionName} de ${name}. ${ca ? 'Preus i promocions de la botiga en línia, actualitzats' : 'Precios y promociones de la tienda online, actualizados'} ${onDay}.`;
+  T.description = `${prods(data.total)} en oferta: ${sectionName} de ${name}. ${ca ? 'Preus i promocions de la botiga en línia, actualitzats' : 'Precios y promociones de la tienda online, actualizados'} ${onDay}.`;
 }
 const crumbUrls = ca
   ? ['/ca/comparador/', '/ca/supermercats/', `/ca/supermercats/${slug}/`, offersPagePath(store, 'ca')]
@@ -210,7 +217,8 @@ const generated = generatedKeys([...data.top, ...(category ? data.rows : data.ro
   title={T.title}
   description={T.description}
   lang={lang}
-  noindex={thin}
+  noindex={thin || (ca && sinCatalan)}
+  hreflang={!sinCatalan}
   alternates={{ es: category ? offerCategoryPath(store, category, 'es') : offersPagePath(store, 'es'), ca: category ? offerCategoryPath(store, category, 'ca') : offersPagePath(store, 'ca') }}
   jsonld={schemas}
 >
@@ -261,6 +269,6 @@ const generated = generatedKeys([...data.top, ...(category ? data.rows : data.ro
       </div>
     </section>
     {!category && <OtrasCadenas store={store} lang={lang} page="ofertas" />}
-    <p class="cat-disclaimer">{T.disclaimer}</p>
+    <p class="cat-disclaimer"><NotaDatos lang={lang} store={name} date={data.updated} zone={zoneCity} /></p>
   </section>
 </Layout>

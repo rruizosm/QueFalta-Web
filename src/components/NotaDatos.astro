@@ -1,0 +1,49 @@
+---
+// Nota de origen de los datos: el mismo texto en todas las plantillas con
+// precios. Va DENTRO del <p class="…-disclaimer"> de cada página (no pinta
+// contenedor propio, así cada plantilla conserva su estilo).
+// REGLA: solo afirma lo que es cierto en todas las páginas. Nada de «oficial»
+// ni de «revisado»: el detalle está en /metodologia/ (MetodologiaPage.astro).
+// La versión React (fichas y comparador) está en fichaTextos.js e i18n.jsx.
+interface Props {
+  lang?: 'es' | 'ca';
+  /** Nombre de la cadena si la página es de una sola; si no, «cada cadena». */
+  store?: string;
+  /** Fecha ISO (AAAA-MM-DD) de la lectura que muestra la página. */
+  date?: string;
+  /** Ciudad de los precios de referencia, si la cadena cambia precios por zona. */
+  zone?: string | null;
+  /** La página compara productos parecidos por nombre (no por código de barras). */
+  byName?: boolean;
+  /** Ancla de /metodologia/ a la que enlaza. */
+  anchor?: string;
+}
+const { lang = 'es', store, date, zone, byName = false, anchor = 'precios' } = Astro.props;
+const ca = lang === 'ca';
+
+const fecha = date
+  ? new Date(`${date.slice(0, 10)}T12:00:00Z`).toLocaleDateString(ca ? 'ca-ES' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+  : null;
+
+const text = ca
+  ? [
+      `Preus publicats per ${store ?? 'cada cadena'} a la seva botiga en línia${fecha ? `, consultats el ${fecha}` : ''}${zone ? ` (referència: ${zone})` : ''}.`,
+      'Són orientatius i poden variar a la botiga i segons la zona.',
+      byName
+        ? 'La comparació es fa per nom i tipus de producte: poden ser de marca, qualitat o format diferents.'
+        : null,
+      `El preu per quilo, litre o unitat i les comparacions els calcula QuéFalta, que no està afiliada a ${store ?? 'cap cadena'}.`,
+    ]
+  : [
+      `Precios publicados por ${store ?? 'cada cadena'} en su tienda online${fecha ? `, consultados el ${fecha}` : ''}${zone ? ` (referencia: ${zone})` : ''}.`,
+      'Son orientativos y pueden variar en la tienda y según la zona.',
+      byName
+        ? 'La comparación se hace por nombre y tipo de producto: pueden diferir en marca, calidad o formato.'
+        : null,
+      `El precio por kilo, litro o unidad y las comparaciones los calcula QuéFalta, que no está afiliada a ${store ?? 'ninguna cadena'}.`,
+    ];
+const how = ca ? 'Com obtenim les dades' : 'Cómo obtenemos los datos';
+const report = ca ? "Avisar d'un error" : 'Avisar de un error';
+const href = `${ca ? '/ca/metodologia/' : '/metodologia/'}#${anchor}`;
+---
+{`${text.filter(Boolean).join(' ')} `}<a href={href}>{how}</a> · <a href="mailto:contacto@quefalta.es">{report}</a>.

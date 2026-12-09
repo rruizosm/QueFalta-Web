@@ -10,35 +10,39 @@ import RankingPrecios from '../../../components/blog/RankingPrecios.astro';
 import Precio from '../../../components/blog/Precio.astro';
 import Anuncio from '../../../components/blog/Anuncio.astro';
 import TodosCadenas from '../../../components/blog/TodosCadenas.astro';
-import { BLOQUES, BASE_ECONOMIA, RELACIONADOS, CTA_PRECIOS, urlArticulo, fechaCorta } from '../../../lib/economia/bloques.js';
+import PreciosCadenas from '../../../components/blog/PreciosCadenas.astro';
+import FormatosPrecio from '../../../components/blog/FormatosPrecio.astro';
+import IpcProducto from '../../../components/blog/IpcProducto.astro';
+import { RELACIONADOS, CTA_PRECIOS, bloquePorId, urlArticulo, urlBloque, fechaCorta } from '../../../lib/economia/bloques.js';
 import { faqJsonLd } from '../../../lib/blogFaq.js';
 import { BLOG_DRAFT } from '../../../data/blog.js';
 
 export async function getStaticPaths() {
   const articulos = await getCollection('economia');
-  return articulos.map((a) => ({ params: { slug: a.id }, props: { articulo: a } }));
+  return articulos.map((a) => ({ params: { bloque: bloquePorId(a.data.bloque).slug, slug: a.id }, props: { articulo: a } }));
 }
 
 const { articulo } = Astro.props;
 const { Content } = await render(articulo);
 const d = articulo.data;
-const bloque = BLOQUES.find((b) => b.id === d.bloque)!;
+const bloque = bloquePorId(d.bloque)!;
+const baseBloque = urlBloque(d.bloque);
 
 // Relacionados: los elegidos a mano por tema (RELACIONADOS); si no hay, los del
-// mismo bloque (orden alfabético estable). Hasta 4.
+// misma categoría, de la más reciente a la más antigua. Hasta 4.
 const todos = await getCollection('economia');
 const porId = new Map(todos.map((a) => [a.id, a]));
 const elegidos = (RELACIONADOS[articulo.id] ?? []).map((id) => porId.get(id)).filter((a) => a !== undefined);
 const relacionados = (elegidos.length ? elegidos : todos
   .filter((a) => a.data.bloque === d.bloque && a.id !== articulo.id)
-  .sort((a, b) => a.data.title.localeCompare(b.data.title, 'es'))).slice(0, 4);
+  .sort((a, b) => b.data.publicado.localeCompare(a.data.publicado) || a.data.title.localeCompare(b.data.title, 'es'))).slice(0, 4);
 const cta = CTA_PRECIOS[articulo.id];
 
 // Título del <head>: con la marca solo si cabe (≈60 caracteres, lo que muestra Google).
 const conMarca = `${d.title} | QuéFalta`;
 const seoTitle = conMarca.length <= 62 ? conMarca : d.title;
 
-const url = new URL(urlArticulo(articulo.id), Astro.site).href;
+const url = new URL(urlArticulo(articulo), Astro.site).href;
 // Para redes y datos estructurados, la copia .jpg (scripts/blog-imagenes.mjs).
 const ogImg = d.imagen?.src.replace(/\.webp$/, '.jpg');
 const jsonld = [
@@ -61,7 +65,7 @@ const jsonld = [
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Inicio', item: Astro.site?.href },
       { '@type': 'ListItem', position: 2, name: 'Noticias', item: new URL('/noticias/', Astro.site).href },
-      { '@type': 'ListItem', position: 3, name: 'Economía explicada', item: new URL(BASE_ECONOMIA, Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: bloque.nombre, item: new URL(baseBloque, Astro.site).href },
       { '@type': 'ListItem', position: 4, name: d.title, item: url },
     ],
   },
@@ -79,7 +83,7 @@ if (faq) jsonld.push(faq);
   imageAlt={d.imagen?.alt}
   ogType="article"
   ogMeta={[{ property: 'article:published_time', content: d.publicado }, { property: 'article:modified_time', content: d.actualizado }]}
-  crumbs={[{ name: 'Inicio', url: '/' }, { name: 'Noticias', url: '/noticias/' }, { name: 'Economía explicada', url: BASE_ECONOMIA }, { name: d.title }]}
+  crumbs={[{ name: 'Inicio', url: '/' }, { name: 'Noticias', url: '/noticias/' }, { name: bloque.nombre, url: baseBloque }, { name: d.title }]}
 >
   <div class="qb-wrap art-grid">
     <article class="art">
@@ -109,7 +113,7 @@ if (faq) jsonld.push(faq);
       </section>
 
       <div class="art-body">
-        <Content components={{ Grafico, SerieReal, Ultimo, Dato, Aviso, RankingPrecios, Precio, Anuncio, TodosCadenas }} />
+        <Content components={{ Grafico, SerieReal, Ultimo, Dato, Aviso, RankingPrecios, Precio, Anuncio, TodosCadenas, PreciosCadenas, FormatosPrecio, IpcProducto }} />
       </div>
 
       {cta && (
@@ -132,10 +136,10 @@ if (faq) jsonld.push(faq);
       <p class="art-side-t">Sigue leyendo</p>
       <ul>
         {relacionados.map((r) => (
-          <li><a href={urlArticulo(r.id)}><span class="art-side-k">{r.data.tema}</span>{r.data.title}</a></li>
+          <li><a href={urlArticulo(r)}><span class="art-side-k">{r.data.tema}</span>{r.data.title}</a></li>
         ))}
       </ul>
-      <a class="art-side-all" href={BASE_ECONOMIA}>Todos los artículos →</a>
+      <a class="art-side-all" href={baseBloque}>Más en {bloque.nombre} →</a>
     </aside>
   </div>
 </BlogLayout>

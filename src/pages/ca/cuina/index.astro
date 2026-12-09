@@ -1,7 +1,15 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
-import KitchenPicks from '../../../components/comparador/KitchenPicks.jsx';
-import '../../../styles/comparador.css';
+import CocinaPage from '../../../components/cocina/CocinaPage.astro';
+
+const jsonld = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Inici', item: 'https://quefalta.es/ca/' },
+    { '@type': 'ListItem', position: 2, name: 'Cuina', item: 'https://quefalta.es/ca/cuina/' },
+  ],
+};
 ---
 
 <Layout
@@ -9,8 +17,7 @@ import '../../../styles/comparador.css';
   description="Tuppers, bàscula de cuina, pots per al rebost, bosses reutilitzables i més: estris per endreçar la compra i llençar menys."
   lang="ca"
   alternates={{ es: '/cocina/', ca: '/ca/cuina/' }}
+  jsonld={jsonld}
 >
-  <div class="cmp"><div class="cmp-body" style="padding-bottom: 56px">
-    <KitchenPicks lang="ca" heading="h1" client:load />
-  </div></div>
+  <CocinaPage lang="ca" />
 </Layout>
