@@ -7,7 +7,7 @@
 // «yogures mercadona» tienen página de destino. Plan: docs/PLAN-ESTRUCTURA-WEB.md, fase 2.
 
 import { REFERENCE_CP, STORES } from '../data/comparadorZonas.js';
-import { CATALAN_PRODUCTS, TABLES, apiConfigured, fetchCategoryTree, fetchStoreProducts, restAll, toProduct, valid } from './comparadorApi.js';
+import { CATALAN_PRODUCTS, TABLES, apiConfigured, locationFilter, fetchCategoryTree, fetchStoreProducts, restAll, toProduct, valid } from './comparadorApi.js';
 import { catalogSlug } from './rutas.js';
 
 const PAGE_ROWS = 1000;
@@ -72,7 +72,7 @@ async function pool(tasks, size) {
 }
 
 /** Categoría de cualquier nivel → { root, sub } (ids de su raíz y de su hija de primer nivel). */
-async function placeMap(store, tree) {
+async function placeMap(store, tree, cp) {
   const map = new Map();
   for (const root of tree) {
     map.set(root.id, { root: root.id, sub: null });
@@ -80,7 +80,7 @@ async function placeMap(store, tree) {
   }
   // Niveles más profundos: se sube por parent_id (Lidl y Mercadona no tienen más).
   if (store !== 'lidl' && store !== 'mercadona') {
-    const rows = await withRetries(() => restAll(`${TABLES[store]}_categories?select=id,parent_id&order=id`));
+    const rows = await withRetries(() => restAll(`${TABLES[store]}_categories?select=id,parent_id${locationFilter(store, cp) ? `&${locationFilter(store, cp)}` : ''}&order=id`));
     const parent = new Map(rows.map((r) => [String(r.id), r.parent_id == null ? null : String(r.parent_id)]));
     for (const id of parent.keys()) {
       if (map.has(id)) continue;
@@ -98,7 +98,7 @@ async function load(store) {
   }
   const cp = REFERENCE_CP[store];
   const tree = await withRetries(() => fetchCategoryTree(store, cp, undefined, 'es'));
-  const place = await placeMap(store, tree);
+  const place = await placeMap(store, tree, cp);
   // Catalán: nombres de categoría (si la cadena los publica) y de producto.
   const ca = CA_STORES.has(store);
   const caNames = new Map();

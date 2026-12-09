@@ -9,7 +9,7 @@
 // referencia, igual que el resto de páginas generadas.
 
 import { REFERENCE_CP } from '../data/comparadorZonas.js';
-import { TABLES, apiConfigured, fetchCategoryTree, fetchStoreProducts, restAll, toProduct, valid } from './comparadorApi.js';
+import { TABLES, apiConfigured, locationFilter, fetchCategoryTree, fetchStoreProducts, restAll, toProduct, valid } from './comparadorApi.js';
 import { KIND_ORDER, byDiscount, packOffer } from './ofertas.js';
 import { DROP_COLS, dropsSince, parseDrop } from './bajadas.js';
 
@@ -43,7 +43,7 @@ async function rootMap(store, cp, tree) {
   }
   // Niveles más profundos: se sube por parent_id (Lidl no tiene tabla propia).
   if (store !== 'lidl' && store !== 'mercadona') {
-    const rows = await withRetries(() => restAll(`${TABLES[store]}_categories?select=id,parent_id&order=id`));
+    const rows = await withRetries(() => restAll(`${TABLES[store]}_categories?select=id,parent_id${locationFilter(store, cp) ? `&${locationFilter(store, cp)}` : ''}&order=id`));
     const parent = new Map(rows.map((r) => [String(r.id), r.parent_id == null ? null : String(r.parent_id)]));
     for (const id of parent.keys()) {
       if (map.has(id)) continue;
