@@ -76,9 +76,16 @@ const jsonld = [
         <h2 id="lista-h" class="qb-panel-h">{items.length} {items.length === 1 ? 'artículo' : 'artículos'}</h2>
       </div>
       <ul class="sx-list">
-        {items.map((a) => (
+        {items.map((a, i) => (
           <li>
             <a href={urlArticulo(a)}>
+              {a.data.imagen ? (
+                <img class="sx-img" style="display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover" src={a.data.imagen.src} alt="" width="1600" height="900" loading={i < 3 ? 'eager' : 'lazy'} decoding="async" />
+              ) : (
+                <span class="sx-img sx-ill" aria-hidden="true">
+                  <svg viewBox="0 0 549 170"><line x1="40" y1="150" x2="509" y2="150" stroke="currentColor" stroke-width="2" /><path d="M40 146 L509 110" fill="none" stroke="#8E8676" stroke-width="3" stroke-dasharray="8 8" /><path d="M40 146 C200 140 330 120 400 90 S480 40 509 24" fill="none" stroke="#2f6cb5" stroke-width="5" stroke-linecap="round" /></svg>
+                </span>
+              )}
               <span class="sx-tema">{a.data.tema}</span>
               <span class="sx-title">{a.data.title}</span>
               <span class="sx-meta">{a.data.minutos} min · {fechaCorta(a.data.actualizado)}</span>
@@ -98,6 +105,9 @@ const jsonld = [
   .sx-list { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
   .sx-list li { border-bottom: 1px solid var(--qb-rule); min-width: 0; }
   .sx-list a { display: flex; flex-direction: column; gap: 6px; padding: 18px 0; text-decoration: none; }
+  .sx-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--qb-paper-2); margin-bottom: 6px; }
+  .sx-ill { display: flex; align-items: flex-end; padding: 12px; color: var(--qb-ink-3); }
+  .sx-ill svg { width: 100%; height: auto; }
   .sx-tema { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-blue); }
   .sx-title { font: 900 19px/1.2 var(--qb-sans); letter-spacing: -0.02em; text-wrap: balance; }
   .sx-meta { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); }

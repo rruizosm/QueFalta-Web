@@ -22,6 +22,123 @@ export const NOTICIAS = [
     href: '/noticias/consejos-de-compra/como-ahorrar-en-la-compra/',
   },
   {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "Horario de Mercadona en Nochebuena y Nochevieja 2026: cierra a las 18:00",
+    "entradilla": "Mercadona cerrará a las 18:00 el 24 y el 31 de diciembre, una hora antes que el año pasado. Calendario de Navidad y precios de sus productos navideños.",
+    "actualizado": "2026-12-14",
+    "minutos": 5,
+    "href": "/noticias/supermercados/mercadona-horario-nochebuena-nochevieja-2026/"
+  },
+  {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "Horario de Consum en Nochebuena y Nochevieja 2026: cierra a las 18:00",
+    "entradilla": "Consum adelanta una hora el cierre el 24 y el 31 de diciembre. Calendario, franquicias Charter y precios de turrones, cava y marisco.",
+    "actualizado": "2026-12-14",
+    "minutos": 5,
+    "href": "/noticias/supermercados/consum-horario-nochebuena-nochevieja-2026/"
+  },
+  {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "Horario de HiperDino en Nochebuena y Nochevieja 2026: de 8:00 a 20:00",
+    "entradilla": "HiperDino abrirá de 8:00 a 20:00 el 24 y el 31 de diciembre en Canarias. Calendario de Navidad y precios de productos navideños.",
+    "actualizado": "2026-12-14",
+    "minutos": 5,
+    "href": "/noticias/supermercados/hiperdino-horario-nochebuena-nochevieja-2026/"
+  },
+  {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "Horario de El Corte Inglés, Hipercor y Supercor en Nochebuena y Nochevieja 2026",
+    "entradilla": "Cerrarán entre las 19:00 y las 20:00 el 24 y el 31 de diciembre, no a las 22:00. Calendario y precios de cava y marisco en Hipercor.",
+    "actualizado": "2026-12-14",
+    "minutos": 5,
+    "href": "/noticias/supermercados/el-corte-ingles-hipercor-horario-nochebuena-nochevieja-2026/"
+  },
+  {
+    "seccion": "Economía",
+    "tipo": "Noticia",
+    "titulo": "El AOVE baja a 2,80 €/kg en origen: ¿cuánto cuesta en el súper?",
+    "entradilla": "El AOVE cae un 7,9 % en una semana en origen, a 2,80 €/kg. Qué precio tiene ya la garrafa de marca propia en cada súper y cuánto ha bajado desde noviembre.",
+    "actualizado": "2026-12-14",
+    "minutos": 3,
+    "href": "/noticias/economia-explicada/aceite-oliva-origen-baja-precio-supermercado-diciembre-2026/"
+  },
+  {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "Eroski en Arteixo estrena comida preparada: menú completo desde 4,99 €",
+    "entradilla": "El Eroski Center de la Avenida Fisterra (Arteixo) abre «Cocina in Situ»: platos hechos a diario, menú con postre y bebida desde 4,99 € y encargos de Navidad.",
+    "actualizado": "2026-12-13",
+    "minutos": 3,
+    "href": "/noticias/supermercados/eroski-arteixo-cocina-in-situ-menu-diciembre-2026/"
+  },
+  {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "Caprabo abre en Mollet del Vallès: dirección y horario de 8 a 22 h",
+    "entradilla": "El segundo Caprabo de Mollet del Vallès está en Berenguer III, 196, y abre todos los días de 8:00 a 22:00. Qué ofrece y precios para la compra de Navidad.",
+    "actualizado": "2026-12-12",
+    "minutos": 3,
+    "href": "/noticias/supermercados/caprabo-mollet-del-valles-apertura-diciembre-2026/"
+  },
+  {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "bonÀrea se muda en Santa Eugènia (Girona): nueva dirección y horario",
+    "entradilla": "bonÀrea cambia el número 48 por el 51-55 de Santa Eugènia, en Girona: horario, el triple de superficie, 2.900 productos y precios para la compra de Navidad.",
+    "actualizado": "2026-12-12",
+    "minutos": 3,
+    "href": "/noticias/supermercados/bonarea-girona-santa-eugenia-traslado-diciembre-2026/"
+  },
+  {
+    "seccion": "Navidad",
+    "tipo": "Noticia",
+    "titulo": "Marisco en Lidl del 14 al 20 de diciembre: precios por kilo",
+    "entradilla": "Lidl vende nécoras, buey de mar, cigalas y langostinos del 14 al 20 de diciembre: precio por kilo, qué días hay cada uno y cuáles piden Lidl Plus.",
+    "actualizado": "2026-12-11",
+    "minutos": 4,
+    "href": "/noticias/supermercados/lidl-marisco-navidad-14-20-diciembre-2026/"
+  },
+  {
+    "seccion": "Navidad",
+    "tipo": "Noticia",
+    "titulo": "Navidad en Ahorramas 2026: precios de roscones, cordero y marisco",
+    "entradilla": "Ahorramas anuncia más de 4.000 referencias en promoción: precios de roscones, cordero lechal, gambón y turrones, y hasta qué día vale cada oferta.",
+    "actualizado": "2026-12-11",
+    "minutos": 4,
+    "href": "/noticias/supermercados/ahorramas-navidad-2026-roscones-ofertas-precios/"
+  },
+  {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "Consum abre en Badia del Vallès: dirección, horario y parking",
+    "entradilla": "El primer Consum de Badia del Vallès está en la avinguda de la Costa Brava, 15: horario, 51 plazas de parking y precios para la compra de Navidad.",
+    "actualizado": "2026-12-11",
+    "minutos": 3,
+    "href": "/noticias/supermercados/consum-badia-del-valles-apertura-diciembre-2026/"
+  },
+  {
+    "seccion": "Navidad",
+    "tipo": "Noticia",
+    "titulo": "Platos de Navidad de Mercadona 2026: precios por persona y fechas",
+    "entradilla": "Mercadona vende sus platos navideños de Listo para Comer el 23, 24, 30 y 31 de diciembre: precio por persona, cambios frente a 2025 y cómo encargar.",
+    "actualizado": "2026-12-10",
+    "minutos": 4,
+    "href": "/noticias/supermercados/mercadona-listo-para-comer-navidad-2026-precios/"
+  },
+  {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "Lidl e Iberdrola: 2.500 puntos de recarga y ventajas en la luz",
+    "entradilla": "Lidl tendrá 2.500 puntos de recarga en más de 600 tiendas y ofrecerá ventajas en la luz con Lidl Plus: qué gana el cliente y qué falta por saber.",
+    "actualizado": "2026-12-10",
+    "minutos": 3,
+    "href": "/noticias/supermercados/lidl-iberdrola-puntos-recarga-lidl-plus-diciembre-2026/"
+  },
+  {
     "seccion": "Navidad",
     "tipo": "Noticia",
     "titulo": "Marisco de Navidad en Aldi: gambón a 8,99 €/kg del 14 al 20 de diciembre",
