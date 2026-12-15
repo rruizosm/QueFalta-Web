@@ -7,7 +7,7 @@ import { STORE_REGIONS, REGION_NAMES } from '../../data/comparadorZonas.js';
 import { CATALOG_OFFERS, offersPagePath } from '../../lib/ofertas.js';
 import { dropsPagePath, hasDrops } from '../../lib/bajadas.js';
 import { TIENDA_CADENAS } from '../../data/tiendasCadenas.js';
-import { loadFolleto } from '../../lib/folleto.js';
+import { FLYER_STORES, flyerPagePath, loadFlyers, longRange } from '../../lib/folletos.js';
 
 // Índice /supermercados/ (rediseño 2026-11-27): lateral izquierdo con las 21
 // cadenas, título, cuatro pestañas (Catálogo, Ofertas, Folletos, Tiendas) y,
@@ -25,9 +25,10 @@ const keyOf = (slug) => (slug === 'bonpreu' ? 'esclat' : slug);
 // Cadenas que NO publican ofertas: Mercadona y bonÀrea no hacen promociones.
 const NO_PROMOS = new Set(['mercadona', 'bonarea']);
 
-const folleto = await loadFolleto();
-const today = new Date().toISOString().slice(0, 10);
-const folletoVigente = folleto.validity && folleto.validity.to >= today ? folleto.validity : null;
+// Folleto vigente (o el próximo) de cada cadena que lo tiene.
+const flyers = Object.fromEntries(await Promise.all(Object.keys(FLYER_STORES).map(async (key) => [
+  key, (await loadFlyers(key)).find((f) => f.kind !== 'special') ?? null,
+])));
 const fechaCorta = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 const stores = STORES.map((s) => {
@@ -41,6 +42,8 @@ const stores = STORES.map((s) => {
     directory: TIENDA_CADENAS[s.slug]?.base ?? null,
     offers:CATALOG_OFFERS[key] ? offersPagePath(key) : null,
     drops: hasDrops(key) ? dropsPagePath(key) : null,
+    flyer: flyers[key] ?? null,
+    flyerPage: flyerPagePath(key),
     regions: regions === null || regions === undefined ? null : regions.map((r) => REGION_NAMES[r]).sort((a, b) => a.localeCompare(b, 'es')),
   };
 });
@@ -75,7 +78,7 @@ const FAQS = [
   },
   {
     q: '¿Dónde veo el folleto de ofertas de mi supermercado?',
-    a: `En la pestaña Folletos de esta página. El de Bonpreu i Esclat se enlaza a su visor oficial; para el resto de cadenas con promociones, QuéFalta reúne las ofertas vigentes de su tienda online, producto a producto y por secciones, en su página de ofertas. Mercadona y bonÀrea no publican ofertas.`,
+    a: `En la pestaña Folletos de esta página o en <a href="/supermercados/folletos/">folletos de supermercados</a>: los de ${nombres(stores.filter((s) => s.flyer))} se ven página a página. Para el resto de cadenas con promociones, QuéFalta reúne las ofertas vigentes de su tienda online, producto a producto y por secciones, en su página de ofertas. Mercadona y bonÀrea no publican ofertas.`,
   },
   {
     q: '¿Qué supermercados hay en mi zona?',
@@ -263,41 +266,37 @@ const fmt = (iso) => {
             <p class="sx-kicker">Folletos</p>
             <h2 class="sx-panel-title">Folletos y catálogos de ofertas</h2>
             <p class="sx-panel-lead">
-              QuéFalta no copia los folletos: enlaza el oficial cuando la cadena tiene visor público y,
-              si no, reúne sus ofertas vigentes producto a producto.
+              Míralos página a página aquí mismo; las páginas se cargan desde la web de cada cadena.
+              De las que aún no tienen folleto en QuéFalta, tienes sus ofertas producto a producto.
+              <a href="/supermercados/folletos/">Todos los folletos de esta semana</a>.
             </p>
           </div>
           <div class="sx-grid">
-            {stores.map((s) => (
-              <article class={`sx-card${s.offers ? '' : ' is-off'}`}>
+            {[...stores].sort((a, b) => Number(!!b.flyer) - Number(!!a.flyer)).map((s) => (
+              <article class={`sx-card${s.flyer || s.offers ? '' : ' is-off'}`}>
                 <div class="sx-card-media">
                   <img src={s.logo} alt="" width="64" height="64" loading="lazy" />
-                  {s.key === 'esclat' && <span class="sx-badge">Folleto</span>}
+                  {s.flyer && <span class="sx-badge">Folleto</span>}
                 </div>
                 <div class="sx-card-body">
                   <p class="sx-card-meta">
                     <span class="sx-card-scope">
-                      {s.key === 'esclat' ? 'Folleto quincenal' : s.offers ? 'Ofertas de la semana' : 'Sin folleto'}
+                      {s.flyer ? (s.flyer.to ? `Hasta el ${fechaCorta(s.flyer.to)}` : 'Folleto vigente') : s.offers ? 'Ofertas de la semana' : 'Sin folleto'}
                     </span>
                   </p>
                   <h3 class="sx-card-title">{s.name}</h3>
-                  {s.key === 'esclat' ? (
-                    <p class="sx-card-desc">
-                      Folleto oficial
-                      {folletoVigente && <>, válido del {fechaCorta(folletoVigente.from)} al {fechaCorta(folletoVigente.to)}</>}.
-                    </p>
-                  ) : (
-                    <p class="sx-card-desc">
-                      {s.offers
+                  <p class="sx-card-desc">
+                    {s.flyer
+                      ? `Folleto de ${s.name}${s.flyer.to ? `, válido ${longRange(s.flyer)}` : ''}.`
+                      : s.offers
                         ? `Las ofertas de la semana de ${s.name}, una a una y con su precio rebajado.`
                         : NO_PROMOS.has(s.slug)
                           ? `${s.name} no publica folleto de ofertas.`
                           : `El folleto de ${s.name} aún no está en QuéFalta.`}
-                    </p>
-                  )}
+                  </p>
                   <div class="sx-card-actions">
-                    {s.key === 'esclat' && <a class="sx-btn sx-btn-hot" href={folleto.url} target="_blank" rel="noopener">Ver folleto ↗</a>}
-                    {s.offers && <a class={`sx-btn${s.key === 'esclat' ? '' : ' sx-btn-hot'}`} href={s.offers}>Ofertas de la semana</a>}
+                    {s.flyer && <a class="sx-btn sx-btn-hot" href={s.flyerPage}>Ver folleto</a>}
+                    {s.offers && <a class={`sx-btn${s.flyer ? '' : ' sx-btn-hot'}`} href={s.offers}>Ofertas de la semana</a>}
                     {!s.offers && <a class="sx-btn" href={s.catalog}>Ver catálogo</a>}
                   </div>
                 </div>

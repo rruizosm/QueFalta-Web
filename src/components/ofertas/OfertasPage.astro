@@ -100,7 +100,7 @@ const zoneCity = ZONAL.has(store) ? CITY[cp] : null;
 
 const kinds = KIND_ORDER.filter((k) => data.counts[k] > 0).map((k) => ({ k, count: data.counts[k] }));
 const catalogLink = catalogPath(store, lang);
-// Aldi y Lidl tienen página propia con el enlace al folleto semanal.
+// Cadenas con página propia de folleto (lib/folletos.js).
 const flyerPage = flyerPagePath(store, lang);
 const dataUrl = `${offersPagePath(store, 'es')}datos.json`;
 // Con muy pocas ofertas la página no aporta: existe (el botón del comparador
@@ -133,11 +133,11 @@ const T = ca ? {
   faqs: [
     ...(category ? [] : dataFaqs),
     ...(hasFolleto ? [
-      { q: `On és el fullet de ${name} d'aquesta setmana?`, a: `${name} publica un fullet d'ofertes cada quinze dies al seu <a href="${folleto!.url}" target="_blank" rel="noopener">visor oficial</a>${validity ? `; el vigent és vàlid ${validity.toLowerCase()}` : ''}. En aquesta pàgina tens, a més, totes les ofertes de la seva botiga en línia per seccions.` },
+      { q: `On és el fullet de ${name} d'aquesta setmana?`, a: `${name} publica un fullet d'ofertes cada quinze dies al seu <a href="${folleto!.url}" target="_blank" rel="noopener">visor oficial</a>, que també pots mirar a la <a href="${flyerPage}">pàgina del fullet</a>${validity ? `; el vigent és vàlid ${validity.toLowerCase()}` : ''}. En aquesta pàgina tens, a més, totes les ofertes de la seva botiga en línia per seccions.` },
       { q: 'Són les mateixes ofertes que les del fullet?', a: `Moltes coincideixen, però no totes: aquí hi ha les de la botiga en línia, recollides per QuéFalta ${onDay}. Algunes promocions només són en línia o només a la botiga física.` },
       { q: 'Valen igual a Bonpreu i a Esclat?', a: "La botiga en línia és comuna a Bonpreu i a Esclat. A les botigues físiques l'assortiment i alguna promoció poden variar." },
     ] : [
-      ...(flyerPage ? [{ q: `On és el fullet ${/^[aeiou]/i.test(name) ? "d'" : 'de '}${name} d'aquesta setmana?`, a: `A la <a href="${flyerPage}">pàgina del fullet</a> tens les dates i l'enllaç al fullet oficial.` }] : []),
+      ...(flyerPage ? [{ q: `On és el fullet ${/^[aeiou]/i.test(name) ? "d'" : 'de '}${name} d'aquesta setmana?`, a: `A la <a href="${flyerPage}">pàgina del fullet</a> el pots mirar sencer, amb les seves dates.` }] : []),
       { q: `D'on surten aquestes ofertes de ${name}?`, a: `De la botiga en línia de ${name}, recollides per QuéFalta ${onDay}. Moltes coincideixen amb el fullet, però algunes promocions només són en línia o només a la botiga física.` },
       ...(zoneCity ? [{ q: 'Són les mateixes a tot arreu?', a: `No sempre: ${name} canvia algunes ofertes o preus segons la zona. Aquí es mostren les de ${zoneCity}; al <a href="${catalogLink}">catàleg del comparador</a> pots posar el teu codi postal per veure les de la teva zona.` }] : []),
     ]),
@@ -159,11 +159,11 @@ const T = ca ? {
   faqs: [
     ...(category ? [] : dataFaqs),
     ...(hasFolleto ? [
-      { q: `¿Dónde está el folleto de ${name} de esta semana?`, a: `${name} publica un folleto de ofertas cada quince días en su <a href="${folleto!.url}" target="_blank" rel="noopener">visor oficial</a>${validity ? `; el vigente es válido ${validity.toLowerCase()}` : ''}. En esta página tienes, además, todas las ofertas de su tienda online por secciones.` },
+      { q: `¿Dónde está el folleto de ${name} de esta semana?`, a: `${name} publica un folleto de ofertas cada quince días en su <a href="${folleto!.url}" target="_blank" rel="noopener">visor oficial</a>, que también puedes ver en la <a href="${flyerPage}">página del folleto</a>${validity ? `; el vigente es válido ${validity.toLowerCase()}` : ''}. En esta página tienes, además, todas las ofertas de su tienda online por secciones.` },
       { q: '¿Son las mismas ofertas que las del folleto?', a: `Muchas coinciden, pero no todas: aquí están las de la tienda online, recogidas por QuéFalta ${onDay}. Algunas promociones son solo online o solo de tienda física.` },
       { q: '¿Valen igual en Bonpreu y en Esclat?', a: 'La tienda online es común a Bonpreu y a Esclat. En las tiendas físicas el surtido y alguna promoción pueden variar.' },
     ] : [
-      ...(flyerPage ? [{ q: `¿Dónde está el folleto de ${name} de esta semana?`, a: `En la <a href="${flyerPage}">página del folleto de ${name}</a> tienes las fechas y el enlace al folleto oficial.` }] : []),
+      ...(flyerPage ? [{ q: `¿Dónde está el folleto de ${name} de esta semana?`, a: `En la <a href="${flyerPage}">página del folleto de ${name}</a> puedes verlo entero, con sus fechas.` }] : []),
       { q: `¿De dónde salen estas ofertas de ${name}?`, a: `De la tienda online de ${name}, recogidas por QuéFalta ${onDay}. Muchas coinciden con el folleto, pero algunas promociones son solo online o solo de tienda física.` },
       ...(zoneCity ? [{ q: '¿Son las mismas en todas partes?', a: `No siempre: ${name} cambia algunas ofertas o precios según la zona. Aquí se muestran las de ${zoneCity}; en el <a href="${catalogLink}">catálogo del comparador</a> puedes poner tu código postal para ver las de tu zona.` }] : []),
     ]),

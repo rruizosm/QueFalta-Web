@@ -1,33 +1,42 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import AdBand from '../AdBand.astro';
 import { REFERENCE_CP, STORE_BY_KEY } from '../../data/comparadorZonas.js';
-import { FLYER_STORES, flyerPagePath, loadFlyers, longRange, shortRange } from '../../lib/folletos.js';
+import { TIENDA_CADENAS } from '../../data/tiendasCadenas.js';
+import TarjetaFolleto from './TarjetaFolleto.astro';
+import VisorFolleto from './VisorFolleto.astro';
+import { FLYER_STORES, FLYER_ZONES, canView, flyerPagePath, flyerStoreName, flyersIn, flyersIndexPath, loadFlyers, longRange, shortRange } from '../../lib/folletos.js';
 import { offersPagePath, unpackOffer } from '../../lib/ofertas.js';
 import { loadOfertas } from '../../lib/ofertasSeo.js';
 import { productPath } from '../../lib/productoApi.js';
 import { loadGeneratedIds } from '../../lib/productoSeo.js';
 import { euro } from '../../lib/preciosFormato.js';
-import { catalogPath } from '../../lib/rutas.js';
-import '../../styles/comparador.css';
-import '../../styles/ofertas.css';
+import { catalogPath, catalogSlug } from '../../lib/rutas.js';
 import '../../styles/folletos.css';
 
-// Página del folleto semanal de un súper (/supermercados/<slug>/folleto/ y
-// /ca/supermercats/<slug>/fullet/): fechas, enlace al folleto oficial y las
-// mayores rebajas que recoge QuéFalta. Nada del folleto se copia aquí.
+// Página del folleto de un súper (/supermercados/<slug>/folleto/ y
+// /ca/supermercats/<slug>/fullet/): portadas de los folletos vigentes, que se ven
+// en el visor a pantalla completa, y las mayores rebajas que recoge QuéFalta.
+// Las páginas del folleto se cargan desde la web de la cadena (lib/folletos.js).
 
-interface Props { store: 'aldi' | 'lidl'; lang: 'es' | 'ca' }
+interface Props { store: string; lang: 'es' | 'ca' }
 const { store, lang } = Astro.props;
 const ca = lang === 'ca';
 const meta = STORE_BY_KEY[store];
-const name = meta.name;
-const official = FLYER_STORES[store].url;
+const name = flyerStoreName(store, meta.name);
+const slug = catalogSlug(store);
+const official = FLYER_STORES[store as keyof typeof FLYER_STORES].url;
 
-const [flyers, offers] = await Promise.all([loadFlyers(store), loadOfertas(store)]);
+const [flyers, offers] = await Promise.all([loadFlyers(store).then((list) => flyersIn(list, lang)), loadOfertas(store)]);
 await loadGeneratedIds();
 const top = offers.top.map((row) => unpackOffer(row, store, lang));
-const current = flyers.find((f) => f.current) ?? null;
-const next = flyers.find((f) => !f.current) ?? null;
+const weekly = flyers.filter((f) => f.kind !== 'special');
+const special = flyers.filter((f) => f.kind === 'special');
+// Con folletos por zonas (Eroski), un apartado por cada una.
+const zones = Object.keys(FLYER_ZONES).filter((z) => weekly.some((f) => f.zone === z));
+const current = weekly.find((f) => f.current) ?? null;
+const next = weekly.find((f) => !f.current) ?? null;
+const viewable = flyers.some(canView);
 const updated = offers.updated;
 
 const locale = ca ? 'ca-ES' : 'es-ES';
@@ -36,67 +45,191 @@ const updatedLong = new Date(`${updated}T12:00:00Z`).toLocaleDateString(locale, 
 // Lidl cambia precios según la tienda: se avisa de la zona de referencia.
 const CITY: Record<string, string> = { '28013': 'Madrid', '08006': 'Barcelona' };
 const zoneCity = store === 'lidl' ? CITY[REFERENCE_CP[store]] : null;
-const regions = store === 'aldi'
-  ? (ca ? 'Són els fullets de la Península; Balears i Canàries tenen els seus.' : 'Son los folletos de la Península; Baleares y Canarias tienen los suyos.')
-  : (ca ? 'Algunes ofertes poden variar segons la botiga: tria la teva al web de Lidl.' : 'Algunas ofertas pueden variar según la tienda: elige la tuya en la web de Lidl.');
-
-const KINDS = {
-  es: { weekly: 'Folleto semanal', food: 'Folleto de alimentación', bazaar: 'Folleto de bazar', other: 'Folleto' },
-  ca: { weekly: 'Fullet setmanal', food: "Fullet d'alimentació", bazaar: 'Fullet de basar', other: 'Fullet' },
+const REGIONS: Record<string, { es: string; ca: string }> = {
+  aldi: { es: 'Son los folletos de la Península; Baleares y Canarias tienen los suyos.', ca: 'Són els fullets de la Península; Balears i Canàries tenen els seus.' },
+  lidl: { es: 'Algunas ofertas pueden variar según la tienda.', ca: 'Algunes ofertes poden variar segons la botiga.' },
+  esclat: { es: 'Es el mismo folleto para Bonpreu y Esclat; alguna oferta puede variar según la tienda.', ca: 'És el mateix fullet per a Bonpreu i Esclat; alguna oferta pot variar segons la botiga.' },
+  hiperdino: { es: 'HiperDino solo está en Canarias. Algunas ofertas son solo de las tiendas con esa sección.', ca: '' },
+  gadis: { es: 'Son los folletos de Gadis en Galicia.', ca: '' },
+  eroski: {
+    es: 'Eroski publica folletos distintos en cada zona y para cada tipo de tienda (Hiper, Center, City o Familia); las fechas pueden variar un día entre zonas. Los catálogos especiales son los de la Península.',
+    ca: 'Són els fullets de les botigues Eroski de Balears, un per a cada tipus de botiga (Center o City). A la resta de zones, Eroski en publica d\'altres.',
+  },
+  ahorramas: { es: 'Ahorramás tiene tiendas en Madrid, Castilla-La Mancha y Castilla y León. Algunas ofertas son solo de las tiendas con mostrador.', ca: '' },
+  condis: { es: 'Condis solo tiene tiendas en Cataluña y publica su folleto en catalán. Las fechas están en la portada del folleto.', ca: 'Condis només té botigues a Catalunya. Les dates són a la portada del fullet.' },
+  eljamon: { es: 'El Jamón solo tiene tiendas en Andalucía. Las ofertas del folleto son de sus tiendas físicas.', ca: '' },
+  hiperber: { es: 'Hiperber solo tiene tiendas en la Comunidad Valenciana. El folleto se ve con el visor de Google Drive, donde lo publica Hiperber.', ca: 'Hiperber només té botigues al País Valencià. El fullet es veu amb el visor de Google Drive, on el publica Hiperber.' },
+  plusfresc: { es: 'Plusfresc tiene tiendas en Cataluña y Aragón y publica sus folletos en catalán: uno semanal de frescos y otros de temporada. Son PDF: se abren en una pestaña nueva.', ca: 'Plusfresc té botigues a Catalunya i a l\'Aragó: publica un fullet setmanal de frescos i d\'altres de temporada. Són PDF: s\'obren en una pestanya nova.' },
+  froiz: { es: 'Froiz publica un folleto distinto para sus supermercados, sus hipermercados y sus Cash, además de la oferta semanal. Son PDF: se abren en una pestaña nueva.', ca: '' },
+  alcampo: { es: 'Son los folletos nacionales de los hipermercados Alcampo; Canarias, Madrid y Cataluña tienen ediciones propias, y los supermercados, otras.', ca: 'Són els fullets nacionals dels hipermercats Alcampo; Catalunya, Madrid i Canàries en tenen d\'edicions pròpies, i els supermercats, d\'altres.' },
+  consum: { es: 'Es el folleto mensual de Consum, que se abre en su web en una pestaña nueva. También lo publica en valenciano.', ca: 'És el fullet mensual de Consum, que s\'obre al seu web en una pestanya nova. També el publica en valencià.' },
+  sorli: { es:'Sorli solo tiene tiendas en Cataluña y publica su folleto en catalán. Algunas ofertas del folleto tienen fechas propias.', ca: 'Sorli només té botigues a Catalunya. Algunes ofertes del fullet tenen dates pròpies.' },
 };
-const range = current ? shortRange(current, lang) : null;
+const regions = REGIONS[store][lang];
+
+// Texto propio de cada cadena: cuándo sale su folleto y qué trae. Solo lo
+// comprobado en sus webs (calendario visto en dic. de 2026; ver PLAN-FOLLETOS.md).
+// `when` responde a «¿Cuándo sale el folleto nuevo?»; `about`, el apartado de texto.
+type Txt = { es: string; ca: string };
+const ABOUT: Record<string, { when: Txt; about: Txt }> = {
+  lidl: {
+    when: { es: 'Lidl publica un folleto nuevo cada semana, de lunes a domingo, y suele dejar ver el de la semana siguiente desde el lunes anterior.', ca: 'Lidl publica un fullet nou cada setmana, de dilluns a diumenge, i sol deixar veure el de la setmana següent des del dilluns anterior.' },
+    about: { es: 'Cada semana Lidl reparte sus ofertas en dos folletos: uno de alimentación, con frescos, despensa y droguería, y otro de bazar, con productos de hogar, ropa o bricolaje que se venden hasta agotar existencias. Además publica catálogos especiales en campañas como la Navidad o la vuelta al cole.', ca: "Cada setmana Lidl reparteix les seves ofertes en dos fullets: un d'alimentació, amb frescos, rebost i drogueria, i un altre de basar, amb productes de la llar, roba o bricolatge que es venen fins que s'esgoten. A més publica catàlegs especials en campanyes com el Nadal o la tornada a l'escola." },
+  },
+  aldi: {
+    when: { es: 'Aldi saca un folleto nuevo cada semana, de lunes a domingo, y el de la semana siguiente ya se puede ver desde el lunes anterior.', ca: 'Aldi treu un fullet nou cada setmana, de dilluns a diumenge, i el de la setmana següent ja es pot veure des del dilluns anterior.' },
+    about: { es: 'El folleto semanal de Aldi junta las ofertas de alimentación con las de bazar, que cambian a mitad de semana y se venden hasta agotar existencias. La edición de la Península es la que ves aquí.', ca: "El fullet setmanal d'Aldi ajunta les ofertes d'alimentació amb les de basar, que canvien a mitja setmana i es venen fins que s'esgoten. L'edició de la Península és la que veus aquí." },
+  },
+  esclat: {
+    when: { es: 'Bonpreu i Esclat publican un folleto cada dos semanas, de martes a lunes, y lo suben a su web el mismo martes por la mañana.', ca: 'Bonpreu i Esclat publiquen un fullet cada dues setmanes, de dimarts a dilluns, i el pugen al seu web el mateix dimarts al matí.' },
+    about: { es: 'Es el folleto quincenal de los supermercados Bonpreu y los hipermercados Esclat, en catalán, con ofertas de alimentación, frescos y droguería válidas en sus tiendas de Cataluña.', ca: "És el fullet quinzenal dels supermercats Bonpreu i els hipermercats Esclat, amb ofertes d'alimentació, frescos i drogueria vàlides a les seves botigues de Catalunya." },
+  },
+  hiperdino: {
+    when: { es: 'HiperDino no tiene un día fijo: publica cada folleto el mismo día en que empieza, normalmente cada una o dos semanas.', ca: '' },
+    about: { es: 'HiperDino es la cadena de supermercados de Canarias. Su folleto reúne las ofertas de alimentación y droguería de sus tiendas en las islas, y a menudo lo acompaña de catálogos especiales por temporada.', ca: '' },
+  },
+  gadis: {
+    when: { es: 'Gadis cambia de folleto cada semana, de jueves a miércoles, y el nuevo aparece en su web a medianoche del jueves.', ca: '' },
+    about: { es: 'El folleto semanal de Gadis recoge las ofertas de sus supermercados de Galicia: frescos, despensa, bebidas y droguería. En campañas como la Navidad añade folletos especiales.', ca: '' },
+  },
+  eroski: {
+    when: { es: 'Eroski renueva sus folletos más o menos cada tres semanas, de jueves a miércoles (en Baleares terminan el martes).', ca: "Eroski renova els seus fullets més o menys cada tres setmanes, de dijous a dimecres (a Balears acaben el dimarts)." },
+    about: { es: 'Eroski no tiene un único folleto: publica uno por zona (País Vasco y Navarra, resto de la Península, Galicia y Asturias, y Baleares) y por tipo de tienda (Hiper, Center, City o Familia). Aquí están todos, junto con sus catálogos especiales.', ca: "Eroski no té un únic fullet: en publica un per zona i per tipus de botiga (Center o City). Aquí hi ha els de les seves botigues de Balears." },
+  },
+  ahorramas: {
+    when: { es: 'Ahorramás cambia de folleto cada semana, de jueves a miércoles, y suele subir el nuevo el miércoles por la tarde.', ca: '' },
+    about: { es: 'El folleto de Ahorramás reúne las ofertas de la semana en sus supermercados de Madrid, Castilla-La Mancha y Castilla y León, con mucho peso de carnicería, charcutería y frescos.', ca: '' },
+  },
+  sorli: {
+    when: { es: 'Sorli publica un folleto que dura varias semanas; el de Navidad va del 9 de diciembre al 5 de enero.', ca: 'Sorli publica un fullet que dura diverses setmanes; el de Nadal va del 9 de desembre al 5 de gener.' },
+    about: { es: 'Es el folleto de los supermercados Sorli, en catalán, con las ofertas de sus tiendas de Cataluña. Algunas promociones del interior tienen fechas propias, más cortas que las del folleto.', ca: 'És el fullet dels supermercats Sorli, amb les ofertes de les seves botigues de Catalunya. Algunes promocions de dins tenen dates pròpies, més curtes que les del fullet.' },
+  },
+  condis: {
+    when: { es: 'Condis renueva su folleto cada dos semanas, de miércoles a martes.', ca: 'Condis renova el seu fullet cada dues setmanes, de dimecres a dimarts.' },
+    about: { es: 'Es el folleto quincenal de los supermercados Condis, en catalán, con las ofertas de alimentación, frescos y droguería de sus tiendas de Cataluña.', ca: "És el fullet quinzenal dels supermercats Condis, amb les ofertes d'alimentació, frescos i drogueria de les seves botigues de Catalunya." },
+  },
+  eljamon: {
+    when: { es: 'El Jamón publica un folleto al mes; el de Navidad va del 10 de diciembre al 5 de enero.', ca: '' },
+    about: { es: 'Es el folleto mensual de los supermercados El Jamón, con las ofertas de sus tiendas físicas en Andalucía.', ca: '' },
+  },
+  hiperber: {
+    when: { es: 'Hiperber cambia de folleto cada dos semanas, de jueves a miércoles.', ca: 'Hiperber canvia de fullet cada dues setmanes, de dijous a dimecres.' },
+    about: { es: 'Es el folleto quincenal de los supermercados Hiperber, con las ofertas de sus tiendas de la Comunidad Valenciana.', ca: 'És el fullet quinzenal dels supermercats Hiperber, amb les ofertes de les seves botigues del País Valencià.' },
+  },
+  plusfresc: {
+    when: { es: 'Plusfresc publica cada semana una hoja de ofertas de frescos, de martes a lunes, y además folletos de temporada que duran varias semanas.', ca: "Plusfresc publica cada setmana un full d'ofertes de frescos, de dimarts a dilluns, i a més fullets de temporada que duren diverses setmanes." },
+    about: { es: 'Plusfresc separa sus ofertas en un folleto semanal de frescos (carne, pescado, fruta y verdura) y otros de temporada, como el de Navidad.', ca: 'Plusfresc separa les seves ofertes en un fullet setmanal de frescos (carn, peix, fruita i verdura) i d\'altres de temporada, com el de Nadal.' },
+  },
+  froiz: {
+    when: { es: 'Froiz publica una oferta semanal y, además, folletos que suelen durar dos semanas.', ca: '' },
+    about: { es: 'Froiz tiene folletos distintos para sus supermercados, sus hipermercados y sus Cash, además de catálogos especiales en campañas como la Navidad.', ca: '' },
+  },
+  alcampo: {
+    when: { es: 'Alcampo publica catálogos temáticos con fechas propias: algunos duran dos semanas y otros, como el de juguetes, toda la campaña.', ca: "Alcampo publica catàlegs temàtics amb dates pròpies: alguns duren dues setmanes i d'altres, com el de joguines, tota la campanya." },
+    about: { es: 'Además de su folleto habitual, Alcampo publica catálogos por temas (gourmet, regalos, juguetes, bodega o belleza) para sus hipermercados. Aquí están las ediciones nacionales vigentes, página a página.', ca: 'A més del seu fullet habitual, Alcampo publica catàlegs per temes (gourmet, regals, joguines, celler o bellesa) per als seus hipermercats. Aquí hi ha les edicions nacionals vigents, pàgina a pàgina.' },
+  },
+  consum: {
+    when: { es: 'Consum publica un folleto al mes.', ca: 'Consum publica un fullet al mes.' },
+    about: { es: 'Es el folleto mensual de la cooperativa Consum, con ofertas de alimentación, frescos y droguería para sus supermercados de la Comunidad Valenciana, Cataluña, Murcia, Andalucía, Castilla-La Mancha y Aragón.', ca: 'És el fullet mensual de la cooperativa Consum, amb ofertes d\'alimentació, frescos i drogueria per als seus supermercats del País Valencià, Catalunya, Múrcia, Andalusia, Castella-la Manxa i l\'Aragó.' },
+  },
+};
+const about = ABOUT[store];
+const whenText = about?.when[lang] || null;
+const aboutText = about?.about[lang] || null;
+
+const range = current ? shortRange(current, lang) || null : null;
 // «de Lidl», pero «d'Aldi» en catalán.
 const deName = /^[aeiou]/i.test(name) ? `d'${name}` : `de ${name}`;
 const validity = current
-  ? longRange(current, lang)
+  ? longRange(current, lang) || null
   : null;
+
+// Cómo se nombra el folleto en el título y el H1: «de esta semana» solo si dura
+// una semana. Los que duran más (quincenales, mensuales, Navidad) van con sus
+// fechas o el mes; las cadenas que solo tienen catálogos temáticos, como tales.
+const MONTHLY = new Set(['consum', 'eljamon', 'sorli']);
+const DAY_MS = 86_400_000;
+const span = current?.from && current?.to ? (Date.parse(current.to) - Date.parse(current.from)) / DAY_MS + 1 : null;
+const catalogsOnly = weekly.length === 0 && special.length > 0;
+// Condis es quincenal y no se leen sus fechas: «vigente», no «de esta semana».
+const weeklyFlyer = !MONTHLY.has(store) && store !== 'condis' && (span === null || span <= 8);
+const monthName = new Date().toLocaleDateString(ca ? 'ca-ES' : 'es-ES', { month: 'long', timeZone: 'Europe/Madrid' });
+const catalogNames = special.slice(-3).reverse().map((f) => (typeof f.label === 'object' ? f.label?.[lang] : f.label)).filter(Boolean);
+// Lo que se hace con el folleto: verlo aquí, abrir el PDF o ir a su web.
+const pdfOnly = !viewable && flyers.some((f) => /\.pdf$/i.test(f.url));
+const open = ca ? (viewable ? (catalogsOnly ? "mira'ls pàgina a pàgina" : "mira'l pàgina a pàgina") : pdfOnly ? "obre'l en PDF" : "obre'l al seu web") : (viewable ? (catalogsOnly ? 'míralos página a página' : 'míralo página a página') : pdfOnly ? 'ábrelo en PDF' : 'ábrelo en su web');
+const heading = ca
+  ? (catalogsOnly ? `Catàlegs ${name}` : weeklyFlyer ? `Fullet ${name} d'aquesta setmana` : range || !MONTHLY.has(store) ? `Fullet ${name} vigent` : `Fullet ${name} ${/^[aeiou]/i.test(monthName) ? "d'" : 'de '}${monthName}`)
+  : (catalogsOnly ? `Catálogos ${name}` : weeklyFlyer ? `Folleto ${name} de esta semana` : range || !MONTHLY.has(store) ? `Folleto ${name} vigente` : `Folleto ${name} de ${monthName}`);
+const pageTitle = catalogsOnly && catalogNames.length
+  ? `${heading}: ${new Intl.ListFormat(lang, { type: 'conjunction' }).format(catalogNames)} | QuéFalta`
+  : `${heading.replace(/ de esta semana$/, ' esta semana')}${range ? ` (${range})` : ''} | QuéFalta`;
 
 const offersLink = offersPagePath(store, lang);
 const T = ca ? {
-  title: range ? `Fullet ${name} d'aquesta setmana (${range}) | QuéFalta` : `Fullet ${name} d'aquesta setmana | QuéFalta`,
-  description: `${validity ? `Fullet ${deName} vigent ${validity}` : `El fullet ${deName} d'aquesta setmana`}: enllaç al fullet oficial i les rebaixes del seu catàleg amb preu.`,
+  title: pageTitle,
+  description: `${validity ? `Fullet ${deName} vigent ${validity}` : `${heading.replace(/^Fullet /, 'El fullet ')}`}: ${open} i compara les rebaixes del seu catàleg.`,
   crumbs: ['Inici', 'Supermercats', name, 'Fullet'],
-  h1: `Fullet ${name} d'aquesta setmana`,
-  lead: validity ? `Vigent <strong>${validity}</strong>` : 'Consulta les dates al web oficial',
-  open: 'Obrir el fullet oficial', all: `Tots els fullets al web ${deName}`,
-  now: 'Vigent', soon: 'Properament',
-  external: `Els fullets s'obren al web ${deName}.`,
+  h1: heading,
+  lead: 'Vigent',
+  all: `Tots els fullets al web ${deName}`,
+  groups: ['Fullets vigents i propers', 'Catàlegs especials'],
+  empty: `Ara mateix no tenim cap fullet vigent ${deName}. El trobaràs al seu web oficial.`,
+  source: viewable ? `Les pàgines es carreguen des del web ${deName}; QuéFalta no les allotja ni les modifica.` : `Els fullets s'obren al web ${deName}.`,
+  index: 'Fullets de tots els supermercats',
   topTitle: 'Rebaixes destacades al catàleg',
   topLead: `Recollides per QuéFalta el ${updatedLong}${zoneCity ? ` (preus de referència de ${zoneCity})` : ''}. No són el fullet: poden no coincidir-hi.`,
   more: `Veure les ${n(offers.total)} ofertes ${deName}`,
   catalog: 'Veure tot el catàleg',
   faqTitle: 'Preguntes freqüents',
   faqs: [
-    { q: `On és el fullet ${deName} d'aquesta setmana?`, a: `Al <a href="${official}" target="_blank" rel="noopener">web oficial ${deName}</a>${validity ? `; el vigent és vàlid ${validity}` : ''}. QuéFalta no el copia ni el modifica.` },
+    { q: `On és el fullet ${deName} d'aquesta setmana?`, a: `${viewable ? "En aquesta pàgina: toca la portada per veure'l sencer. També és" : 'És'} al <a href="${official}" target="_blank" rel="noopener">web oficial ${deName}</a>${validity ? `; el vigent és vàlid ${validity}` : ''}.` },
     ...(next ? [{ q: 'Ja es pot veure el fullet següent?', a: `Sí: ${name} ja té publicat el fullet ${longRange(next, 'ca')}.` }] : []),
+    ...(whenText ? [{ q: `Quan surt el fullet nou ${deName}?`, a: whenText }] : []),
     { q: 'Val igual a tot arreu?', a: regions },
   ],
   disclaimer: `QuéFalta és una app independent, no afiliada a ${name}. El fullet i les marques són dels seus propietaris. Preus orientatius.`,
 } : {
-  title: range ? `Folleto ${name} esta semana (${range}) | QuéFalta` : `Folleto ${name} de esta semana | QuéFalta`,
-  description: `${validity ? `Folleto de ${name} vigente ${validity}` : `El folleto de ${name} de esta semana`}: enlace al folleto oficial y las rebajas de su catálogo con precio.`,
+  title: pageTitle,
+  description: `${validity ? `Folleto de ${name} vigente ${validity}` : `${heading.replace(/^Folleto /, 'El folleto de ').replace(/^Catálogos /, 'Los catálogos de ')}`}: ${open} y compara las rebajas de su catálogo.`,
   crumbs: ['Inicio', 'Supermercados', name, 'Folleto'],
-  h1: `Folleto ${name} de esta semana`,
-  lead: validity ? `Vigente <strong>${validity}</strong>` : 'Consulta las fechas en la web oficial',
-  open: 'Abrir el folleto oficial', all: `Todos los folletos en la web de ${name}`,
-  now: 'Vigente', soon: 'Próximamente',
-  external: `Los folletos se abren en la web de ${name}.`,
+  h1: heading,
+  lead: 'Vigente',
+  all: `Todos los folletos en la web de ${name}`,
+  groups: ['Folletos vigentes y próximos', 'Catálogos especiales'],
+  empty: `Ahora mismo no tenemos ningún folleto vigente de ${name}. Lo encontrarás en su web oficial.`,
+  source: viewable ? `Las páginas se cargan desde la web de ${name}; QuéFalta no las aloja ni las modifica.` : `Los folletos se abren en la web de ${name}.`,
+  index: 'Folletos de todos los supermercados',
   topTitle: 'Rebajas destacadas del catálogo',
   topLead: `Recogidas por QuéFalta el ${updatedLong}${zoneCity ? ` (precios de referencia de ${zoneCity})` : ''}. No son el folleto: pueden no coincidir.`,
   more: `Ver las ${n(offers.total)} ofertas de ${name}`,
   catalog: 'Ver todo el catálogo',
   faqTitle: 'Preguntas frecuentes',
   faqs: [
-    { q: `¿Dónde está el folleto de ${name} de esta semana?`, a: `En la <a href="${official}" target="_blank" rel="noopener">web oficial de ${name}</a>${validity ? `; el vigente es válido ${validity}` : ''}. QuéFalta no lo copia ni lo modifica.` },
+    { q: `¿Dónde está el folleto de ${name} de esta semana?`, a: `${viewable ? 'En esta página: toca la portada para verlo entero. También está' : 'Está'} en la <a href="${official}" target="_blank" rel="noopener">web oficial de ${name}</a>${validity ? `; el vigente es válido ${validity}` : ''}.` },
     ...(next ? [{ q: '¿Ya se puede ver el próximo folleto?', a: `Sí: ${name} ya tiene publicado el folleto ${longRange(next, 'es')}.` }] : []),
+    ...(whenText ? [{ q: `¿Cuándo sale el folleto nuevo de ${name}?`, a: whenText }] : []),
     { q: '¿Vale igual en todas partes?', a: regions },
   ],
   disclaimer: `QuéFalta es una app independiente, no afiliada a ${name}. El folleto y las marcas son de sus propietarios. Precios orientativos.`,
 };
 
+const groups = [
+  ...(zones.length
+    ? zones.map((z) => ({ title: FLYER_ZONES[z as keyof typeof FLYER_ZONES][lang], list: weekly.filter((f) => f.zone === z) }))
+    : [{ title: T.groups[0], list: weekly }]),
+  { title: T.groups[1], list: special },
+];
+
 const crumbUrls = ca
-  ? ['/ca/comparador/', '/ca/supermercats/', `/ca/supermercats/${store}/`, flyerPagePath(store, 'ca')]
-  : ['/', '/supermercados/', `/supermercados/${store}/`, flyerPagePath(store, 'es')];
+  ? ['/ca/comparador/', '/ca/supermercats/', `/ca/supermercats/${slug}/`, flyerPagePath(store, 'ca')]
+  : ['/', '/supermercados/', `/supermercados/${slug}/`, flyerPagePath(store, 'es')];
+const hasCa = !!flyerPagePath(store, 'ca');
+const stores = TIENDA_CADENAS[slug as keyof typeof TIENDA_CADENAS]?.base;
+const viewerLinks = [
+  ...(offersLink ? [{ href: offersLink, label: ca ? `Ofertes ${deName} amb preu` : `Ofertas de ${name} con precio` }] : []),
+  ...(stores ? [{ href: stores, label: ca ? `Botigues ${deName}` : `Tiendas de ${name}` }] : []),
+];
 const schemas = [
   {
     '@context': 'https://schema.org',
@@ -117,90 +250,105 @@ const schemas = [
   title={T.title}
   description={T.description}
   lang={lang}
-  alternates={{ es: flyerPagePath(store, 'es'), ca: flyerPagePath(store, 'ca') }}
+  alternates={hasCa ? { es: flyerPagePath(store, 'es')!, ca: flyerPagePath(store, 'ca')! } : undefined}
   jsonld={schemas}
 >
-  <div class="cmp of fl">
-    <div class="of-wrap">
-      <nav class="of-crumbs" aria-label={ca ? 'Ruta de navegació' : 'Ruta de navegación'}>
-        <ol>
-          {T.crumbs.map((c, i) => (
-            <li>{i === T.crumbs.length - 1 ? <span aria-current="page">{c}</span> : <a href={crumbUrls[i]}>{c}</a>}</li>
-          ))}
-        </ol>
-      </nav>
-
-      <header class="of-head">
-        <img class="of-logo" src={meta.logo} alt="" width="48" height="48" />
-        <div>
-          <h1>{T.h1}</h1>
-          <p data-fl-until={current?.to} set:html={T.lead} />
-        </div>
-        <a class="of-catalog" href={catalogPath(store, lang)}>{T.catalog} →</a>
-      </header>
-
-      <ul class="fl-list">
-        {flyers.map((f) => (
-          <li data-fl-until={f.to}>
-            <a class:list={['fl-card', { 'is-current': f.current }]} href={f.url} target="_blank" rel="noopener">
-              <span class="fl-tag">{f.current ? T.now : T.soon}</span>
-              <strong>{KINDS[lang][f.kind as keyof typeof KINDS.es]}</strong>
-              <span class="fl-dates">{shortRange(f, lang)}</span>
-              <span class="fl-open">{T.open} ↗</span>
-            </a>
-          </li>
+  <div class="fx fl">
+    <nav class="fx-crumbs" aria-label={ca ? 'Ruta de navegació' : 'Ruta de navegación'}>
+      <ol>
+        {T.crumbs.map((c, i) => (
+          <li>{i === T.crumbs.length - 1 ? <span aria-current="page">{c}</span> : <a href={crumbUrls[i]}>{c}</a>}</li>
         ))}
-        <li>
-          <a class="fl-card fl-all" href={official} target="_blank" rel="noopener">
-            <strong>{T.all}</strong>
-            <span class="fl-open">{T.open} ↗</span>
-          </a>
-        </li>
-      </ul>
-      <p class="fl-note">{T.external} {regions}</p>
+      </ol>
+    </nav>
 
-      {top.length > 0 && (
-        <section class="fl-top">
-          <h2>{T.topTitle}</h2>
+    <header class="fx-hero">
+      <h1 class="fx-title">{T.h1}</h1>
+      <p class="fx-lead" data-fl-lead hidden={!validity}>{T.lead} <strong>{validity}</strong></p>
+    </header>
+    <AdBand inset />
+
+    <div class="fx-links">
+      <a class="fx-link is-ink" href={catalogPath(store, lang)}><span>{T.catalog}</span><span class="fx-arrow" aria-hidden="true">↗</span></a>
+      {offersLink && <a class="fx-link" href={offersLink}><span>{ca ? `Ofertes ${deName}` : `Ofertas de ${name}`}</span><span class="fx-arrow" aria-hidden="true">↗</span></a>}
+      <a class="fx-link" href={official} target="_blank" rel="noopener" data-fl-official><span>{ca ? 'Web oficial' : 'Web oficial'}</span><span class="fx-arrow" aria-hidden="true">↗</span></a>
+      <a class="fx-link" href={flyersIndexPath(lang)}><span>{ca ? 'Altres fullets' : 'Otros folletos'}</span><span class="fx-arrow" aria-hidden="true">↗</span></a>
+    </div>
+
+    {groups.map(({ title, list }, i) => list.length > 0 && (
+      <section class="fx-section fl-group" data-fl-group>
+        <div class="fx-head">
+          <p class="fx-kicker">{i === groups.length - 1 ? (ca ? 'Especials' : 'Especiales') : (ca ? 'Fullets' : 'Folletos')}</p>
+          <h2 class="fx-h2">{title}</h2>
+        </div>
+        <ul class="fl-grid">
+          {list.map((f, j) => <TarjetaFolleto flyer={f} lang={lang} logo={meta.logo} chainName={name} eager={i === 0 && j < 2} />)}
+        </ul>
+      </section>
+    ))}
+    <p class="fl-empty" data-fl-empty hidden={flyers.length > 0}>{T.empty} <a href={official} target="_blank" rel="noopener">{T.all} ↗</a></p>
+    <p class="fx-note">{T.source} {regions}</p>
+
+    {top.length > 0 && (
+      <section class="fx-section">
+        <div class="fx-head">
+          <p class="fx-kicker">{ca ? 'Ofertes' : 'Ofertas'}</p>
+          <h2 class="fx-h2">{T.topTitle}</h2>
           <p>{T.topLead}</p>
-          <ul>
-            {top.map((p) => (
-              <li>
-                <a href={productPath(store, p.id)}>
-                  {p.image && <img src={p.image} alt="" width="120" height="120" loading="lazy" />}
-                  {p.offer.badge && <span class="fl-badge">{p.offer.badge}</span>}
-                  <span class="fl-name">{p.label}</span>
-                  <span class="fl-price">
-                    <strong>{euro(p.price)}</strong>
-                    {p.offer.was > p.price && <s>{euro(p.offer.was)}</s>}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-          <a class="fl-more" href={offersLink}>{T.more} →</a>
-        </section>
-      )}
+        </div>
+        <ul class="fx-offers">
+          {top.map((p) => (
+            <li class="fx-offer">
+              <div class="fx-offer-media">
+                {p.image && <img src={p.image} alt="" width="120" height="120" loading="lazy" />}
+                {p.offer.badge && <span class="fx-badge">{p.offer.badge}</span>}
+              </div>
+              <div class="fx-offer-body">
+                <a class="fx-offer-name" href={productPath(store, p.id)}>{p.label}</a>
+                <p class="fx-price">
+                  <strong>{euro(p.price)}</strong>
+                  {p.offer.was > p.price && <s>{euro(p.offer.was)}</s>}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <a class="fx-bar" href={offersLink}><span>{T.more}</span><span aria-hidden="true">→</span></a>
+      </section>
+    )}
 
-      <section class="of-faq">
-        <h2>{T.faqTitle}</h2>
+    {aboutText && (
+      <section class="fx-section fl-about">
+        <div class="fx-head">
+          <p class="fx-kicker">{ca ? 'Sobre el fullet' : 'Sobre el folleto'}</p>
+          <h2 class="fx-h2">{ca ? `El fullet ${deName}` : `El folleto de ${name}`}</h2>
+        </div>
+        <p>{aboutText}</p>
+        {whenText && <p>{whenText}</p>}
+      </section>
+    )}
+
+    <section class="fx-section fx-faq-wrap">
+      <div>
+        <p class="fx-kicker">{ca ? 'Dubtes' : 'Dudas'}</p>
+        <h2 class="fx-faq-title">{T.faqTitle}</h2>
+      </div>
+      <div class="fx-faq">
         {T.faqs.map((f, i) => (
           <details open={i === 0}>
-            <summary>{f.q}</summary>
+            <summary><h3>{f.q}</h3><span class="fx-faq-icon" aria-hidden="true"></span></summary>
             <p set:html={f.a} />
           </details>
         ))}
-      </section>
-      <p class="of-disclaimer">{T.disclaimer} <a href={lang === 'ca' ? '/ca/metodologia/#precios' : '/metodologia/#precios'}>{lang === 'ca' ? 'Com obtenim les dades' : 'Cómo obtenemos los datos'}</a>.</p>
-    </div>
+      </div>
+    </section>
+    <p class="fx-disclaimer">{T.disclaimer} <a href={lang === 'ca' ? '/ca/metodologia/#precios' : '/metodologia/#precios'}>{lang === 'ca' ? 'Com obtenim les dades' : 'Cómo obtenemos los datos'}</a>.</p>
   </div>
+  {viewable && (
+    <VisorFolleto lang={lang} dataUrl={`${flyerPagePath(store, 'es')}datos.json${import.meta.env.DEV ? '/' : ''}`} name={name} logo={meta.logo} links={viewerLinks} />
+  )}
 </Layout>
 
 <script>
-  // La página es estática: si un folleto caduca antes de la siguiente
-  // compilación, se oculta (queda el enlace general a la web oficial).
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
-  for (const el of document.querySelectorAll<HTMLElement>('[data-fl-until]')) {
-    if (el.dataset.flUntil! < today) el.hidden = true;
-  }
+  import '../../lib/folletosVigentes.js';
 </script>

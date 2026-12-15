@@ -2,7 +2,8 @@
 // misma dirección y cambia de edición cada quince días. Al compilar se leen el
 // título y las fechas de validez («Preus vàlids del 3 al 16 de novembre de
 // 2026», en la primera página del texto del visor) para anunciarlo en
-// /supermercados/bonpreu/ofertas/. No se copia nada del folleto: solo se enlaza.
+// /supermercados/bonpreu/ofertas/ y mostrarlo en /supermercados/bonpreu/folleto/
+// (src/lib/folletos.js). No se copia nada: las páginas se cargan desde su visor.
 // Si falla, la página sale igual con el enlace y sin fechas (no rompe la compilación).
 
 const BASE = 'https://ofertes.bonpreuesclat.cat/.ofertes/';
@@ -14,7 +15,8 @@ const iso = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStar
 
 /** «Preus vàlids del 3 al 16 de novembre de 2026» → { from, to } (ISO) o null. */
 export function parseValidity(text) {
-  const m = text.match(/v[àa]lids?\s+del\s+(\d{1,2})(?:\s+(?:de\s+|d['’])(\p{L}+))?\s+al\s+(\d{1,2})\s+(?:de\s+|d['’])(\p{L}+)\s+de\s+(\d{4})/iu);
+  // Ante 1 y 11 el catalán apostrofa: «de l’1 al 14», «del 3 a l’11».
+  const m = text.match(/v[àa]lids?\s+(?:del\s+|de\s+l['’]\s*)(\d{1,2})(?:\s+(?:de\s+|d['’])(\p{L}+))?\s+(?:al\s+|a\s+l['’]\s*)(\d{1,2})\s+(?:de\s+|d['’])(\p{L}+)\s+de\s+(\d{4})/iu);
   if (!m) return null;
   const toMonth = MONTHS_CA.indexOf(m[4].toLowerCase()) + 1;
   const fromMonth = m[2] ? MONTHS_CA.indexOf(m[2].toLowerCase()) + 1 : toMonth;
@@ -47,10 +49,14 @@ async function load() {
     const firstPages = [...xml.matchAll(/<page[^>]*num="(\d+)"[^>]*><!\[CDATA\[([\s\S]*?)\]\]><\/page>/g)]
       .slice(0, 3).map((p) => p[2]).join(' ');
     const pages = (xml.match(/<page\b/g) ?? []).length || null;
-    return { url: FOLLETO_URL, title, pages, validity: parseValidity(firstPages) };
+    // Las imágenes cuelgan de una dirección propia de cada edición (la que da el
+    // visor para compartir): la genérica cambia de contenido con el folleto.
+    const images = html.match(/https:\/\/[^"]+\/publication\/contents\/media-epub\/pages(?=\/1\/page\.jpg")/)?.[0]
+      ?? `${BASE}publication/contents/media-epub/pages`;
+    return { url: FOLLETO_URL, title, pages, images, validity: parseValidity(firstPages) };
   } catch (error) {
     console.warn(`[folleto] No se pudo leer el folleto de Bonpreu: ${error.message}`);
-    return { url: FOLLETO_URL, title: null, pages: null, validity: null };
+    return { url: FOLLETO_URL, title: null, pages: null, images: null, validity: null };
   }
 }
 

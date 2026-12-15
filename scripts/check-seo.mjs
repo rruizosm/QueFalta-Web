@@ -173,14 +173,24 @@ for (const url of categoryUrls) {
   }
 }
 
-// Folletos semanales: enlazan al folleto oficial y no alojan nada suyo.
-for (const store of ['aldi', 'lidl']) {
-  for (const [page, offers] of [[`/supermercados/${store}/folleto/`, `/supermercados/${store}/ofertas/`], [`/ca/supermercats/${store}/fullet/`, `/ca/supermercats/${store}/ofertes/`]]) {
+// Folletos: se ven en el visor con las páginas en el servidor de cada cadena. No
+// se aloja ninguna y siempre se enlaza la web oficial.
+const FLYER_PAGES = { lidl: 'www.lidl.es', aldi: 'www.aldi.es', bonpreu: 'ofertes.bonpreuesclat.cat', hiperdino: 'www.hiperdino.es', gadis: 'www.gadis.es', eroski: 'www.eroski.es', ahorramas: 'www.ahorramas.com', sorli: 'www.sorliclic.com', condis: 'folleto.condis.es', eljamon: 'www.supermercadoseljamon.com', hiperber: 'hiperber.com', plusfresc: 'www.plusfresc.cat', froiz: 'froiz.es', alcampo: 'www.compraonline.alcampo.es', consum: 'www.consum.es' };
+const FLYERS_CA = ['lidl', 'aldi', 'bonpreu', 'eroski', 'sorli', 'condis', 'hiperber', 'plusfresc', 'alcampo', 'consum'];
+for (const [store, host] of Object.entries(FLYER_PAGES)) {
+  const versions = [[`/supermercados/${store}/folleto/`, `/supermercados/${store}/ofertas/`, '/supermercados/folletos/']];
+  if (FLYERS_CA.includes(store)) versions.push([`/ca/supermercats/${store}/fullet/`, `/ca/supermercats/${store}/ofertes/`, '/ca/supermercats/fullets/']);
+  for (const [page, offers, index] of versions) {
     const html = pages.get(`${origin}${page}`);
     assert(html, `Falta la página de folleto: ${page}`);
-    assert(html.includes(`href="https://www.${store}.es/`), `Sin enlace al folleto oficial: ${page}`);
-    assert(!/leaflets\.schwarz|ipaper|folleto\.aldi\.es/.test(html), `Contenido del folleto alojado o incrustado: ${page}`);
-    assert(pages.get(`${origin}${offers}`)?.includes(`href="${page}"`), `Las ofertas no enlazan el folleto: ${offers}`);
+    assert(html.includes(`href="https://${host}/`), `Sin enlace al folleto oficial: ${page}`);
+    for (const [, src] of html.matchAll(/<div class="fl-cover"[^>]*>\s*<img src="([^"]+)"/g)) {
+      assert(src.startsWith('https://'), `Portada de folleto alojada en la web: ${page} ${src}`);
+    }
+    // Alcampo no tiene página de ofertas.
+    if (pages.has(`${origin}${offers}`)) assert(pages.get(`${origin}${offers}`).includes(`href="${page}"`), `Las ofertas no enlazan el folleto: ${offers}`);
+    assert(!html.includes(`<a class="fx-link">`), `Enlace sin dirección: ${page}`);
+    assert(pages.get(`${origin}${index}`)?.includes(`href="${page}"`), `El índice no enlaza el folleto: ${page}`);
   }
 }
 

@@ -3,6 +3,29 @@
 Fecha: 1 de diciembre de 2026. Estado de partida, decisiones tomadas y fases de trabajo
 para las páginas de folletos, con RadarSuper como referencia de competencia.
 
+> **Actualización del 11-12-2026: visor de folletos.** El usuario pidió poder ver el folleto
+> entero dentro de QuéFalta, como en Tiendeo. Las páginas se cargan desde el servidor de
+> cada cadena y siguen sin alojarse en quefalta.es, pero ahora **sí se muestran**: sustituye a
+> la regla 1 de §2 en las cadenas con `viewer: true` de `FLYER_STORES` (`src/lib/folletos.js`).
+> Ponerlo en `false` devuelve esa cadena a fechas + enlace oficial.
+> Cadenas con nuestro visor: Lidl, Bonpreu, HiperDino, Gadis, Ahorramás (sin fechas: solo van
+> dibujadas en la portada) y El Jamón (páginas `Folleto/pages/N.jpg`, fechas de `Cabecera.html`).
+> Hiperber: vista previa de Google Drive incrustada (el ID sale de `/ofertas-del-mes/`; fechas del
+> nombre del archivo). Plusfresc y Froiz: solo PDF, la tarjeta lo abre en otra pestaña (la ficha
+> de Plusfresc incrustada sale en blanco según el ancho). Con su visor oficial incrustado: Aldi, Sorli, Condis (sin leer
+> nada al compilar, por su robots.txt, y por eso sin fechas ni portada) y Eroski (folletos por
+> zona y tipo de tienda; fechas leídas del texto de la portada). Índice en
+> `/supermercados/folletos/` y `/ca/supermercats/fullets/`. Visor: `src/lib/visorFolleto.js`,
+> `src/styles/visor-folleto.css` y `src/components/folletos/`. Los datos de cada folleto salen
+> de `/supermercados/<cadena>/folleto/datos.json`, que se genera al compilar.
+> **15-12-2026:** Alcampo (API de Publitas, ediciones nacionales con portada, fechas y páginas en
+> nuestro visor), Dia (página de folletos de la tienda 18071 de Madrid incrustada, sin fechas:
+> Akamai bloquea la lectura), Carrefour (hipermercado de Alcobendas `0006`, en otra pestaña:
+> incrustado sale en blanco por Cloudflare) y Consum (folleto en castellano más reciente de
+> `/supermercados/`, en otra pestaña: X-Frame-Options DENY). BM no tiene folleto.
+> **Retirados el mismo 15-12 a petición del usuario: Dia y Carrefour** (siguen sin folleto en QuéFalta).
+> Estado: en local, sin commit.
+
 ---
 
 ## 1. Punto de partida

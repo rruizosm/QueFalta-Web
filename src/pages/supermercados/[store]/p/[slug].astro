@@ -1,4 +1,5 @@
 ---
+import VisorImagen from '../../../../components/VisorImagen.astro';
 import Layout from '../../../../layouts/Layout.astro';
 import ZoneCompare from '../../../../components/comparador/ZoneCompare.jsx';
 import Ficha from '../../../../components/ficha/Ficha.jsx';
@@ -80,4 +81,5 @@ const { info, nutritionIndex, ...light } = d;
     import { watchBlocks } from '../../../../components/ficha/Ficha.jsx';
     watchBlocks();
   </script>
+  <VisorImagen />
 </Layout>

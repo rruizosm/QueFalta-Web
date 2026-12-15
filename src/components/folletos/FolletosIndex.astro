@@ -1,0 +1,153 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import AdBand from '../AdBand.astro';
+import TarjetaFolleto from './TarjetaFolleto.astro';
+import { STORES, STORE_BY_KEY, operaEnZonaCatalana } from '../../data/comparadorZonas.js';
+import { FLYER_STORES, flyerPagePath, flyersIn, flyersIndexPath, loadFlyers } from '../../lib/folletos.js';
+import { offersPagePath } from '../../lib/ofertas.js';
+import { catalogPath } from '../../lib/rutas.js';
+import '../../styles/comparador.css';
+import '../../styles/ofertas.css';
+import '../../styles/folletos.css';
+
+// Índice de folletos (/supermercados/folletos/ y /ca/supermercats/fullets/): la
+// portada de los folletos vigentes de cada cadena y, para las que aún no tienen,
+// el enlace a sus ofertas. El visor está en la página de cada cadena.
+interface Props { lang: 'es' | 'ca' }
+const { lang } = Astro.props;
+const ca = lang === 'ca';
+
+// Cadenas de una sola zona: se dice junto al nombre.
+const ZONE: Record<string, string> = { hiperdino: 'Canarias', gadis: 'Galicia', eljamon: 'Andalucía' };
+const keys = Object.keys(FLYER_STORES).filter((k) => flyerPagePath(k, lang));
+const chains = await Promise.all(keys.map(async (key) => ({
+  ...STORE_BY_KEY[key],
+  label: ZONE[key] ? `${STORE_BY_KEY[key].name} · ${ZONE[key]}` : STORE_BY_KEY[key].name,
+  page: flyerPagePath(key, lang)!,
+  // Con folletos por zonas (Eroski), solo el primero: el resto, en su página.
+  flyers: flyersIn(await loadFlyers(key), lang).filter((f, i, list) => f.kind === 'special' || !f.zone || i === list.findIndex((g) => g.current)),
+})));
+// Primero los vigentes de todas las cadenas, luego los próximos y los especiales.
+const all = chains.flatMap((c) => c.flyers.map((flyer) => ({ chain: c, flyer })));
+const groups = [
+  all.filter(({ flyer }) => flyer.kind !== 'special' && flyer.current),
+  all.filter(({ flyer }) => flyer.kind !== 'special' && !flyer.current),
+  all.filter(({ flyer }) => flyer.kind === 'special'),
+];
+const others = STORES.filter((s) => !keys.includes(s.key) && (!ca || operaEnZonaCatalana(s.key)));
+// En la descripción, las cuatro primeras cadenas y cuántas más (Google corta a ~155 caracteres).
+const lead4 = chains.slice(0, 4).map((c) => c.name).join(', ');
+const rest = chains.length - 4;
+
+const T = ca ? {
+  title: 'Fullets de supermercats d\'aquesta setmana | QuéFalta',
+  description: `Fullets i catàlegs de ${lead4}${rest > 0 ? ` i ${rest} cadenes més` : ''}, pàgina a pàgina i amb dates. Vigents i propers.`,
+  crumbs: ['Inici', 'Supermercats', 'Fullets'],
+  h1: "Fullets de supermercats d'aquesta setmana",
+  lead: 'Toca una portada per veure el fullet sencer.',
+  groups: ['Vigents', 'Propers fullets', 'Catàlegs especials'],
+  chains: 'Fullets per cadena',
+  chain: (n: string) => `Fullet ${/^[aeiou]/i.test(n) ? "d'" : 'de '}${n}`,
+  others: 'La resta de supermercats',
+  othersLead: "D'aquestes cadenes encara no tenim el fullet; aquí tens les seves ofertes o el catàleg.",
+  offers: 'Ofertes', catalog: 'Catàleg',
+  empty: "Ara mateix no tenim cap fullet vigent.",
+  note: 'Les pàgines de cada fullet es carreguen des del web de la seva cadena; QuéFalta no les allotja ni les modifica. QuéFalta és una app independent, no afiliada a cap supermercat.',
+} : {
+  title: 'Folletos de supermercados de esta semana | QuéFalta',
+  description: `Folletos y catálogos de ${lead4}${rest > 0 ? ` y ${rest} cadenas más` : ''}, página a página y con fechas. Vigentes y próximos.`,
+  crumbs: ['Inicio', 'Supermercados', 'Folletos'],
+  h1: 'Folletos de supermercados de esta semana',
+  lead: 'Toca una portada para ver el folleto entero.',
+  groups: ['Vigentes', 'Próximos folletos', 'Catálogos especiales'],
+  chains: 'Folletos por cadena',
+  chain: (n: string) => `Folleto de ${n}`,
+  others: 'El resto de supermercados',
+  othersLead: 'De estas cadenas aún no tenemos el folleto; aquí tienes sus ofertas o su catálogo.',
+  offers: 'Ofertas', catalog: 'Catálogo',
+  empty: 'Ahora mismo no tenemos ningún folleto vigente.',
+  note: 'Las páginas de cada folleto se cargan desde la web de su cadena; QuéFalta no las aloja ni las modifica. QuéFalta es una app independiente, no afiliada a ningún supermercado.',
+};
+const crumbUrls = ca ? ['/ca/comparador/', '/ca/supermercats/', flyersIndexPath('ca')] : ['/', '/supermercados/', flyersIndexPath('es')];
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: T.crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c, item: new URL(crumbUrls[i], Astro.site).href })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: T.h1,
+    itemListElement: chains.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: T.chain(c.name), url: new URL(c.page, Astro.site).href })),
+  },
+];
+---
+
+<Layout
+  title={T.title}
+  description={T.description}
+  lang={lang}
+  alternates={{ es: flyersIndexPath('es'), ca: flyersIndexPath('ca') }}
+  jsonld={schemas}
+>
+  <div class="cmp of fl">
+    <div class="of-wrap">
+      <nav class="of-crumbs" aria-label={ca ? 'Ruta de navegació' : 'Ruta de navegación'}>
+        <ol>
+          {T.crumbs.map((c, i) => (
+            <li>{i === T.crumbs.length - 1 ? <span aria-current="page">{c}</span> : <a href={crumbUrls[i]}>{c}</a>}</li>
+          ))}
+        </ol>
+      </nav>
+
+      <header class="of-head">
+        <div>
+          <h1>{T.h1}</h1>
+          <p>{T.lead}</p>
+        </div>
+      </header>
+      <AdBand inset />
+
+      {groups.map((list, i) => list.length > 0 && (
+        <section class="fl-group" data-fl-group>
+          <h2>{T.groups[i]}</h2>
+          <ul class="fl-grid">
+            {list.map(({ chain, flyer }, j) => (
+              <TarjetaFolleto flyer={flyer} lang={lang} base={chain.page} store={{ name: chain.label, logo: chain.logo }} eager={i === 0 && j < 4} />
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p class="fl-empty" data-fl-empty hidden={all.length > 0}>{T.empty}</p>
+
+      <section class="fl-group">
+        <h2>{T.chains}</h2>
+        <ul class="fl-chains">
+          {chains.map((c) => (
+            <li><a href={c.page}><img src={c.logo} alt="" width="32" height="32" loading="lazy" /><span>{T.chain(c.name)}</span></a></li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="fl-group">
+        <h2>{T.others}</h2>
+        <p class="fl-lead">{T.othersLead}</p>
+        <ul class="fl-chains">
+          {others.map((s) => {
+            const offers = offersPagePath(s.key, lang);
+            return (
+              <li><a href={offers ?? catalogPath(s.key, lang)}><img src={s.logo} alt="" width="32" height="32" loading="lazy" /><span>{offers ? T.offers : T.catalog} {s.name}</span></a></li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <p class="of-disclaimer">{T.note}</p>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import '../../lib/folletosVigentes.js';
+</script>

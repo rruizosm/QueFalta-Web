@@ -1,0 +1,48 @@
+---
+import { canView, flyerText } from '../../lib/folletos.js';
+
+// Portada de un folleto. Abre el visor (#ver=<id> de la página de su cadena);
+// si no se puede ver aquí, enlaza a la web oficial.
+interface Props {
+  flyer: any;
+  lang: 'es' | 'ca';
+  /** Página de la cadena que tiene el visor; vacía si es esta misma. */
+  base?: string;
+  /** Cadena, en el índice de todas. */
+  store?: { name: string; logo: string };
+  /** Logo para cuando no hay portada. */
+  logo?: string;
+  eager?: boolean;
+  /** Nombre de la cadena para el texto alternativo de la portada. */
+  chainName?: string;
+}
+const { flyer, lang, base = '', store, logo = store?.logo, eager = false, chainName = store?.name ?? '' } = Astro.props;
+const ca = lang === 'ca';
+const text = flyerText(flyer, lang);
+const view = canView(flyer);
+const start = !flyer.from ? '' : new Date(`${flyer.from}T12:00:00Z`).toLocaleDateString(ca ? 'ca-ES' : 'es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '');
+const startsOn = ca ? (/^(1|11) /.test(start) ? `Des de l'${start}` : `Des del ${start}`) : `Desde el ${start}`;
+const pdf = !view && /\.pdf$/i.test(flyer.url);
+// Texto alternativo de la portada: cadena, nombre y fechas (Google Imágenes).
+const coverAlt = [ca ? 'Portada' : 'Portada', ca ? 'del fullet' : 'del folleto', chainName, text.name !== (ca ? 'Fullet actual' : 'Folleto actual') && flyer.kind === 'special' ? `«${text.name}»` : '', flyer.to ? text.dates.charAt(0).toLowerCase() + text.dates.slice(1) : ''].filter(Boolean).join(' ').replace(/\s+/g, ' ');
+const pages = flyer.pages.length ? `${flyer.pages.length} ${ca ? 'pàgines' : 'páginas'}` : null;
+---
+
+<li class:list={['fl-card', { 'is-current': flyer.current }]} data-fl-from={flyer.from ?? ''} data-fl-until={flyer.to ?? ''} data-fl-range={flyer.kind === 'special' || !flyer.to ? undefined : text.dates}>
+  <div class="fl-cover">
+    {flyer.cover
+      ? <img src={flyer.cover} alt={coverAlt} width="300" height="430" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+      : logo && <img class="is-logo" src={logo} alt="" width="80" height="80" loading="lazy" />}
+    <span class="fl-tag"><span class="fl-now">{ca ? 'Vigent' : 'Vigente'}</span><span class="fl-soon">{startsOn}</span></span>
+    <span class="fl-reveal">{view ? (ca ? 'Veure el fullet' : 'Ver el folleto') : pdf ? (ca ? 'Obrir el PDF' : 'Abrir el PDF') : 'Web oficial'} <span aria-hidden="true">{view ? '→' : '↗'}</span></span>
+  </div>
+  <div class="fl-body">
+    {store && <p class="fl-store"><img src={store.logo} alt="" width="22" height="22" loading="lazy" />{store.name}</p>}
+    <h3>
+      {view
+        ? <a href={`${base}#ver=${flyer.id}`}>{store ? text.title : text.name}</a>
+        : <a href={flyer.url} target="_blank" rel="noopener">{store ? text.title : text.name}</a>}
+    </h3>
+    <p class="fl-dates">{text.short}{pages && <span> · {pages}</span>}</p>
+  </div>
+</li>

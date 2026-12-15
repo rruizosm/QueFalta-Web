@@ -215,7 +215,7 @@ export default function Ficha({
         {adTop}
         <div className="pf-media">
           {image
-            ? <img src={image} alt={productImageAlt(d, sName, lang)} width="600" height="600" decoding="async" fetchPriority="high" />
+            ? <img data-zoom tabIndex={0} src={image} alt={productImageAlt(d, sName, lang)} width="600" height="600" decoding="async" fetchPriority="high" />
             : <span className="pf-noimg" aria-hidden="true" />}
           {d.offer?.badge && <span className="pf-badge">{d.offer.badge}</span>}
         </div>

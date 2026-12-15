@@ -1,4 +1,5 @@
 ---
+import VisorImagen from '../../components/VisorImagen.astro';
 import Layout from '../../layouts/Layout.astro';
 import FichaClient from '../../components/ficha/FichaClient.jsx';
 import '../../styles/comparador.css';
@@ -16,4 +17,5 @@ import '../../styles/ficha.css';
 
 <Layout title="Producto | QuéFalta" description="Ficha de producto y comparación de precios entre supermercados." noindex>
   <FichaClient client:only="react" />
+  <VisorImagen />
 </Layout>

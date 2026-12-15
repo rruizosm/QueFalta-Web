@@ -1,0 +1,123 @@
+---
+// Foto de la ficha a pantalla completa. Solo se incluye en las páginas de ficha;
+// abre el <img data-zoom> al pulsarlo (o con Intro/Espacio), aunque lo pinte React
+// después. Se cierra con la X, Escape o pulsando fuera de la foto.
+interface Props { lang?: 'es' | 'ca' }
+const { lang = 'es' } = Astro.props;
+const T = lang === 'ca'
+  ? { label: 'Imatge ampliada', close: 'Tanca la imatge' }
+  : { label: 'Imagen ampliada', close: 'Cerrar imagen' };
+---
+
+<dialog class="qf-visor" aria-label={T.label}>
+  <button type="button" class="qf-visor-x" aria-label={T.close} autofocus>
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+  </button>
+  <img class="qf-visor-img" alt="" />
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.qf-visor');
+  const big = dialog?.querySelector<HTMLImageElement>('.qf-visor-img');
+  const x = dialog?.querySelector<HTMLButtonElement>('.qf-visor-x');
+
+  if (dialog && big && x) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let source: HTMLImageElement | null = null;
+    let closing = false;
+
+    // Transformación que coloca la foto grande justo encima de la de la página.
+    const onPage = (img: HTMLImageElement) => {
+      const box = img.getBoundingClientRect();
+      const pad = parseFloat(getComputedStyle(img).paddingLeft) || 0;
+      const end = big.getBoundingClientRect();
+      const scale = Math.min((box.width - 2 * pad) / end.width, (box.height - 2 * pad) / end.height);
+      const dx = box.x + box.width / 2 - (end.x + end.width / 2);
+      const dy = box.y + box.height / 2 - (end.y + end.height / 2);
+      return `translate(${dx}px, ${dy}px) scale(${scale})`;
+    };
+
+    // Ampliar (in) o devolver a su sitio (out), fundiendo a la vez el fondo y la X.
+    const animate = (img: HTMLImageElement, way: 'in' | 'out') => {
+      const timing: KeyframeAnimationOptions = way === 'in'
+        ? { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+        : { duration: 300, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' };
+      const run = (el: Element, from: Keyframe, to: Keyframe) =>
+        el.animate(way === 'in' ? [from, to] : [to, from], timing);
+      run(dialog, { backgroundColor: 'rgba(8, 9, 12, 0)' }, { backgroundColor: 'rgba(8, 9, 12, 0.94)' });
+      run(x, { opacity: 0 }, { opacity: 1 });
+      return run(big, { transform: onPage(img) }, { transform: 'none' });
+    };
+
+    const open = (img: HTMLImageElement) => {
+      source = img;
+      big.src = img.currentSrc || img.src;
+      big.alt = img.alt;
+      // La caja toma la proporción de la foto: así el viaje de ida y vuelta casa.
+      big.style.setProperty('--ratio', String(img.naturalWidth / img.naturalHeight || 1));
+      dialog.showModal();
+      if (still.matches) return;
+      animate(img, 'in');
+      img.style.visibility = 'hidden';
+    };
+
+    const done = () => {
+      // Antes de cerrar: si la foto sigue oculta, el foco no puede volver a ella.
+      if (source) source.style.visibility = '';
+      dialog.close();
+      dialog.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+      closing = false;
+    };
+
+    const close = () => {
+      if (closing) return;
+      if (still.matches || !source) { done(); return; }
+      closing = true;
+      animate(source, 'out').finished.finally(done);
+    };
+
+    const onActivate = (e: Event) => {
+      const img = e.target instanceof HTMLImageElement && e.target.matches('img[data-zoom]') ? e.target : null;
+      if (!img) return;
+      e.preventDefault(); // Espacio no debe desplazar la página.
+      open(img);
+    };
+
+    document.addEventListener('click', onActivate);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') onActivate(e);
+    });
+
+    // La X, cualquier punto fuera de la foto y Escape.
+    dialog.addEventListener('click', (e) => { if (e.target !== big) close(); });
+    dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+    // Con Escape dos veces seguidas el navegador puede cerrar sin preguntar.
+    dialog.addEventListener('close', () => { if (!dialog.open) done(); });
+  }
+</script>
+
+<style is:global>
+  img[data-zoom] { cursor: zoom-in; }
+
+  /* El hueco de la barra se conserva para que la página no salte al abrir. */
+  html:has(dialog.qf-visor[open]) { overflow: hidden; scrollbar-gutter: stable; }
+
+  dialog.qf-visor {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+    margin: 0; padding: 64px 16px 16px; border: 0; background: rgba(8, 9, 12, 0.94);
+  }
+  dialog.qf-visor[open] { display: flex; align-items: center; justify-content: center; }
+  dialog.qf-visor::backdrop { background: transparent; }
+  /* Lo más grande que quepa en la ventana (bajo la X), aunque la foto original
+     sea pequeña. El fondo blanco es para las fotos con transparencia. */
+  .qf-visor-img {
+    flex: none; width: min(100vw - 32px, (100dvh - 80px) * var(--ratio, 1)); aspect-ratio: var(--ratio, 1);
+    object-fit: contain; background: #fff;
+  }
+  .qf-visor-x {
+    position: absolute; top: 10px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    background: #fff; color: #111114;
+  }
+  .qf-visor-x:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
