@@ -1,5 +1,4 @@
 import { Fragment, useEffect, useState } from 'react';
-import { AdCompare } from './AdInFeed.jsx';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 import { findSimilar } from '../../lib/comparadorApi.js';
 import { productLink } from '../../lib/productoApi.js';
@@ -174,7 +173,6 @@ export default function CompareAside({ product, cp, zoneStores, exact = [], onEd
         )}
 
         <ol className="cmp-rank">
-          <AdCompare key="ad-top" />
           {rows.map((r, i) => {
             const diff = r.ppu != null && best.ppu != null ? r.ppu - best.ppu : 0;
             const isBest = done && rows.length > 1 && r.ppu != null && diff < 0.0001;

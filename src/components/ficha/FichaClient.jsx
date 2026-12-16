@@ -10,6 +10,7 @@ import { productName, zonePage } from '../../lib/fichaProducto.js';
 import { AdTop, AdWide } from '../comparador/AdInFeed.jsx';
 import ZoneCompare from '../comparador/ZoneCompare.jsx';
 import Ficha, { watchBlocks } from './Ficha.jsx';
+import { fetchHistories } from '../../lib/historicoPrecios.js';
 import { textos } from '../../lib/fichaTextos.js';
 
 // Ficha de los productos SIN página propia (/producto/?p=<súper>/<id>, noindex):
@@ -70,9 +71,10 @@ export default function FichaClient({ lang = 'es' }) {
 
       const detail = await fetchProductDetail(route.store, route.id, { lang, signal: ctrl.signal });
       if (!detail) { setState({ status: 'missing' }); return; }
-      const [same, history] = await Promise.all([
+      const [same, history, series] = await Promise.all([
         findSameEan(detail, { stores: STORES.map((s) => s.key), lang, signal: ctrl.signal }).catch(() => []),
         fetchPriceChange(route.store, route.id, { signal: ctrl.signal }),
+        fetchHistories(route.store, [route.id], { signal: ctrl.signal }).catch(() => new Map()),
       ]);
       // Las filas de «mismo producto» enlazan a la ficha limpia cuando existe.
       await Promise.all([...new Set(same.map((r) => r.store))].map((s) => loadGenerated(s).catch(() => {})));
@@ -84,6 +86,7 @@ export default function FichaClient({ lang = 'es' }) {
         store: route.store,
         id: route.id,
         detail: { ...detail, change },
+        history: series.get(String(route.id)) ?? null,
         same,
         similar: [],
         similarStores: 0,
@@ -117,7 +120,10 @@ export default function FichaClient({ lang = 'es' }) {
       lang={lang}
       changeKnown={state.changeKnown && (!zone || Math.abs(zone.detail.price - page.detail.price) < 0.005)}
       adWide={<AdWide />}
-      adTop={<AdTop className="pd-ad pf-ad-top" />}
+      adTop={<AdTop className="pd-ad pf-ad-rect" rect />}
+      adHistory={<><AdWide /><AdTop className="pd-ad pf-ad-rect" rect /></>}
+      adCompare={<><AdWide /><AdTop className="pd-ad pf-ad-rect" rect /></>}
+      adNutrition={<AdTop className="pd-ad pf-ad-rect" rect />}
       zone={<ZoneCompare product={light} onZone={setZone} lang={lang} />}
     />
   );

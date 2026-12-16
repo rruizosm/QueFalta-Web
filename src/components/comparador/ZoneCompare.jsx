@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { storesForPostalCode } from '../../data/comparadorZonas.js';
 import { apiConfigured } from '../../lib/comparadorApi.js';
 import { fetchProductDetail, findSameEan } from '../../lib/productoApi.js';
 import { markGenerated } from '../../lib/fichas.js';
 import { zonePage } from '../../lib/fichaProducto.js';
-import { Answer, Blocks, CardPrice, Faqs, HeroPrice, PriceStats, watchBlocks } from '../ficha/Ficha.jsx';
+import { zoneStoresForPostalCode } from '../../lib/zonasCp.js';
+import { Answer, Blocks, CardPrice, Faqs, HeroPrice, HeroVerdict, PriceStats, watchBlocks } from '../ficha/Ficha.jsx';
 import CompareAside from './CompareAside.jsx';
 import PostalModal, { readCp, saveCp, useCpChange } from './PostalModal.jsx';
 import { LangProvider } from './i18n.jsx';
@@ -35,7 +35,11 @@ function usePaintStatic(painted, name, lang) {
     const zone = (key) => document.querySelector(`[data-zone="${key}"]`);
     const props = { ...painted, name, lang, updated: today() };
     document.getElementById('comparar')?.classList.add('is-zoned');
+    // El aviso del historial es del precio de referencia: fuera si en la zona es otro.
+    const tag = document.querySelector('.ph-tag');
+    if (tag) tag.hidden = !painted.sameAsReference;
     paint(zone('hero'), <HeroPrice {...props} />);
+    paint(zone('verdict'), <HeroVerdict {...props} />);
     paint(zone('answer'), <Answer {...props} />);
     paint(zone('blocks'), <Blocks {...props} />);
     paint(zone('stats'), <PriceStats {...props} changeKnown={!!painted.page.detail.change} />);
@@ -82,21 +86,30 @@ function Zone({ product, page, name, onZone, lang }) {
     return () => document.removeEventListener('click', open);
   }, []);
 
-  const zoneStores = useMemo(() => (cp ? storesForPostalCode(cp) : []), [cp]);
+  // Súpers con tienda cerca del CP (directorio de tiendas, lib/zonasCp.js).
+  const [zone, setZone] = useState(null); // { cp, stores }
+  useEffect(() => {
+    if (!cp) return undefined;
+    let live = true;
+    zoneStoresForPostalCode(cp).then((stores) => { if (live) setZone({ cp, stores }); });
+    return () => { live = false; };
+  }, [cp]);
+  const zoneReady = !cp || zone?.cp === cp;
+  const zoneStores = useMemo(() => (cp && zone?.cp === cp ? zone.stores : []), [cp, zone]);
   const inZone = !cp || zoneStores.some((s) => s.key === product.store);
-  const current = !!cp && loaded?.cp === cp;
+  const current = !!cp && zoneReady && loaded?.cp === cp;
   const detail = current ? loaded.detail : product;
   const key = `${cp}:${detail.uid}:${detail.price}`;
 
   // Precio del producto en la zona (o el de referencia, fuera de zona).
   useEffect(() => {
-    if (!cp || !apiConfigured) return undefined;
+    if (!cp || !zoneReady || !apiConfigured) return undefined;
     const ctrl = new AbortController();
     fetchProductDetail(product.store, product.id, { cp: inZone ? cp : null, lang, signal: ctrl.signal })
       .then((d) => { if (d) setLoaded({ cp, detail: d }); })
       .catch(() => {});
     return () => ctrl.abort();
-  }, [cp, inZone]);
+  }, [cp, zoneReady, inZone]);
 
   // El mismo producto (EAN) en las cadenas de la zona.
   useEffect(() => {
@@ -119,7 +132,7 @@ function Zone({ product, page, name, onZone, lang }) {
 
   useEffect(() => { if (data) onZone?.(data); }, [data]);
   const painted = useMemo(() => (data && !onZone
-    ? { page: zonePage(page, data), local: { cp: data.cp, inZone: data.inZone } }
+    ? { page: zonePage(page, data), local: { cp: data.cp, inZone: data.inZone }, sameAsReference: Math.abs(data.detail.price - product.price) < 0.005 }
     : null), [data]);
   usePaintStatic(painted, name, lang);
   useRelatedPrices(!onZone && inZone, product.store, cp, lang);
@@ -137,7 +150,7 @@ function Zone({ product, page, name, onZone, lang }) {
 
   return (
     <div className="cmp pf-zone-inner">
-      {ready && (!cp || current || !apiConfigured) ? (
+      {ready && zoneReady && (!cp || current || !apiConfigured) ? (
         <CompareAside product={detail} cp={cp} zoneStores={zoneStores} exact={exactRows} onEditZone={() => setEditing(true)} onRows={setSimilar} />
       ) : (
         <div className="pf-zwait">

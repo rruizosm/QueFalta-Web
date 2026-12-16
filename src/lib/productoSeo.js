@@ -18,6 +18,7 @@ import { EAN_STORES, detailColumns, detailScore, eanVariants, toDetail } from '.
 import { markGenerated } from './fichas.js';
 import { BRAND_COLUMN, CATALAN_PRODUCTS, lastLocationChanges, locationFilter, resolveBmLocation } from './comparadorApi.js';
 import { DROP_COLS, hasDrops } from './bajadas.js';
+import { fetchHistories, fetchHistorySummary, hasHistory, usableHistory } from './historicoPrecios.js';
 
 /**
  * En `astro dev` las fichas no se generan (cargarlas tarda ~40 s). Con
@@ -97,6 +98,30 @@ function changeOf(r, d) {
   return { was, at: String(r.price_changed_at) };
 }
 
+// Histórico de precios (uid → serie) de los productos cargados con fetchDetails.
+const histories = new Map();
+let summaryPromise = null;
+const historySummary = () => {
+  summaryPromise ??= withRetries(fetchHistorySummary).catch((error) => { summaryPromise = null; throw error; });
+  return summaryPromise;
+};
+
+/** Las fichas con su historial de precio (page.history), el de las demás cadenas y el contexto. */
+async function withHistory(pages) {
+  const summary = await historySummary();
+  const tracked = { products: [...summary.values()].reduce((n, s) => n + s.products, 0), stores: summary.size };
+  return pages.map((page) => {
+    const raw = histories.get(page.detail.uid);
+    if (!usableHistory(raw, page.detail.price)) return page;
+    const others = page.same.flatMap((r) => {
+      const o = histories.get(r.uid);
+      if (!usableHistory(o, r.price)) return [];
+      return [{ store: r.store, id: r.id, from: o.h[0][1], now: o.h.at(-1)[1], changed: o.h.length > 1 }];
+    });
+    return { ...page, history: { ...raw, others, summary: { context: summary.get(page.store) ?? null, tracked } } };
+  });
+}
+
 /** Fichas completas (uid → ficha) de los ids pedidos por cadena (store → ids). */
 async function fetchDetails(wanted, lang = 'es') {
   const details = new Map();
@@ -110,6 +135,10 @@ async function fetchDetails(wanted, lang = 'es') {
       const chunk = ids.slice(i, i + BATCH);
       tasks.push(async () => {
         const list = encodeURIComponent(`(${chunk.map((id) => JSON.stringify(id)).join(',')})`);
+        if (lang === 'es' && hasHistory(store)) {
+          const series = await withRetries(() => fetchHistories(store, chunk));
+          for (const [id, raw] of series) histories.set(`${store}:${id}`, raw);
+        }
         const rows = await withRetries(() => rest(`${tableOf(store)}?select=${cols}&id=in.${list}&published=eq.true${scopeOf(store)}`));
         for (const r of rows) {
           const d = toDetail(store, r, REFERENCE_CP[store], lang);
@@ -177,7 +206,7 @@ async function load() {
   }
 
   if (!pages.length) throw new Error('/producto/: no ha salido ninguna ficha con el mismo EAN en varias cadenas.');
-  return { updated: new Date().toISOString().slice(0, 10), pages };
+  return { updated: new Date().toISOString().slice(0, 10), pages: await withHistory(pages) };
 }
 
 let cached = null;
@@ -386,7 +415,7 @@ async function loadOwnBrand() {
     });
   }
   if (!pages.length) throw new Error('/producto/: no ha salido ninguna ficha de marca propia con alternativas.');
-  return pages;
+  return withHistory(pages);
 }
 
 let ownCached = null;
@@ -395,6 +424,46 @@ let ownCached = null;
 export function loadOwnBrandPages() {
   ownCached ??= loadOwnBrand().catch((error) => { ownCached = null; throw error; });
   return ownCached;
+}
+
+/* ─────────────── Otros formatos del mismo producto (05-12-2026) ─────────────── */
+// El mismo producto en otro tamaño en la MISMA cadena (bote de 300 g ↔ paquete
+// de 1 kg): mismo nombre una vez quitadas las cantidades y el tipo de envase.
+// Si un formato sale más barato por kilo que la alternativa de otra cadena, la
+// ficha lo dice antes: no hace falta cambiar de súper para ahorrar.
+// Prueba con un solo producto antes de extenderlo a todas las fichas.
+const FORMATS_PILOT = new Set([
+  'mercadona:29006', // Bicarbonato de sodio Hacendado 300 g (comparado con RadarSuper)
+]);
+const MAX_FORMATS = 6;
+const PACK_WORDS = /\b(bote|botella|paquete|bolsa|caja|lata|tarro|brick|garrafa|pack|malla|bandeja|tubo|frasco|envase|sobre|estuche|granel|pieza)s?\b/g;
+const QTY_WORDS = /\b\d+(?:[.,]\d+)?\s*(?:x\s*\d+(?:[.,]\d+)?\s*)?(?:ml|cl|l|g|gr|kg|ud|uds|unidades|u)\b/g;
+const formatKey = (name) => plain(name).replace(QTY_WORDS, ' ').replace(PACK_WORDS, ' ').replace(/[^a-z0-9ñ]+/g, ' ').trim();
+
+const formatsByStore = new Map();
+
+/** Otros tamaños del producto de `page` en su misma cadena, de más barato a más caro por unidad. */
+export async function otherFormats(page) {
+  if (!FORMATS_PILOT.has(`${page.store}:${page.id}`)) return [];
+  const { catalogs } = await loadCatalogIndex();
+  if (!formatsByStore.has(page.store)) {
+    const byKey = new Map();
+    for (const p of catalogs.get(page.store) ?? []) {
+      const k = formatKey(p.name);
+      if (!k) continue;
+      if (!byKey.has(k)) byKey.set(k, []);
+      byKey.get(k).push(p);
+    }
+    formatsByStore.set(page.store, byKey);
+  }
+  const self = (catalogs.get(page.store) ?? []).find((p) => p.id === String(page.id));
+  if (!self) return [];
+  const unit = page.detail.unit ?? self.unit;
+  return (formatsByStore.get(page.store).get(formatKey(self.name)) ?? [])
+    .filter((p) => p.id !== self.id && p.ppu != null && p.unit === unit)
+    .sort((a, b) => a.ppu - b.ppu || a.price - b.price)
+    .slice(0, MAX_FORMATS)
+    .map(lightAlt);
 }
 
 /* ─────────────── Catálogo completo de algunas cadenas (F3, 01-12-2026) ─────────────── */
@@ -455,7 +524,7 @@ async function loadFullCatalog() {
       similar: similar.slice(0, MAX_SIMILAR).map(lightAlt),
     });
   }
-  return pages;
+  return withHistory(pages);
 }
 
 let fullCached = null;

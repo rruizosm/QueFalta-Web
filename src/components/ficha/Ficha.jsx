@@ -5,10 +5,11 @@ import { CATALOG_OFFERS, offersPagePath } from '../../lib/ofertas.js';
 import { dropsPagePath, hasDrops } from '../../lib/bajadas.js';
 import { euro } from '../../lib/preciosFormato.js';
 import {
-  compareRows, directAnswer, isAlt, isZonePrice, lastChange, packSize, ppuOf, prettyBrand, productFaqs, referenceRegion, storeName, unitWord, verdict,
+  compareRows, directAnswer, formatSize, formatsOf, isAlt, isZonePrice, lastChange, packSize, ppuOf, prettyBrand, productFaqs, referenceRegion, storeName, unitWord, verdict,
 } from '../../lib/fichaProducto.js';
 import { textos } from '../../lib/fichaTextos.js';
 import { REGIONAL_STORES } from '../../lib/comparadorApi.js';
+import HistorialPrecio, { historyBlock, priceHistory } from './HistorialPrecio.jsx';
 import FoodIndexCard from '../comparador/FoodIndexCard.jsx';
 import { LangProvider } from '../comparador/i18n.jsx';
 
@@ -26,6 +27,8 @@ import { LangProvider } from '../comparador/i18n.jsx';
 // same, similar, similarStores, related, ownBrand }. `changeKnown`: se ha
 // consultado el historial de precio (si no, no se dice «sin cambios»).
 
+const size$ = (d) => packSize(d) ?? d.format ?? '';
+
 const Arrow = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M7 17 17 7M8 7h9v9" />
@@ -42,7 +45,6 @@ export function HeroPrice({ page, updated, local = null, lang = 'es' }) {
   const sName = storeName(page.store);
   const ppu = ppuOf(d);
   const region = referenceRegion(page.store, lang);
-  const v = verdict(page, lang);
   let note = region ? T.refIn(region) : '';
   if (local) {
     if (!local.inZone) note = `. ${T.notInCp(sName, local.cp)}`;
@@ -61,14 +63,21 @@ export function HeroPrice({ page, updated, local = null, lang = 'es' }) {
         {/* El enlace solo tiene sentido donde el precio cambia con la zona. */}
         {(local || region) && <>{' '}<a href="#zona" data-cp-edit="">{local ? T.changeCp : T.myZone}</a></>}
       </p>
-      {v && (
-        <a className={`pf-verdict${v.cheapest ? ' is-best' : ''}`} href="#comparar">
-          {/* Con la zona no se ve la tabla de «mismo producto»: se dice a qué se refiere. */}
-          <span>{local && !isAlt(page) ? `${T.sameProduct}: ${v.text.charAt(0).toLowerCase()}${v.text.slice(1)}` : v.text}</span>
-          <span className="pf-arrow" aria-hidden="true"><Arrow /></span>
-        </a>
-      )}
     </>
+  );
+}
+
+/** Bloque azul «El más barato…»: va bajo el anuncio de la cabecera (data-zone="verdict"). */
+export function HeroVerdict({ page, local = null, lang = 'es' }) {
+  const T = textos(lang);
+  const v = verdict(page, lang);
+  if (!v) return null;
+  return (
+    <a className={`pf-verdict${v.cheapest ? ' is-best' : ''}`} href={v.href ?? '#comparar'}>
+      {/* Con la zona no se ve la tabla de «mismo producto»: se dice a qué se refiere. */}
+      <span>{local && !isAlt(page) ? `${T.sameProduct}: ${v.text.charAt(0).toLowerCase()}${v.text.slice(1)}` : v.text}</span>
+      <span className="pf-arrow" aria-hidden="true"><Arrow /></span>
+    </a>
   );
 }
 
@@ -87,14 +96,22 @@ function blockList(page, name, updated, lang) {
   const rows = compareRows(page);
   const change = lastChange(d);
   const faqs = productFaqs(page, name, updated, lang);
+  const formats = formatsOf(page);
   const nutriScore = d.nutriScore && /^[A-E]$/.test(d.nutriScore) ? d.nutriScore : null;
   const hasNutrition = !!(d.info.nutrition || d.info.ingredients || d.info.allergens || d.nutritionIndex || d.glutenFree);
-  return [
+  // Al repintar por código postal la serie no viaja: llega ya resumida (historyTop).
+  const history = priceHistory(page);
+  const top = page.historyTop ?? (history && historyBlock(history, lang));
+  const items = [
     { id: 'comparar', label: T.bCompare, sub: isAlt(page) ? (rows.length > 1 ? T.bAlt(page.similarStores) : T.bZone) : T.bStores(rows.length) },
+    ...(formats.length ? [{ id: 'formatos', label: T.bFormats, sub: T.bFormatsSub(formats.length) }] : []),
     { id: 'precio', label: T.bPrice, sub: change ? T.bChange(change.down, change.pct) : (ppuOf(d) ?? T.bPriceNow) },
     ...(hasNutrition ? [{ id: 'nutricion', label: T.bNutrition, sub: nutriScore ? `Nutri-Score ${nutriScore}` : T.bNutritionSub }] : []),
     ...(faqs.length ? [{ id: 'preguntas', label: T.bFaq, sub: T.bFaqSub(faqs.length) }] : []),
   ];
+  if (!top) return items;
+  const price = items.find((b) => b.id === 'precio');
+  return [{ ...price, ...top }, ...items.filter((b) => b !== price)];
 }
 
 export function Blocks({ page, name, updated, lang = 'es' }) {
@@ -160,7 +177,7 @@ export function CardPrice({ product: r }) {
 }
 
 export default function Ficha({
-  page, name, updated, category = null, crumbs = [], changeKnown = true, zone = null, adWide = null, adTop = null, lang = 'es', local = null,
+  page, name, updated, category = null, crumbs = [], changeKnown = true, zone = null, adWide = null, adTop = null, adHistory = null, adCompare = null, adNutrition = null, lang = 'es', local = null,
 }) {
   const T = textos(lang);
   const { kind, store, same = [], similarStores = 0, related = [] } = page;
@@ -177,12 +194,22 @@ export default function Ficha({
   const rows = compareRows(page);
   const best = rows[0];
   const faqs = productFaqs(page, name, updated, lang, local);
+  const formats = formatsOf(page);
+  const formatRows = formats.length ? [{ ...d, self: true }, ...formats].sort((a, b) => a.ppu - b.ppu || a.price - b.price) : [];
   const nutrition = nutritionTable(d.info.nutrition);
   const hasNutrition = !!(d.info.nutrition || d.info.ingredients || d.info.allergens || d.nutritionIndex || d.glutenFree);
   const nutriScore = d.nutriScore && /^[A-E]$/.test(d.nutriScore) ? d.nutriScore : null;
   const offersHref = CATALOG_OFFERS[store] ? offersPagePath(store, lang) : null;
   const dropsHref = hasDrops(store) ? dropsPagePath(store, lang) : null;
   const date = T.date(updated);
+  const history = priceHistory(page);
+  const priceLinks = (
+    <p className="pf-links">
+      {offersHref && <a className="pf-btn" href={offersHref}>{T.offersOf(sName)}</a>}
+      {dropsHref && <a className="pf-btn" href={dropsHref}>{T.dropsOf(sName)}</a>}
+      <a className="pf-btn" href={catalog}>{T.catalogOf(sName)}</a>
+    </p>
+  );
 
   const F = T.facts;
   const facts = [
@@ -212,7 +239,6 @@ export default function Ficha({
 
       {/* Cabecera: foto + resumen */}
       <header className="pf-hero">
-        {adTop}
         <div className="pf-media">
           {image
             ? <img data-zoom tabIndex={0} src={image} alt={productImageAlt(d, sName, lang)} width="600" height="600" decoding="async" fetchPriority="high" />
@@ -233,6 +259,8 @@ export default function Ficha({
           </p>
 
           <div data-zone="hero"><HeroPrice page={page} updated={updated} local={local} lang={lang} /></div>
+          {adTop}
+          <div data-zone="verdict"><HeroVerdict page={page} local={local} lang={lang} /></div>
 
           {(nutriScore || d.glutenFree || d.promo) && (
             <p className="pf-tags">
@@ -262,6 +290,18 @@ export default function Ficha({
         <Blocks page={page} name={name} updated={updated} lang={lang} />
       </nav>
 
+      {/* Historial de precio: sustituye a la sección de precio de más abajo */}
+      {history && <HistorialPrecio history={history} page={page} name={name} updated={updated} links={priceLinks} ad={adHistory} lang={lang} />}
+
+      {/* Sobre este producto: texto redactado con la ficha de la cadena y Open Food Facts */}
+      {d.info?.about && (
+        <section className="pf-about" id="sobre" aria-labelledby="sobre-title">
+          <h2 className="pf-about-title" id="sobre-title">{T.aboutTitle}</h2>
+          {d.info.about.split('\n').filter(Boolean).map((p, i) => <p key={i} className="pf-text">{p}</p>)}
+          <p className="pf-small">{T.aboutNote(sName)}</p>
+        </section>
+      )}
+
       {/* ¿Dónde está más barato? */}
       <section className={`pf-section${local ? ' is-zoned' : ''}`} id="comparar" aria-labelledby="comparar-title">
         <div className="pf-head">
@@ -271,6 +311,8 @@ export default function Ficha({
             {!alt ? T.leadSame(rows.length) : rows.length < 2 ? T.leadNone : T.leadAlt(own, sName, word)}
           </p>
         </div>
+
+        {adCompare}
 
         {rows.length > 1 && (
           <ol className="pf-rank">
@@ -314,19 +356,56 @@ export default function Ficha({
         <div className="pf-zone" id="zona">{zone}</div>
       </section>
 
+      {/* Otros formatos del mismo producto en la cadena */}
+      {formatRows.length > 0 && (
+        <section className="pf-section" id="formatos" aria-labelledby="formatos-title">
+          <div className="pf-head">
+            <p className="pf-kicker">{T.bFormats}</p>
+            <h2 className="pf-h2" id="formatos-title">{T.formatsTitle(sName)}</h2>
+            <p className="pf-lead">{T.formatsLead(word)}</p>
+          </div>
+          <ol className="pf-rank">
+            {formatRows.map((r, i) => {
+              const pct = Math.round((r.ppu / d.ppu - 1) * 100);
+              const size = r.self ? size$(d) : formatSize(r);
+              return (
+                <li key={r.self ? 'self' : r.id} className={`pf-row${i === 0 ? ' is-best' : ''}${r.self ? ' is-self' : ''}`}>
+                  <span className="pf-row-pos">{i + 1}</span>
+                  {r.image
+                    ? <img className="pf-row-logo pf-row-thumb" src={r.image} alt="" width="28" height="28" loading="lazy" />
+                    : <span className="pf-row-logo" aria-hidden="true" />}
+                  <div className="pf-row-info">
+                    <p className="pf-row-top">
+                      <span className="pf-row-store">{size}</span>
+                      {r.self && <span className="pf-chip pf-chip-ink">{T.thisOne}</span>}
+                      {i === 0 && <span className="pf-chip pf-chip-hi">{T.cheapest}</span>}
+                    </p>
+                    {r.self
+                      ? <span className="pf-row-name">{name}</span>
+                      : <a className="pf-row-name" href={productPath(r.store, r.id, lang)}>{r.label}</a>}
+                    {r.format && !/\d/.test(r.format) && <span className="pf-row-format">{r.format}</span>}
+                  </div>
+                  <div className="pf-row-price">
+                    <strong>{ppuOf(r)}</strong>
+                    <span>{euro(r.price)}</span>
+                    {!r.self && pct !== 0 && <em className={pct < 0 ? 'is-down' : ''}>{pct < 0 ? T.perUnitLess(-pct, word) : T.perUnitMore(pct, word)}</em>}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
       {/* Precio */}
-      <section className="pf-section" id="precio" aria-labelledby="precio-title">
+      {!history && <section className="pf-section" id="precio" aria-labelledby="precio-title">
         <div className="pf-head">
           <p className="pf-kicker">{T.bPrice}</p>
           <h2 className="pf-h2" id="precio-title">{T.priceTitle(sName)}</h2>
         </div>
         <div data-zone="stats"><PriceStats page={page} updated={updated} changeKnown={changeKnown} lang={lang} /></div>
-        <p className="pf-links">
-          {offersHref && <a className="pf-btn" href={offersHref}>{T.offersOf(sName)}</a>}
-          {dropsHref && <a className="pf-btn" href={dropsHref}>{T.dropsOf(sName)}</a>}
-          <a className="pf-btn" href={catalog}>{T.catalogOf(sName)}</a>
-        </p>
-      </section>
+        {priceLinks}
+      </section>}
 
       {/* Nutrición e ingredientes */}
       {hasNutrition && (
@@ -335,6 +414,7 @@ export default function Ficha({
             <p className="pf-kicker">{T.bNutrition}</p>
             <h2 className="pf-h2" id="nutricion-title">{T.nutritionTitle}</h2>
           </div>
+          {adNutrition}
           <div className="pf-nutri">
             {d.info.nutrition && (
               <div className="pf-nutri-table">
@@ -355,6 +435,7 @@ export default function Ficha({
                     </table>
                   </>
                 ) : <p className="pf-text">{d.info.nutrition}</p>}
+                {d.info.nutritionSource === 'openfoodfacts' && <p className="pf-small">{T.offTableNote}</p>}
               </div>
             )}
             <div className="pf-nutri-text">
@@ -381,6 +462,12 @@ export default function Ficha({
         <dl className="pf-facts">
           {facts.map(([k, value]) => <div key={k}><dt>{k}</dt><dd>{value}</dd></div>)}
         </dl>
+        {d.info.usage && (
+          <div className="pf-usage">
+            <h3>{T.usageTitle}</h3>
+            <p className="pf-text">{d.info.usage}</p>
+          </div>
+        )}
       </section>
 
       {/* Preguntas frecuentes */}
@@ -441,7 +528,9 @@ export default function Ficha({
         </div>
       </aside>
 
-      <p className="pf-disclaimer">{T.disclaimer(date)}</p>
+      <p className="pf-disclaimer">
+        {T.disclaimer(date)} <a href={T.howDataHref}>{T.howData}</a> · <a href="mailto:contacto@quefalta.es">{T.reportError}</a>.
+      </p>
     </div>
   );
 }

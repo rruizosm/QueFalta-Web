@@ -186,10 +186,37 @@ export function compareRows(page) {
   return [self, ...page.same.map((r) => ({ ...r, same: true }))].sort((a, b) => a.price - b.price || (a.self ? -1 : 1));
 }
 
-/** Veredicto de la cabecera: { text, cheapest }. */
+/* ─────────────── Otros formatos en la misma cadena (piloto 05-12-2026) ─────────────── */
+
+/** Otros tamaños del mismo producto en la cadena, de más barato a más caro por unidad. */
+export const formatsOf = (page) => (page.detail.ppu != null ? (page.formats ?? []).filter((f) => f.ppu != null && f.unit === page.detail.unit) : []);
+
+/** Tamaño legible de un formato («1 kg», «270 g»), o su envase si no se puede calcular. */
+export const formatSize = (f) => packSize(f) ?? trimLabel(f.format) ?? '';
+
+/**
+ * El formato que sale más barato por unidad que esta ficha, si además no hay una
+ * alternativa de otra cadena más barata todavía (entonces manda la alternativa).
+ */
+export function cheaperFormat(page) {
+  const d = page.detail;
+  const f = formatsOf(page)[0];
+  if (!f || !(f.ppu < d.ppu - 0.005)) return null;
+  if (isAlt(page)) {
+    const low = compareRows(page).find((r) => !r.self);
+    if (low && low.ppu < f.ppu - 0.005) return null;
+  }
+  return { ...f, pct: Math.round((1 - f.ppu / d.ppu) * 100) };
+}
+
+/** Veredicto de la cabecera: { text, cheapest, href }. */
 export function verdict(page, lang = 'es') {
   const T = textos(lang);
   const d = page.detail;
+  const fmt = cheaperFormat(page);
+  if (fmt) {
+    return { cheapest: false, href: '#formatos', text: T.vFormat(storeName(page.store), formatSize(fmt), ppuOf(fmt), fmt.pct, unitWord(d.unit, lang)) };
+  }
   const rows = compareRows(page);
   if (rows.length < 2) return null;
   if (isAlt(page)) {
@@ -235,6 +262,8 @@ export function directAnswer(page, name, updated, lang = 'es') {
       parts.push(T.aSameCheaper(others, storeName(low.store), euro(low.price)));
     }
   }
+  const formats = formatsOf(page);
+  if (formats.length) parts.push(T.aFormats(store, formats.slice(0, 3).map((f) => T.formatItem(formatSize(f), euro(f.price), ppuOf(f)))));
   const change = lastChange(d);
   if (change) parts.push(T.aChange(T.date(change.at), change.down, euro(change.was), euro(d.price)));
   return parts.join(' ');
@@ -286,6 +315,16 @@ export function productFaqs(page, name, updated, lang = 'es', local = null) {
       faqs.push({ q: T.fqWhere(name), a: T.faWhere(rows.map((r) => `${storeName(r.store)} ${euro(r.price)}`).join(', '), date, local?.cp) });
     }
   }
+  const formats = formatsOf(page);
+  if (formats.length) {
+    const fmt = cheaperFormat(page) ?? (formats[0].ppu < d.ppu - 0.005 ? { ...formats[0], pct: Math.round((1 - formats[0].ppu / d.ppu) * 100) } : null);
+    faqs.push({
+      q: T.fqFormat(name),
+      a: fmt
+        ? T.faFormatYes(store, formatSize(fmt), euro(fmt.price), ppuOf(fmt), ppu, packSize(d), fmt.pct, word)
+        : T.faFormatNo(store, packSize(d), ppu, word, formats.slice(0, 3).map((f) => T.formatItem(formatSize(f), euro(f.price), ppuOf(f)))),
+    });
+  }
   if (ppu) faqs.push({ q: T.fqPpu(word), a: T.faPpu(ppu, store, euro(d.price)) });
   const change = lastChange(d);
   if (change) {
@@ -298,5 +337,11 @@ export function productFaqs(page, name, updated, lang = 'es', local = null) {
   const kcal = calories(d.info.nutrition, lang);
   if (kcal) faqs.push({ q: T.fqKcal(name), a: T.faKcal(kcal.kcal, kcal.per, store) });
   if (d.info.operator) faqs.push({ q: T.fqMaker(name), a: T.faMaker(store, clip(d.info.operator, 200)) });
+  if (d.info.usage) faqs.push({ q: T.fqUsage(name), a: T.faUsage(store, clip(d.info.usage, 600)) });
+  const ns = d.nutriScore && /^[A-E]$/.test(d.nutriScore) ? d.nutriScore : null;
+  if (ns) {
+    const fromOff = d.nutritionIndex?.source === 'openfoodfacts';
+    faqs.push({ q: T.fqNutriScore(name), a: T.faNutriScore(ns, fromOff ? 'Open Food Facts' : store, fromOff ? d.nutritionIndex.novaGroup : null) });
+  }
   return faqs;
 }

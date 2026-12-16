@@ -81,6 +81,9 @@ export default function AdInFeed({ variant = 'row' }) {
   const card = variant === 'card';
   const slot = card ? AD_CARD_SLOT : AD_FEED_SLOT;
   const near = useNearViewport(boxRef, !!slot);
+  // Alto fijo de la franja: 250 px (280 en móvil). Se mide al pedir el anuncio,
+  // que solo ocurre tras hidratar, y no cambia después.
+  const [h] = useState(() => (typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches ? 280 : 250));
   useEffect(() => {
     if (!slot || !near || !ref.current) return;
     pushAd();
@@ -100,11 +103,9 @@ export default function AdInFeed({ variant = 'row' }) {
         <ins
           ref={ref}
           className="adsbygoogle"
-          style={{ display: 'block' }}
+          style={{ display: 'block', width: '100%', height: `${h}px` }}
           data-ad-client={AD_CLIENT}
           data-ad-slot={slot}
-          data-ad-format="auto"
-          data-full-width-responsive="true"
         />
       )}
     </aside>
@@ -166,7 +167,10 @@ export function AdCompare() {
 // el hueco de los banners de bajadas/ofertas del catálogo (cmp-store-ad).
 // Reutiliza la unidad 320×100 del ranking. En desarrollo (localhost, donde
 // AdSense no sirve) sale un marcador.
-export function AdTop({ className = 'pd-ad' }) {
+// rect: variante 300×250 (ficha de producto, bajo el precio; antes 320×100 sobre
+// la foto). Reutiliza la unidad 300×250 de la ficha de tienda y se pide diferida.
+export function AdTop({ className = 'pd-ad', rect = false }) {
+  const boxRef = useRef(null);
   const insRef = useRef(null);
   const [mobile, setMobile] = useState(false);
   useEffect(() => {
@@ -177,10 +181,27 @@ export function AdTop({ className = 'pd-ad' }) {
     return () => mq.removeEventListener('change', on);
   }, []);
   const dev = import.meta.env.DEV;
+  const near = useNearViewport(boxRef, rect && mobile && !dev);
   useEffect(() => {
     if (dev || !mobile || !insRef.current) return;
+    if (rect && !near) return;
     pushAd();
-  }, [mobile]);
+  }, [mobile, near]);
+  if (rect) {
+    return (
+      <aside ref={boxRef} className={className} aria-label="Publicidad">
+        {mobile && (dev ? <span className="cmp-ad-ph" style={{ width: '300px', height: '250px' }}>Anuncio 300×250</span> : near && (
+          <ins
+            ref={insRef}
+            className="adsbygoogle"
+            style={{ display: 'inline-block', width: '300px', height: '250px' }}
+            data-ad-client={AD_CLIENT}
+            data-ad-slot={AD_STORE_SLOT}
+          />
+        ))}
+      </aside>
+    );
+  }
   return (
     <aside className={className} aria-label="Publicidad">
       {dev ? <span className="cmp-ad-ph">Anuncio 320×100</span> : mobile && (
@@ -297,11 +318,15 @@ export function withCardAds(cards, after = 2, keyPrefix = 'adc') {
 // Reparte los productos ya pintados metiendo un anuncio cada AD_FEED_ROWS filas
 // (de `cols` columnas), sin poner ninguno al final de la lista.
 export function withAds(cards, cols = 2, keyPrefix = 'ad') {
-  const every = Math.max(1, cols) * AD_FEED_ROWS;
+  // En móvil (2 columnas) la franja es más alta: una cada 4 filas (8 productos).
+  const every = Math.max(1, cols) * (cols <= 2 ? AD_FEED_ROWS + 1 : AD_FEED_ROWS);
+  // El primero, tras 2 filas (más gente lo ve); los siguientes, cada `every`.
+  const first = Math.max(1, cols) * 2;
   const out = [];
   cards.forEach((card, i) => {
     out.push(card);
-    if ((i + 1) % every === 0 && i < cards.length - 1) {
+    const n = i + 1;
+    if ((n === first || (n > first && (n - first) % every === 0)) && i < cards.length - 1) {
       out.push(<AdInFeed key={`${keyPrefix}${i}`} />);
     }
   });

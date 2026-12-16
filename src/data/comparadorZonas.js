@@ -143,6 +143,8 @@ export const REFERENCE_CP = {
   plusfresc: '08006', gadis: '15001', eljamon: '41001', hiperdino: '35001', hiperber: '03203',
 };
 
+// Zona de Consum del histórico de precios (la de referencia, Valencia).
+export const CONSUM_REFERENCE_ZONE = CONSUM_ZONE_BY_PROVINCE['46'];
 export const consumZone = (cp) => CONSUM_ZONE_BY_PROVINCE[cp.slice(0, 2)] ?? null;
 // Sin centro propio se usa el de referencia (12, Lleida), igual que la app.
 export const plusfrescCenter = (cp) => PLUSFRESC_CENTER_BY_CP[cp] ?? '12';

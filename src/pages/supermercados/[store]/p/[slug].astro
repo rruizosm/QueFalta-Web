@@ -3,8 +3,9 @@ import VisorImagen from '../../../../components/VisorImagen.astro';
 import Layout from '../../../../layouts/Layout.astro';
 import ZoneCompare from '../../../../components/comparador/ZoneCompare.jsx';
 import Ficha from '../../../../components/ficha/Ficha.jsx';
+import { historyBlock, priceHistory } from '../../../../components/ficha/HistorialPrecio.jsx';
 import { AdTop, AdWide } from '../../../../components/comparador/AdInFeed.jsx';
-import { devFichas, loadCatalanDetails, loadFullCatalogPages, loadGeneratedIds, loadOwnBrandPages, loadProductPages, relatedPages } from '../../../../lib/productoSeo.js';
+import { devFichas, loadCatalanDetails, loadFullCatalogPages, loadGeneratedIds, loadOwnBrandPages, loadProductPages, otherFormats, relatedPages } from '../../../../lib/productoSeo.js';
 import { fichaSlug, generatedKeys } from '../../../../lib/fichas.js';
 import { productCrumbs } from '../../../../lib/migas.js';
 import { categoryOfProduct } from '../../../../lib/categoriasSeo.js';
@@ -39,9 +40,10 @@ export async function getStaticPaths() {
   await loadGeneratedIds();
   const pages = [...eanPages, ...ownPages].filter((p) => fichaSlug(p.store, p.id));
   const names = uniqueProductNames(pages);
+  const formats = await Promise.all(pages.map((page) => otherFormats(page)));
   return pages.map((page, i) => ({
     params: { store: page.store === 'esclat' ? 'bonpreu' : page.store, slug: fichaSlug(page.store, page.id) },
-    props: { ...page, name: names[i], updated, related: relatedPages(page.kind ? ownPages : eanPages, page, 6) },
+    props: { ...page, name: names[i], updated, formats: formats[i], related: relatedPages(page.kind ? ownPages : eanPages, page, 6) },
   }));
 }
 
@@ -60,6 +62,8 @@ const seo = fichaSeo({ page, name, updated, crumbs, url, site: Astro.site });
 // Fichas que pinta la isla (ranking por CP) con su dirección limpia.
 const generated = generatedKeys([{ store, id }, ...same, ...similar, ...related]);
 const { info, nutritionIndex, ...light } = d;
+const history = priceHistory(page);
+const historyTop = history ? historyBlock(history, 'es') : undefined;
 ---
 
 <Layout
@@ -73,8 +77,13 @@ const { info, nutritionIndex, ...light } = d;
 >
   <Ficha page={page} name={name} updated={updated} category={category} crumbs={crumbs}>
     <AdWide slot="adWide" client:load />
-    <AdTop slot="adTop" client:load className="pd-ad pf-ad-top" />
-    <ZoneCompare slot="zone" client:idle product={light} page={{ kind: page.kind, ownBrand: page.ownBrand }} name={name} generated={generated} />
+    <AdTop slot="adTop" client:load className="pd-ad pf-ad-rect" rect />
+    <AdWide slot="adHistory" client:load />
+    <AdTop slot="adHistory" client:load className="pd-ad pf-ad-rect" rect />
+    <AdTop slot="adNutrition" client:load className="pd-ad pf-ad-rect" rect />
+    <AdWide slot="adCompare" client:load />
+    <AdTop slot="adCompare" client:load className="pd-ad pf-ad-rect" rect />
+    <ZoneCompare slot="zone" client:idle product={light} page={{ kind: page.kind, ownBrand: page.ownBrand, historyTop }} name={name} generated={generated} />
   </Ficha>
 
   <script>

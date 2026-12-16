@@ -267,6 +267,31 @@ export function catalogFoodIndex(store, nutrition, ctx = {}) {
   return info?.foodIndex ? info : null;
 }
 
+/**
+ * Índice con los datos de Open Food Facts ya guardados en la base de datos
+ * (mercadona_products.off_*, sync semanal): Nutri-Score oficial y NOVA. Los
+ * puntos por nutriente salen de la estimación con la tabla (`estimate`), si la
+ * hay. Sin Nutri-Score aplicable no hay índice (igual que fetchOffFoodIndex).
+ */
+export function storedOffFoodIndex({ grade, nova, additives, estimate = null }) {
+  const nutriScoreGrade = typeof grade === 'string' && /^[A-E]$/.test(grade) ? grade : null;
+  if (!nutriScoreGrade) return null;
+  const novaGroup = Number.isInteger(nova) && nova >= 1 && nova <= 4 ? nova : null;
+  const index = buildFoodIndex({ nutriScoreGrade, novaGroup });
+  if (!index) return null;
+  return {
+    source: 'openfoodfacts',
+    nutriScoreGrade,
+    novaGroup,
+    additives: (Array.isArray(additives) ? additives : []).map((code) => ({ code: String(code), name: null })),
+    foodIndex: {
+      ...index,
+      positivePoints: estimate?.foodIndex?.positivePoints ?? [],
+      negativePoints: estimate?.foodIndex?.negativePoints ?? [],
+    },
+  };
+}
+
 /* ───────────────────────── Open Food Facts ───────────────────────── */
 
 const OFF_FIELDS = [

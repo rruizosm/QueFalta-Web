@@ -4,7 +4,7 @@
 // páginas que se generan al compilar (con el CP de referencia de cada cadena).
 
 import { REFERENCE_CP, STORE_BY_KEY } from '../data/comparadorZonas.js';
-import { catalogFoodIndex } from './indiceAlimentario.js';
+import { catalogFoodIndex, storedOffFoodIndex } from './indiceAlimentario.js';
 import { DROP_COLS, hasDrops } from './bajadas.js';
 import { fichaSlug, hasCatalanFicha } from './fichas.js';
 import {
@@ -110,7 +110,8 @@ export function parseProductPath(pathname) {
 // Lo que publica cada cadena (ver MercaAppMobile/src/api/catalog.ts). Las
 // columnas `_ca` se piden además en catalán, donde existen.
 const DETAIL_COLS = {
-  mercadona: 'ean,category_name,ingredients,nutrition,gluten_free_label',
+  // Ficha completa y Open Food Facts: columnas del sync desde el 05-12-2026 (migración 20261205172556).
+  mercadona: 'ean,category_name,ingredients,allergens,origin,manufacturer,denomination:legal_name,conservation:storage_instructions,usage:usage_instructions,nutrition,off_nutriscore,off_nova,off_additives,off_nutriments,gluten_free_label,about:about_text',
   carrefour: 'ean,category_name,ingredients,allergens,nutrition,conservation,preparation,denomination,origin,operator,promo_name,promo_text,gluten_free_label',
   dia: 'brand,ean,category_name,description,ingredients,nutrition,conservation,preparation,denomination,operator,promo_name,promo_text,gluten_free_label',
   aldi: 'brand,ean,category_name,promo_name,gluten_free_label',
@@ -226,6 +227,23 @@ function mercadonaNutrition(value) {
   return lines.length ? lines.join('\n') : null;
 }
 
+const OFF_ROWS = [
+  ['fat', 'Grasas'], ['saturated_fat', '  de las cuales saturadas'], ['carbohydrates', 'Hidratos de carbono'],
+  ['sugars', '  de los cuales azúcares'], ['fiber', 'Fibra alimentaria'], ['proteins', 'Proteínas'], ['salt', 'Sal'],
+];
+const fmt = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+
+/** Tabla de Open Food Facts (jsonb por 100 g) → líneas de texto como las de las cadenas. */
+function offNutrition(n) {
+  if (!n || typeof n !== 'object') return null;
+  const lines = [];
+  const energy = [n.energy_kj != null ? `${fmt(n.energy_kj)} kJ` : null, n.energy_kcal != null ? `${fmt(n.energy_kcal)} kcal` : null].filter(Boolean);
+  if (energy.length) lines.push(`Valor energético ${energy.join(' / ')}`);
+  for (const [k, label] of OFF_ROWS) if (n[k] != null) lines.push(`${label} ${fmt(n[k])} g`);
+  // Una sola línea (p. ej. «0 kcal») no es una tabla: no se pinta.
+  return lines.length >= 2 ? ['Valores medios por 100 g', ...lines].join('\n') : null;
+}
+
 /**
  * Tabla nutricional a partir del texto de la cadena: cada línea «Nombre valor»
  * se separa en dos columnas. Lo que no encaja queda como encabezado (rows: null
@@ -253,24 +271,30 @@ export function toDetail(store, r, cp, lang = 'es') {
     const ca = lang === 'ca' ? r[`${col}_ca`] : null;
     return plainText(ca || r[col]);
   };
-  const nutrition = store === 'mercadona' ? mercadonaNutrition(r.nutrition) : pick('nutrition');
+  const ownNutrition = store === 'mercadona' ? mercadonaNutrition(r.nutrition) : pick('nutrition');
+  // Sin tabla de la cadena, la de Open Food Facts (guardada por el sync, ODbL).
+  const offTable = ownNutrition ? null : offNutrition(r.off_nutriments);
+  const nutrition = ownNutrition ?? offTable;
   const product = toProduct(store, r, cp, lang);
+  const ctx = { productName: r.display_name, categoryName: r.category_name, ingredients: plainText(r.ingredients) };
+  const estimate = ownNutrition
+    ? catalogFoodIndex(store, r.nutrition, ctx)
+    : offTable ? catalogFoodIndex('off', offTable, ctx) : null;
+  const offIndex = storedOffFoodIndex({ grade: r.off_nutriscore, nova: r.off_nova, additives: r.off_additives, estimate });
   return {
     ...product,
     brand: plainText(r.brand),
     category: plainText(r.category_name),
     ean: r.ean ? String(r.ean).trim() : null,
     storeUrl: storeProductUrl(store, r.store_url),
-    // Índice alimentario estimado con la tabla de la ficha (en castellano, como
-    // la app). En el navegador lo mejora Open Food Facts si conoce el EAN.
-    nutritionIndex: catalogFoodIndex(store, r.nutrition, {
-      productName: r.display_name, categoryName: r.category_name, ingredients: plainText(r.ingredients),
-    }),
+    // Índice alimentario: el de Open Food Facts guardado en la base de datos si
+    // hay Nutri-Score; si no, el estimado con la tabla de la ficha (como la app).
+    nutritionIndex: offIndex ?? estimate,
     glutenFree: r.gluten_free_label === true,
     promo: pick('promo_name'),
     // Bonpreu solo publica el texto en castellano: la oferta lo trae traducido.
     promoText: product.offer?.text || pick('promo_text'),
-    nutriScore: r.nutri_score ? String(r.nutri_score).trim().toUpperCase().slice(0, 1) : null,
+    nutriScore: r.nutri_score ? String(r.nutri_score).trim().toUpperCase().slice(0, 1) : (offIndex?.nutriScoreGrade ?? null),
     info: {
       description: pick('description') ?? pick('product_info'),
       denomination: pick('denomination'),
@@ -281,6 +305,11 @@ export function toDetail(store, r, cp, lang = 'es') {
       preparation: pick('preparation'),
       origin: pick('origin'),
       operator: pick('operator') ?? pick('manufacturer') ?? pick('supplier_name'),
+      usage: pick('usage'),
+      // Texto «Sobre este producto»: solo existe en castellano.
+      about: lang === 'es' ? plainText(r.about) : null,
+      // De dónde sale la tabla: la cadena o Open Food Facts (se cita la licencia).
+      nutritionSource: offTable ? 'openfoodfacts' : null,
     },
   };
 }

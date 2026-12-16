@@ -226,6 +226,10 @@ html.cmp-locked, html.cmp-locked body { overflow: hidden; }
 .cmp-grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
 /* Anuncio entre productos: ocupa una fila entera de la cuadrícula. */
 .cmp-ad-feed { grid-column: 1 / -1; min-height: 120px; overflow: hidden; text-align: center; }
+/* Franja entre productos: hueco reservado de 250 px (280 en móvil, para 300×250 /
+   336×280), igual al alto que se pide en AdInFeed.jsx, para que no salte. */
+.cmp-ad-feed:not(.cmp-ad-card) { min-height: 250px; }
+@media (max-width: 640px) { .cmp-ad-feed:not(.cmp-ad-card) { min-height: 280px; } }
 .cmp-card {
   position: relative; display: flex; flex-direction: column; overflow: hidden;
   border-radius: 20px; background: var(--surface); border: 1px solid var(--border);
@@ -1209,3 +1213,4 @@ a.cmp-btn { text-decoration: none; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 .cmp-btn[aria-disabled="true"]:hover, .cmp-btn[aria-disabled="true"]:active { transform: none; filter: none; }
+
