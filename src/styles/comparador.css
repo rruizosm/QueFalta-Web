@@ -1214,3 +1214,20 @@ a.cmp-btn { text-decoration: none; }
 }
 .cmp-btn[aria-disabled="true"]:hover, .cmp-btn[aria-disabled="true"]:active { transform: none; filter: none; }
 
+/* Catálogo de cada súper: al llegar a «Todos los productos» (título, buscador,
+   categorías y ordenar) la cabecera se queda fija bajo el navbar (64 px) y solo
+   se desplazan los productos. El fondo tapa las tarjetas que pasan por debajo. */
+.cmp-store .cmp-results-head {
+  position: sticky; top: 64px; z-index: 5;
+  margin-top: -26px; padding-top: 26px;
+  background: var(--qf-paper, var(--paper, #fff));
+}
+/* El navbar baja a 60 px por debajo de 1200 px (SiteNav.astro). */
+@media (max-width: 1200px) { .cmp-store .cmp-results-head { top: 60px; } }
+@media (max-width: 640px) {
+  .cmp-store .cmp-results-head { margin-top: -12px; padding-top: 12px; padding-bottom: 10px; }
+}
+.cmp-embedded .cmp-store .cmp-results-head { margin-top: -24px; padding-top: 24px; }
+@media (max-width: 640px) {
+  .cmp-embedded .cmp-store .cmp-results-head { margin-top: -14px; padding-top: 14px; }
+}
