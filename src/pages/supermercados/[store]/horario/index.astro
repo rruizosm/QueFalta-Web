@@ -1,0 +1,162 @@
+---
+// «Horario de <cadena>»: a qué hora abre y cierra en conjunto, hoy y el domingo,
+// y por provincia. Para las búsquedas genéricas («horario mercadona»), que
+// antes caían repartidas en cientos de fichas de tienda. Solo horarios
+// publicados (lib/tiendas.js); las cadenas sin horario por tienda no la tienen.
+import TiendasShell from '../../../../components/tiendas/TiendasShell.astro';
+import AvisoCadena from '../../../../components/tiendas/AvisoCadena.astro';
+import { STORES } from '../../../../data/comparadorZonas.js';
+import { hoyMadrid, loadTiendas } from '../../../../lib/tiendas.js';
+import { TIENDA_CADENAS, TIENDA_IDS } from '../../../../data/tiendasCadenas.js';
+import { franjasFrecuentes, horarioPath, tieneHorario } from '../../../../lib/horarioCadena.js';
+import { festivosPath } from '../../../../lib/festivosCadena.js';
+import { fechaCorta, fechaDia, fechaLarga, franja, lista, tiendas } from '../../../../lib/tiendasFormato.js';
+import '../../../../styles/tiendas.css';
+
+export function getStaticPaths() {
+  return TIENDA_IDS.filter((id) => tieneHorario(TIENDA_CADENAS[id])).map((store) => ({ params: { store } }));
+}
+
+const data = await loadTiendas(Astro.params.store);
+const { chain } = data;
+const { name } = chain;
+const today = hoyMadrid();
+const nf = (n) => n.toLocaleString('es-ES');
+const pct = (a, b) => (b > a * 200 ? 'menos del 1 %' : `${Math.min(Math.round((a / b) * 100), a === b ? 100 : 99)} %`);
+const area = chain.area ?? 'España';
+const total = data.stores.length;
+const habitual = chain.weeklyOnly;
+const basis = chain.hoursBasis ?? 'su horario habitual';
+const fr = (u) => franja([null, 'o', u[0], u[1], null, u[2], u[3]]);
+
+const { top, total: conHorario } = franjasFrecuentes(data.stores, 6);
+const main = top[0];
+const todayRows = data.stores.map((s) => s.hours.find((d) => d[0] === today)).filter(Boolean);
+const todayOpen = todayRows.filter((d) => d[1] === 'o').length;
+const { domingo } = data.hours;
+const sundayName = fechaDia(domingo.fecha).toLowerCase();
+const isTodaySunday = domingo.fecha === today;
+
+// Horas extremas de apertura y cierre entre las franjas habituales.
+const opens = data.stores.map((s) => s.hours.find((d) => d[1] === 'o' && d[2] && (!d[4] || d[4] === 'WEEKLY'))).filter(Boolean);
+const earliest = opens.reduce((m, d) => (d[2] < m ? d[2] : m), '23:59');
+const latest = opens.reduce((m, d) => { const c = d[6] ?? d[3]; return c > m && c !== '24:00' ? c : m; }, '00:00');
+
+const provinceRows = data.provinces
+  .map((p) => ({ p, usual: p.hours.top, sunday: p.hours.domingo }))
+  .filter((r) => r.usual)
+  .sort((a, b) => a.p.name.localeCompare(b.p.name, 'es'));
+const sundayProvinces = provinceRows.filter((r) => r.sunday.abren > 0).sort((a, b) => b.sunday.abren - a.sunday.abren);
+
+const segun = habitual ? ` según ${basis}` : '';
+const answer = main
+  ? `${main.tiendas === conHorario
+      ? `Todas las tiendas de ${name} ${habitual ? 'tienen como horario habitual' : 'abren'} ${fr(main.horario)}.`
+      : main.tiendas * 2 > conHorario
+        ? `La mayoría de las tiendas de ${name} ${habitual ? 'tienen como horario habitual' : 'abren'} ${fr(main.horario)}: ${nf(main.tiendas)} de ${nf(conHorario)} (${pct(main.tiendas, conHorario)}).`
+        : `El horario más repetido en ${name} es ${fr(main.horario)}, en ${nf(main.tiendas)} de ${nf(conHorario)} tiendas (${pct(main.tiendas, conHorario)}); el resto tiene otros horarios.`} ${todayRows.length && !habitual ? `Hoy, ${fechaDia(today).toLowerCase()}, abren ${nf(todayOpen)} de ${nf(total)}. ` : ''}${isTodaySunday ? '' : domingo.total ? `El ${sundayName} ${domingo.abren ? `abren ${nf(domingo.abren)} de ${nf(domingo.total)} tiendas con horario publicado${segun}` : `no abre ninguna tienda${segun}`}. ` : `Para el ${sundayName} aún no hay horario publicado. `}Comprobado el ${fechaCorta(today)} en su localizador oficial.`
+  : `${name} no ha publicado horario para la mayoría de sus tiendas.`;
+const logo = STORES.find((s) => s.key === chain.id)?.logo ?? `/stores/${chain.id === 'bonpreu' ? 'bonpreuesclat' : chain.id}.webp`;
+
+const faqs = [
+  ...(main ? [
+    { q: `¿Qué horario tiene ${name}?`, a: `El horario más repetido es ${fr(main.horario)}, en ${nf(main.tiendas)} de sus ${nf(conHorario)} tiendas con horario publicado. Cada tienda puede tener el suyo: búscala en el directorio.` },
+    { q: `¿A qué hora abre ${name}?`, a: `La mayoría abre a las ${main.horario[0].replace(/^0/, '')}. La más temprana, a las ${earliest.replace(/^0/, '')}.` },
+    { q: `¿A qué hora cierra ${name}?`, a: `La mayoría cierra a las ${(main.horario[3] ?? main.horario[1]).replace(/^0/, '')}. La que más tarde cierra lo hace a las ${latest.replace(/^0/, '')}.` },
+  ] : []),
+  ...(!isTodaySunday && domingo.total ? [{ q: `¿Abre ${name} el domingo?`, a: domingo.abren ? `El ${sundayName} abren ${nf(domingo.abren)} de ${nf(domingo.total)} tiendas con horario publicado${segun}${sundayProvinces.length ? `, sobre todo en ${lista(sundayProvinces.slice(0, 3).map((r) => r.p.name))}` : ''}.` : `El ${sundayName} no abre ninguna tienda${segun}.` }] : []),
+  ...(!chain.sinFestivos ? [{ q: `¿Abre ${name} en festivos?`, a: `Depende del festivo y de la tienda: lo vemos festivo a festivo con lo que publica ${name}.` }] : []),
+];
+const url = horarioPath(chain);
+const jsonld = [{
+  '@context': 'https://schema.org', '@type': 'WebPage', name: `Horario de ${name}`, url: `https://quefalta.es${url}`,
+  inLanguage: 'es', dateModified: today, speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#respuesta'] },
+}];
+---
+<TiendasShell
+  chain={chain}
+  rootClass="qt-zonas"
+  title={main ? `Horario de ${name}: a qué hora abre y cierra (${fechaCorta(today)}) | QuéFalta` : `Horario de ${name} | QuéFalta`}
+  description={main ? `${name} abre ${fr(main.horario)} en el ${pct(main.tiendas, conHorario)} de sus tiendas. Hoy, domingo y por provincia, con los datos de su localizador oficial.` : `Horario de las tiendas ${name} en ${area}.`}
+  heading={`Horario de ${name}`}
+  lead={`A qué hora abren y cierran las ${nf(total)} tiendas ${name} de ${area}${habitual ? `, según ${basis}` : ''}. Comprobado el ${fechaLarga(today)}.`}
+  checked={data.checked}
+  crumbs={[{ name: 'Tiendas', url: chain.base }, { name: 'Horario', url }]}
+  faqs={faqs}
+  faqTitle={`Horario de ${name}: preguntas`}
+  jsonld={jsonld}
+  noindex={!main}
+>
+  <div class="qf-intro">
+    <div class="qf-intro-row">
+      <img class="qf-chain-logo" src={logo} alt={`Logo de ${name}`} width="72" height="72" loading="eager" decoding="async" />
+      <p id="respuesta" class="qf-answer">{answer}</p>
+    </div>
+    <AvisoCadena chain={chain} today={today} />
+  </div>
+
+  {top.length > 0 && (
+    <section class="qt-panel">
+      <div class="qt-panel-head">
+        <p class="qt-kicker">Horarios más repetidos</p>
+        <h2 class="qt-h2">A qué hora abre y cierra {name}</h2>
+        <p class="qt-panel-lead">Horario habitual de cada tienda (el de sus días corrientes, sin domingos ni festivos). Abre la más temprana a las {earliest.replace(/^0/, '')} y cierra la más tardía a las {latest.replace(/^0/, '')}.</p>
+      </div>
+      <ul class="qt-rows">
+        {top.map((t) => <li><span>{fr(t.horario).replace(/^d/, 'D')}</span><span>{tiendas(t.tiendas)} · {pct(t.tiendas, conHorario)}</span></li>)}
+        {conHorario > top.reduce((n, t) => n + t.tiendas, 0) && <li><span>Otros horarios</span><span>{tiendas(conHorario - top.reduce((n, t) => n + t.tiendas, 0))}</span></li>}
+      </ul>
+    </section>
+  )}
+
+  {!isTodaySunday && domingo.total > 0 && (
+    <section class="qt-panel">
+      <div class="qt-panel-head">
+        <p class="qt-kicker">Domingo</p>
+        <h2 class="qt-h2">¿Abre {name} el {sundayName}?</h2>
+        <p class="qt-panel-lead">{domingo.abren ? `Abren ${nf(domingo.abren)} de ${nf(domingo.total)} tiendas con horario publicado${segun}.` : `No abre ninguna tienda${segun}.`} El horario de domingo depende de cada comunidad y municipio.</p>
+      </div>
+      {sundayProvinces.length > 0 && (
+        <ul class="qt-rows">
+          {sundayProvinces.slice(0, 12).map((r) => <li><span><a href={r.p.url}>{r.p.name}</a></span><span>{nf(r.sunday.abren)} de {nf(r.p.stores.length)}</span></li>)}
+        </ul>
+      )}
+    </section>
+  )}
+
+  {provinceRows.length > 1 && (
+    <section class="qt-panel">
+      <div class="qt-panel-head">
+        <p class="qt-kicker">Por provincia</p>
+        <h2 class="qt-h2">Horario de {name} en cada provincia</h2>
+        <p class="qt-panel-lead">El horario más repetido en las tiendas de cada provincia. Entra en la tuya para ver el de cada tienda.</p>
+      </div>
+      <ul class="qt-rows">
+        {provinceRows.map((r) => <li><span><a href={r.p.url}>{r.p.name}</a></span><span>{fr([r.usual.abre, r.usual.cierra, r.usual.abre2, r.usual.cierra2])}</span></li>)}
+      </ul>
+    </section>
+  )}
+
+  <section class="qt-panel">
+    <div class="qt-panel-head">
+      <p class="qt-kicker">Más</p>
+      <h2 class="qt-h2">Tiendas y festivos de {name}</h2>
+    </div>
+    <ul class="qt-rows">
+      <li><span><a href={chain.base}>Todas las tiendas {name}, por provincia y municipio</a></span><span>{nf(total)}</span></li>
+      {!chain.sinFestivos && <li><span><a href={festivosPath(chain)}>¿Abre {name} en festivos?</a></span><span>↗</span></li>}
+    </ul>
+    {chain.hoursNote && <p class="qt-text">{chain.hoursNote}</p>}
+  </section>
+</TiendasShell>
+
+<style>
+  .qf-intro { margin-bottom: clamp(44px, 5vw, 72px); }
+  .qf-intro-row { display: flex; gap: 20px; align-items: flex-start; }
+  .qf-chain-logo { flex: none; width: 72px; height: 72px; object-fit: contain; border-radius: 16px; background: #fff; border: 1px solid var(--sx-line); padding: 8px; box-sizing: border-box; }
+  .qf-answer { flex: 1; min-width: 0; margin: 0; font-size: 18px; line-height: 1.55; font-weight: 500; }
+  @media (max-width: 640px) {
+    .qf-intro-row { flex-direction: column; gap: 14px; }
+    .qf-chain-logo { width: 56px; height: 56px; border-radius: 12px; padding: 6px; }
+  }
+</style>

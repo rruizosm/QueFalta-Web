@@ -161,9 +161,12 @@ const open = ca ? (viewable ? (catalogsOnly ? "mira'ls pàgina a pàgina" : "mir
 const heading = ca
   ? (catalogsOnly ? `Catàlegs ${name}` : weeklyFlyer ? `Fullet ${name} d'aquesta setmana` : range || !MONTHLY.has(store) ? `Fullet ${name} vigent` : `Fullet ${name} ${/^[aeiou]/i.test(monthName) ? "d'" : 'de '}${monthName}`)
   : (catalogsOnly ? `Catálogos ${name}` : weeklyFlyer ? `Folleto ${name} de esta semana` : range || !MONTHLY.has(store) ? `Folleto ${name} vigente` : `Folleto ${name} de ${monthName}`);
+// «catálogo aldi» (4.400 impr. en 10 días) y «catalogo lidl» caían en esta
+// página con un título que no decía «catálogo»: posición 9, CTR ~0,1 %.
+const titleHeading = !ca && weeklyFlyer && !catalogsOnly ? heading.replace(/^Folleto /, 'Folleto y catálogo ') : heading;
 const pageTitle = catalogsOnly && catalogNames.length
   ? `${heading}: ${new Intl.ListFormat(lang, { type: 'conjunction' }).format(catalogNames)} | QuéFalta`
-  : `${heading.replace(/ de esta semana$/, ' esta semana')}${range ? ` (${range})` : ''} | QuéFalta`;
+  : `${titleHeading.replace(/ de esta semana$/, ' esta semana')}${range ? ` (${range})` : ''} | QuéFalta`;
 
 const offersLink = offersPagePath(store, lang);
 const T = ca ? {
@@ -191,7 +194,7 @@ const T = ca ? {
   disclaimer: `QuéFalta és una app independent, no afiliada a ${name}. El fullet i les marques són dels seus propietaris. Preus orientatius.`,
 } : {
   title: pageTitle,
-  description: `${validity ? `Folleto de ${name} vigente ${validity}` : `${heading.replace(/^Folleto /, 'El folleto de ').replace(/^Catálogos /, 'Los catálogos de ')}`}: ${open} y compara las rebajas de su catálogo.`,
+  description: `${validity ? `Folleto de ${name} vigente ${validity}` : `${heading.replace(/^Folleto /, 'El folleto de ').replace(/^Catálogos /, 'Los catálogos de ')}`}: ${open} y compara ${offers?.total ? `sus ${n(offers.total)} ofertas` : 'sus rebajas'} con el precio de todo su catálogo.`,
   crumbs: ['Inicio', 'Supermercados', name, 'Folleto'],
   h1: heading,
   lead: 'Vigente',

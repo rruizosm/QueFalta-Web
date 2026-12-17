@@ -20,6 +20,8 @@ const { chain } = data;
 const { name, base: BASE } = chain;
 const { province, stores } = city;
 const others = city.others.filter((o) => o.stores.length);
+// Con una sola tienda la página es noindex: la ficha dice lo mismo y competía con
+// ella en Google (17-12-2026, contenido a escala tras el spam update).
 const n = stores.length;
 const sunday = province.hours.domingo.fecha;
 // Una tienda sin fila ese día no está cerrada: no hay dato.
@@ -82,7 +84,7 @@ const faqs = noHours ? [
   crumbs={[{ name: 'Tiendas', url: BASE }, { name: province.name, url: province.url }, { name: city.name, url: city.url }]}
   faqs={faqs}
   faqTitle={`${name} en ${city.name}`}
-  noindex={n === 1 && others.length === 0}
+  noindex={n === 1}
 >
   <section class="qt-panel">
     <div class="qt-panel-head">

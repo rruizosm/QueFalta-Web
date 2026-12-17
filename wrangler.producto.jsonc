@@ -1,0 +1,20 @@
+// Worker que convierte las fichas antiguas /producto/<súper>/<id>/ en 301
+// (worker-producto/index.js). Sin ficheros propios: todo sale del origen.
+//  · Probar en local:  npx wrangler dev -c wrangler.producto.jsonc
+//  · Publicar:         npx wrangler deploy -c wrangler.producto.jsonc --env produccion
+{
+  "name": "quefalta-producto",
+  "main": "worker-producto/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  "env": {
+    "produccion": {
+      "name": "quefalta-producto-produccion",
+      "workers_dev": false,
+      "routes": [
+        { "pattern": "quefalta.es/producto/*", "zone_name": "quefalta.es" }
+      ]
+    }
+  }
+}

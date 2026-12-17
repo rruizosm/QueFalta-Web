@@ -10,7 +10,7 @@
 import Anuncio from './Anuncio.astro';
 import { loadPrecio } from '../../lib/preciosSeo.js';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
-import { euro, fechaLarga, UNIT_NAME } from '../../lib/preciosFormato.js';
+import { enFrase, euro, fechaLarga, UNIT_NAME } from '../../lib/preciosFormato.js';
 import { loadGeneratedIds } from '../../lib/productoSeo.js';
 import { productPath } from '../../lib/productoApi.js';
 
@@ -52,7 +52,7 @@ const unit = p ? UNIT_NAME[p.unit as keyof typeof UNIT_NAME] : '';
     </div>
     <p class="rk-note">
       Precios de referencia de la tienda online de cada cadena; pueden cambiar según tu zona.
-      Tabla completa y actualizada en <a href={`/precios/${p.slug}/`}>precios de {p.name.toLowerCase()}</a>.
+      Tabla completa y actualizada en <a href={`/precios/${p.slug}/`}>precios de {enFrase(p.name)}</a>.
     </p>
   </figure>
 ) : (

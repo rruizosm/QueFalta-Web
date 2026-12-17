@@ -6,6 +6,49 @@
 
 import { FESTIVOS, estadoTienda, fechaFestivo, resumenFestivo } from './festivos.js';
 import { fechaCorta, lista } from './tiendasFormato.js';
+import { avisoPara } from '../data/avisosCadena.js';
+
+/**
+ * ¿Se muestra el aviso de la cadena? Cuando no hay dato de tiendas o solo una
+ * minoría tiene horario especial publicado (Consum: 20 de 1.051 el 17-12).
+ */
+export const avisoCubre = (c) => c.verdict === 'none' || (c.verdict === 'special' && c.special < c.active * 0.6);
+
+/**
+ * Qué hace una cadena un festivo, en una frase corta (una fila de resumenFestivo).
+ * La usan la página de cada festivo y el resumen de Noticias, para que digan lo mismo.
+ */
+export function textoVeredicto(c, festivo, date, lang = 'es') {
+  const ca = lang === 'ca';
+  const n = (x) => x.toLocaleString(ca ? 'ca-ES' : 'es-ES');
+  const { open, closed, special, active } = c;
+  const hours = c.topHours ? (ca ? ` · el més habitual, ${c.topHours.value}` : ` · lo más habitual, ${c.topHours.value}`) : '';
+  const aviso = avisoCubre(c) ? avisoPara(c.chain.id, date) : null;
+  if (aviso) return ca ? `Anunciat per ${c.chain.name}: tanca a les ${aviso.closes}` : `Anunciado por ${c.chain.name}: cierra a las ${aviso.closes}`;
+  switch (c.verdict) {
+    case 'closed-all': return ca ? 'Tanca' : 'Cierra';
+    // En las vísperas basta con que cierren más tiendas de las que tienen horario
+    // especial (Eroski, Nochebuena 2026: 14 de 1.102): ahí no es «la mayoría».
+    case 'closed-most':
+      if (closed < active * 0.6) return ca ? `Tanquen ${n(closed)} de ${n(active)}; la resta, sense horari especial publicat` : `Cierran ${n(closed)} de ${n(active)}; el resto, sin horario especial publicado`;
+      return ca ? `Tanca la majoria (${n(closed)} de ${n(active)})` : `Cierra la mayoría (${n(closed)} de ${n(active)})`;
+    case 'open-all': return (ca ? 'Obre' : 'Abre') + hours;
+    case 'open-most': return (ca ? `Obre la majoria (${n(open)} de ${n(active)})` : `Abre la mayoría (${n(open)} de ${n(active)})`) + hours;
+    case 'partial': return ca ? `Només ho ha publicat per a ${n(c.confirmed)} de ${n(active)} botigues: obren ${n(open)} i tanquen ${n(closed)}` : `Solo lo ha publicado para ${n(c.confirmed)} de ${n(active)} tiendas: abren ${n(open)} y cierran ${n(closed)}`;
+    case 'mixed': return ca ? `Obren ${n(open)} i tanquen ${n(closed)} de ${n(active)}` : `Abren ${n(open)} y cierran ${n(closed)} de ${n(active)}`;
+    case 'special': return (ca ? `Horari especial a ${n(special)} de ${n(active)}` : `Horario especial en ${n(special)} de ${n(active)}`) + hours;
+    default:
+      if (festivo.kind === 'vispera') return ca ? 'Sense horari especial publicat' : 'Sin horario especial publicado';
+      if (c.chain.sinFestivos) return ca ? 'No publica l’horari dels festius' : 'No publica el horario de los festivos';
+      return ca ? 'Encara no l’ha publicat' : 'Aún no lo ha publicado';
+  }
+}
+
+/** «el 23 nov»: fecha de la fuente de un aviso. */
+const fechaFuente = (aviso) => fechaCorta(aviso.source.date);
+
+/** «cierra a las 18:00 en todas sus tiendas (nota de prensa del 23 nov)». */
+export const fraseAviso = (aviso) => `cierra a las ${aviso.closes} en ${aviso.scope} (${aviso.source.label} del ${fechaFuente(aviso)})`;
 
 /** URL de la página de una cadena. */
 export const festivosPath = (chain) => `/supermercados/${chain.id}/festivos/`;
@@ -35,7 +78,7 @@ export function festivosDeCadena(dir, today) {
     .map((festivo) => {
       const resumen = resumenFestivo([dir], festivo, today);
       const c = resumen.chains[0];
-      return c ? { festivo, date: resumen.date, c } : null;
+      return c ? { festivo, date: resumen.date, c, aviso: avisoPara(dir.chain.id, resumen.date) } : null;
     })
     .filter(Boolean)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -70,9 +113,10 @@ export function queHace(row) {
   const { c, festivo } = row;
   const { open, closed, special, active } = c;
   const horas = c.topHours ? ` · lo más habitual, ${c.topHours.value}` : '';
+  if (row.aviso && avisoCubre(c)) return `Anunciado por ${c.chain.name}: cierra a las ${row.aviso.closes}`;
   switch (c.verdict) {
     case 'closed-all': return 'Cierra';
-    case 'closed-most': return `Cierra la mayoría (${nf(closed)} de ${nf(active)})`;
+    case 'closed-most': return closed < active * 0.6 ? `Cierran ${nf(closed)} de ${nf(active)}; el resto, sin horario especial publicado` : `Cierra la mayoría (${nf(closed)} de ${nf(active)})`;
     case 'open-all': return `Abre${horas}`;
     case 'open-most': return `Abre la mayoría (${nf(open)} de ${nf(active)})${horas}`;
     case 'partial': return `Solo publicado para ${nf(c.confirmed)} de ${nf(active)} tiendas: abren ${nf(open)} y cierran ${nf(closed)}`;
@@ -104,7 +148,8 @@ function predicado(row) {
 /** Respuesta directa del principio de la página. */
 export function respuesta(name, rows, today) {
   const festivos = rows.filter((r) => r.festivo.kind === 'festivo');
-  const hechos = rows.filter(publicado).map((r) => `${enEl(r.festivo)} ${predicado(r)}`);
+  const hechos = rows.filter((r) => publicado(r) || r.aviso)
+    .map((r) => `${enEl(r.festivo)} ${r.aviso && avisoCubre(r.c) ? fraseAviso(r.aviso) : predicado(r)}`);
   const pendientes = festivos.filter((r) => !publicado(r) && !r.c.chain.sinFestivos).map((r) => r.festivo.es.name);
   const comprobado = `Comprobado el ${fechaCorta(today)} en su localizador oficial.`;
   if (!hechos.length) {
@@ -124,6 +169,21 @@ export function resumenCorto(name, row) {
   const { c } = row;
   const cierra = c.verdict === 'closed-all' || c.verdict === 'closed-most';
   return `${enEl(row.festivo)} ${cierra ? `cierran ${nf(c.closed)}` : `abren ${nf(c.open)}`} de ${nf(c.active)} tiendas ${name}`;
+}
+
+/**
+ * Festivos y vísperas nacionales de las próximas semanas, para el texto de los
+ * enlaces desde las tiendas: «Nochebuena, Navidad y Nochevieja».
+ */
+export function proximosFestivos(today, dias = 30, max = 3) {
+  const limit = new Date(Date.parse(`${today}T12:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);
+  return lista(FESTIVOS
+    .filter((f) => !f.regions)
+    .map((f) => ({ f, date: fechaFestivo(f, today) }))
+    .filter(({ date }) => date <= limit)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, max)
+    .map(({ f }) => f.es.name));
 }
 
 export { fechaFestivo };

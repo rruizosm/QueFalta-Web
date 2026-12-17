@@ -11,6 +11,7 @@ import { folletoRange, loadFolleto } from '../../lib/folleto.js';
 import { flyerPagePath } from '../../lib/folletos.js';
 import { categoryLinks, categoryPath, devCategoryStores, loadCategorias } from '../../lib/categoriasSeo.js';
 import ResumenSemana from '../../components/ofertas/ResumenSemana.astro';
+import { fetchHistorySummary, hasHistory } from '../../lib/historicoPrecios.js';
 import { collectionSchema, count, loadResumen, longDate, monthYear } from '../../lib/resumenCadena.js';
 import '../../styles/productos.css';
 import '../../styles/comparador.css';
@@ -68,15 +69,24 @@ const categoryGroups = [...categories.reduce((m, c) => m.set(c.parent ?? '', [..
 // /ofertas/, que es donde está el banner con el enlace al visor oficial.
 const bonpreuRange = storeKey === 'esclat' ? folletoRange((await loadFolleto()).validity, 'es') : null;
 // El resto lleva el mes, como se busca («catálogo Carrefour diciembre 2026»).
+// «catálogo lidl/aldi» salía en posición 8–9 con CTR ~0,1 % (GSC 06–15 dic): el
+// título dice ahora lo que solo da esta página, cuántos productos con precio y
+// que cada uno lleva su historial (lib/historicoPrecios.js).
+const productCount = new Set(categories.flatMap((c) => (c.items ?? []).map((i) => i.id))).size;
+const history = hasHistory(storeKey) ? (await fetchHistorySummary().catch(() => new Map())).get(storeKey) : null;
+// El número de productos va en la descripción: en el título lo alargaba más
+// allá de lo que Google muestra.
 const pageTitle = bonpreuRange
   ? `Catálogo Bonpreu Esclat con precios y ofertas (${bonpreuRange}) | QuéFalta`
-  : `Catálogo ${storeKey === 'esclat' ? 'Bonpreu Esclat' : store.name} ${monthYear(updated)}: ${resumen.offers ? 'precios y ofertas' : 'productos y precios'} | QuéFalta`;
+  : history?.products >= 100
+    ? `Catálogo ${store.name} con precios${resumen.offers ? ', ofertas' : ''} e historial (${monthYear(updated)}) | QuéFalta`
+    : `Catálogo ${storeKey === 'esclat' ? 'Bonpreu Esclat' : store.name} ${monthYear(updated)}: ${resumen.offers ? 'precios y ofertas' : 'productos y precios'} | QuéFalta`;
 const weekFigures = [
   resumen.offers && `${count(resumen.offers.total)} ofertas`,
   resumen.drops && `${count(resumen.drops.total)} bajadas de precio`,
 ].filter(Boolean).join(' y ');
 const pageDescription = weekFigures
-  ? `Catálogo de ${store.name} con precios a ${longDate(updated)}: ${weekFigures} esta semana. Por secciones y con buscador, gratis y sin registro.`
+  ? `${productCount >= 100 ? `Precio de los ${count(productCount)} productos de ${store.name}` : `Catálogo de ${store.name} con precios`} a ${longDate(updated)}, ${weekFigures} esta semana${history?.products >= 100 ? ' y el historial de cada precio' : ''}. Por secciones y con buscador, gratis y sin registro.`
   : store.description;
 const catalogHeading = store.catalogHeading ?? `Catálogo${hasOffers ? ' y ofertas' : ''} de ${store.name}`;
 // Pregunta «¿dónde veo el catálogo?» (la que hace quien llega desde Google),

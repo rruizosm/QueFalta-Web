@@ -15,3 +15,15 @@ export const fechaLarga = (iso) => parse(iso).toLocaleDateString('es-ES', { day:
 
 /** "noviembre 2026" */
 export const mesAnio = (iso) => parse(iso).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(' de ', ' ');
+
+/**
+ * Nombre del producto dentro de una frase («precio de roscón de Reyes»): en
+ * minúscula salvo los nombres propios. Si la primera palabra es una marca
+ * («Coca-Cola») se deja tal cual; si hay un nombre propio después («Galletas
+ * María», «Roscón de Reyes»), solo baja la inicial.
+ */
+export function enFrase(name) {
+  const [first] = name.split(' ');
+  if (/[A-Z]/.test(first.slice(1))) return name;
+  return /[A-Z]/.test(name.slice(1)) ? name.charAt(0).toLowerCase() + name.slice(1) : name.toLowerCase();
+}

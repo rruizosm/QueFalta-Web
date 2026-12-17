@@ -3,9 +3,11 @@
 // Solo cuenta lo que la cadena ha publicado para cada fecha. Sin nada publicado,
 // noindex (y fuera del sitemap) hasta que lo publique.
 import TiendasShell from '../../../../components/tiendas/TiendasShell.astro';
+import AvisoCadena from '../../../../components/tiendas/AvisoCadena.astro';
+import { STORES } from '../../../../data/comparadorZonas.js';
 import { loadTiendas, hoyMadrid } from '../../../../lib/tiendas.js';
 import { TIENDA_CADENAS, TIENDA_IDS } from '../../../../data/tiendasCadenas.js';
-import { enEl, festivoPath, festivosDeCadena, festivosPath, festivosTitulo, publicado, queHace, respuesta, resumenCorto, tieneFestivos } from '../../../../lib/festivosCadena.js';
+import { avisoCubre, enEl, festivoPath, festivosDeCadena, festivosPath, festivosTitulo, publicado, queHace, respuesta, resumenCorto, tieneFestivos } from '../../../../lib/festivosCadena.js';
 import { fechaCorta, fechaDia, fechaLarga, lista } from '../../../../lib/tiendasFormato.js';
 import '../../../../styles/tiendas.css';
 
@@ -26,6 +28,8 @@ const answer = rows.length
   ? respuesta(name, rows, today)
   : `${name} todavía no ha publicado el horario de los próximos festivos. Lo comprobamos a diario en su localizador oficial.`;
 const nombres = festivosTitulo(rows);
+// Bonpreu i Esclat: la ruta es «bonpreu» y el logo, «bonpreuesclat».
+const logo = STORES.find((s) => s.key === chain.id)?.logo ?? `/stores/${chain.id === 'bonpreu' ? 'bonpreuesclat' : chain.id}.webp`;
 
 // Por provincia: los festivos (no vísperas) que la cadena ha publicado para casi
 // todas sus tiendas. Con datos parciales, una provincia sin publicar parecería cerrada.
@@ -47,7 +51,11 @@ const faqs = [
     q: `¿Abre ${name} ${enEl(r.festivo)}?`,
     a: `${fechaDia(r.date)}: ${queHace(r).charAt(0).toLowerCase()}${queHace(r).slice(1)}. ${fuente}`,
   })),
-  ...rows.filter((r) => !publicado(r) && r.festivo.kind === 'festivo').slice(0, 2).map((r) => ({
+  ...rows.filter((r) => r.aviso && avisoCubre(r.c)).map((r) => ({
+    q: `¿A qué hora cierra ${name} ${enEl(r.festivo)}?`,
+    a: `${fechaDia(r.date)}: ${name} ha anunciado que cierra a las ${r.aviso.closes} en ${r.aviso.scope} (${r.aviso.source.label} del ${fechaCorta(r.aviso.source.date)}). Cuando lo publique tienda a tienda en su localizador, lo verás aquí.`,
+  })),
+  ...rows.filter((r) => !publicado(r) && !r.aviso && r.festivo.kind === 'festivo').slice(0, 2).map((r) => ({
     q: `¿Abre ${name} ${enEl(r.festivo)}?`,
     a: chain.sinFestivos
       ? `${name} no publica en su localizador el horario de los festivos, así que no lo sabemos. Confírmalo con tu tienda antes de ir.`
@@ -74,7 +82,7 @@ const jsonld = [{
   speakable: { '@type': 'SpeakableSpecification', cssSelector: ['#respuesta'] },
 }];
 const title = nombres
-  ? `¿Abre ${name} en festivos? ${capital(nombres)} | QuéFalta`
+  ? `¿Abre ${name} en festivos? Apertura en ${nombres} | QuéFalta`
   : `¿Abre ${name} en festivos? Apertura y horarios | QuéFalta`;
 const destacados = published.filter((r) => r.festivo.kind === 'festivo' && !r.festivo.regions && r.c.verdict !== 'partial').slice(0, 2);
 const description = destacados.length
@@ -95,7 +103,13 @@ const description = destacados.length
   jsonld={jsonld}
   noindex={noindex}
 >
-  <p id="respuesta" class="qf-answer">{answer}</p>
+  <div class="qf-intro">
+    <div class="qf-intro-row">
+      <img class="qf-chain-logo" src={logo} alt={`Logo de ${name}`} width="72" height="72" loading="eager" decoding="async" />
+      <p id="respuesta" class="qf-answer">{answer}</p>
+    </div>
+    <AvisoCadena chain={chain} today={today} />
+  </div>
 
   {rows.length > 0 && (
     <section class="qt-panel">
@@ -168,7 +182,15 @@ const description = destacados.length
 </TiendasShell>
 
 <style>
-  .qf-answer { margin: 0 0 8px; max-width: 760px; font-size: 18px; line-height: 1.55; font-weight: 500; }
+  /* Logo + respuesta a todo el ancho; el aviso debajo y aire antes de la primera tabla. */
+  .qf-intro { margin-bottom: clamp(44px, 5vw, 72px); }
+  .qf-intro-row { display: flex; gap: 20px; align-items: flex-start; }
+  .qf-chain-logo { flex: none; width: 72px; height: 72px; object-fit: contain; border-radius: 16px; background: #fff; border: 1px solid var(--sx-line); padding: 8px; box-sizing: border-box; }
+  .qf-answer { flex: 1; min-width: 0; margin: 0; font-size: 18px; line-height: 1.55; font-weight: 500; }
+  @media (max-width: 640px) {
+    .qf-intro-row { flex-direction: column; gap: 14px; }
+    .qf-chain-logo { width: 56px; height: 56px; border-radius: 12px; padding: 6px; }
+  }
   .qf-table-wrap { overflow-x: auto; margin-top: 18px; }
   .qf-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--sx-fg); font-size: 15px; }
   .qf-table th, .qf-table td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--sx-line); vertical-align: top; }

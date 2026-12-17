@@ -1,0 +1,36 @@
+---
+// Horario de festivos anunciado por la propia cadena (data/avisosCadena.js),
+// con enlace a su fuente. Cada fecha es una fila con data-date: el armazón
+// (data-calendar) oculta en el navegador las que ya han pasado, aunque la web
+// no se haya recompilado. Todo el bloque desaparece tras la última.
+import { avisosProximos } from '../../data/avisosCadena.js';
+import { fechaCorta, fechaDia } from '../../lib/tiendasFormato.js';
+
+const { chain, today, store = null, tz = 'Europe/Madrid' } = Astro.props;
+const avisos = avisosProximos(chain.id, today, 21, store);
+const last = (a) => a.dates[a.dates.length - 1];
+---
+{avisos.map((a) => (
+  <div data-calendar={tz}>
+    <div class="qf-aviso" data-date={last(a)}>
+      <p class="qt-kicker">Aviso oficial de {chain.name}</p>
+      <ul class="qf-aviso-days" data-calendar={tz}>
+        {a.dates.map((d) => <li data-date={d}>{fechaDia(d)}: cierra a las <strong>{a.closes}</strong></li>)}
+      </ul>
+      <p class="qf-aviso-text">
+        Horario anunciado por {chain.name} para {a.scope}.
+        <a href={a.source.url} target="_blank" rel="noopener">Ver su {a.source.label} ({fechaCorta(a.source.date)}) ↗</a>
+      </p>
+      {store && <p class="qf-aviso-note">Es el horario general de la cadena; si esta tienda publica otro para ese día, lo verás en su horario.</p>}
+    </div>
+  </div>
+))}
+
+<style>
+  .qf-aviso { margin: 18px 0 0; padding: 14px 16px; border: 1px solid var(--sx-line); background: var(--sx-beige); border-radius: 12px; }
+  .qf-aviso .qt-kicker { margin: 0 0 6px; }
+  .qf-aviso-days { margin: 0 0 6px; padding: 0; list-style: none; font-size: 16px; line-height: 1.5; }
+  .qf-aviso-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--sx-muted); }
+  .qf-aviso-text a { margin-left: 4px; white-space: nowrap; }
+  .qf-aviso-note { margin: 6px 0 0; font-size: 13px; color: var(--sx-muted); }
+</style>

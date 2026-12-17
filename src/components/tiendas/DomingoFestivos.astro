@@ -4,11 +4,14 @@
 // en el navegador (data-calendar del armazón).
 import { domingoYFestivos, zonaTienda } from '../../lib/tiendas.js';
 import { fechaDia, textoDia } from '../../lib/tiendasFormato.js';
+import { festivosPath, proximosFestivos } from '../../lib/festivosCadena.js';
+import AvisoCadena from './AvisoCadena.astro';
 
 const { stores, city, today, single = false } = Astro.props;
 const dates = domingoYFestivos(stores, today);
 const { name, sinFestivos } = stores[0].chain;
 const tz = zonaTienda(stores[0]);
+const proximos = proximosFestivos(today);
 
 function resumen({ days }) {
   if (single) return days[0].day ? textoDia(days[0].day) : 'Sin horario publicado todavía';
@@ -45,5 +48,6 @@ function resumen({ days }) {
       </li>
     ))}
   </ul>
-  {!sinFestivos && <p class="qt-text"><a href="/supermercados/abiertos/">Qué supermercados abren en Navidad, Año Nuevo y Reyes</a>, cadena a cadena.</p>}
+  <AvisoCadena chain={stores[0].chain} today={today} store={single ? stores[0] : null} tz={tz} />
+  {!sinFestivos && <p class="qt-text"><a href={festivosPath(stores[0].chain)}>¿Abre {name} en {proximos || 'festivos'}?</a> Festivo a festivo, en todas sus tiendas. También: <a href="/supermercados/abiertos/">qué supermercados abren en Navidad, Año Nuevo y Reyes</a>, cadena a cadena.</p>}
 </section>

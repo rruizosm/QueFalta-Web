@@ -9,6 +9,11 @@ import { cerca, distancia, horarioHabitual, loadTiendas, NEAR_KM, nextSunday, no
 import { diasVisibles } from '../../../../../../lib/tiendasSemana.js';
 import { SERVICIOS, TIENDA_IDS } from '../../../../../../data/tiendasCadenas.js';
 import { avisoEstado, fechaCorta, fechaDia, fechaLarga, franja, fraseDia } from '../../../../../../lib/tiendasFormato.js';
+import { festivosPath, proximosFestivos } from '../../../../../../lib/festivosCadena.js';
+import AvisoCadena from '../../../../../../components/tiendas/AvisoCadena.astro';
+import { avisosProximos } from '../../../../../../data/avisosCadena.js';
+import { abiertasCerca, calendarioReal, comparaProvincia, horarioPath, tieneHorario } from '../../../../../../lib/horarioCadena.js';
+import { lista, textoDia } from '../../../../../../lib/tiendasFormato.js';
 
 export async function getStaticPaths() {
   const all = await Promise.all(TIENDA_IDS.map((id) => loadTiendas(id)));
@@ -47,6 +52,23 @@ const sundayDay = weekHours.find((d) => d[0] === sunday);
 const closedDays = weekHours.filter((d) => d[1] === 'c');
 
 const noHours = !!chain.noHours;
+
+// Lo que solo esta ficha puede decir: su horario frente a las demás tiendas de
+// la cadena en la provincia y, si cierra el domingo, qué abre cerca.
+const cmp = tieneHorario(chain) ? comparaProvincia(store) : null;
+const cmpText = cmp && (() => {
+  const de = `de los ${cmp.total} ${brand} de ${province.name}`;
+  if (cmp.igual === cmp.total) return `Todas las tiendas ${de} tienen este mismo horario habitual.`;
+  const partes = [];
+  if (cmp.abrenAntes) partes.push(`${cmp.abrenAntes} ${cmp.abrenAntes === 1 ? 'abre' : 'abren'} antes`);
+  if (cmp.cierranDespues) partes.push(`${cmp.cierranDespues} ${cmp.cierranDespues === 1 ? 'cierra' : 'cierran'} más tarde`);
+  const base = cmp.igual > 1 ? `${cmp.igual} ${de} (esta incluida) tienen este mismo horario.` : `Es la única tienda ${de} con este horario.`;
+  return `${base}${partes.length ? ` De las demás, ${lista(partes)}.` : ''}`;
+})();
+const sundayOwn = calendarioReal(chain) ? store.hours.find((d) => d[0] === sunday) : null;
+const sundayOpenProv = sundayOwn ? province.stores.filter((s) => s.hours.some((d) => d[0] === sunday && d[1] === 'o')).length : 0;
+const sundayClosed = sundayOwn?.[4] === 'T' ? 'está cerrada temporalmente' : 'no abre';
+const abiertasDomingo =sundayOwn && sundayOwn[1] === 'c' ? abiertasCerca(store, data, sunday) : [];
 const faqs = noHours ? [
   { q: `¿Qué horario tiene ${name}?`, a: `${brand} no publica el horario de sus tiendas en su localizador, así que no lo mostramos. Confírmalo con la tienda antes de ir.` },
   { q: `¿Dónde está ${name}?`, a: `En ${store.address}, ${store.cp} ${store.city} (${province.name}).` },
@@ -55,6 +77,12 @@ const faqs = noHours ? [
   ...(notice ? [{ q: store.status === 'new_opening' ? `¿Cuándo abre ${name}?` : `¿Está cerrado ${name}?`, a: `${notice}, según el localizador oficial de ${brand}.` }] : []),
   ...(store.originalHours ? [{ q: `¿Qué horario publica ${brand} para esta tienda?`, a: `El texto original es: «${store.originalHours}». ${chain.rollingHours ? 'Consulta el calendario publicado para cada día; no repetimos esos horarios en semanas posteriores.' : 'Solo asignamos horas a los días indicados expresamente; los demás y los festivos quedan sin confirmar.'}` }] : []),
   ...(usual && !chain.partialHours ? [{ q: `¿A qué hora abre y cierra ${name}?`, a: `Su horario habitual es ${franja([null, 'o', usual[0], usual[1], null, usual[2], usual[3]])}. Consulta el horario de esta semana para cada día. ${chain.sinFestivos ? `${brand} no publica el horario de los festivos.` : 'Los domingos y festivos puede cambiar.'}` }] : []),
+  ...avisosProximos(chain.id, today, 21, store).flatMap((a) => a.dates
+    .filter((d) => !store.hours.some((h) => h[0] === d && h[4]))
+    .map((d) => ({
+      q: `¿A qué hora cierra ${name} el ${fechaDia(d).toLowerCase()}?`,
+      a: `${brand} ha anunciado que ese día cierra a las ${a.closes} en ${a.scope} (${a.source.label} del ${fechaCorta(a.source.date)}). Es el horario general de la cadena: si esta tienda publica otro, lo verás en su horario.`,
+    }))),
   { q: `¿Abre ${name} el domingo?`, a: sundayDay ? `${chain.weeklyOnly ? `Según ${chain.hoursBasis ?? 'el horario habitual'}: el` : 'El'} ${fechaDia(sunday).toLowerCase()} ${fraseDia(sundayDay)}.` : `${brand} aún no ha publicado el horario del ${fechaDia(sunday).toLowerCase()}.` },
   ...(closedDays.length ? [{ q: `¿Qué días cierra ${name} ${rolling ? 'los próximos días' : 'esta semana'}?`, a: `Del ${fechaLarga(week[0])} al ${fechaLarga(week[6])}, los cierres publicados son: ${closedDays.map((d) => fechaDia(d[0]).toLowerCase()).join(', ')}.` }] : []),
   { q: `¿Dónde está ${name}?`, a: `En ${store.address}, ${store.cp} ${store.city} (${province.name}).` },
@@ -105,10 +133,13 @@ const jsonld = [{
       {chain.showOriginalHours && !store.originalHours && <p class="qt-text">La fuente oficial no publica un horario para esta tienda. Confírmalo antes de desplazarte.</p>}
       {store.originalHoursNeedsReview && <p class="qt-text">El texto de la fuente contiene un horario que no podemos interpretar con seguridad. Confírmalo con la tienda antes de ir.</p>}
       <div style="margin-top: 18px"><HoyAbre store={store} big /></div>
+      <AvisoCadena chain={chain} today={today} store={store} tz={zonaTienda(store)} />
       {notice && <p class="qt-text">{notice}.</p>}
       <HorarioSemana store={store} today={today} />
       <p class="qt-text">{rolling ? 'Hoy y los seis días siguientes; se actualiza solo cada día.' : 'De lunes a domingo, la semana que ha publicado la cadena. Se actualiza solo.'} Los días sin datos figuran como «Sin horario publicado».</p>
       {!chain.rollingHours && <p class="qt-text">{chain.hoursNote ?? `Horarios publicados por ${brand}. Un día sin dato no significa que la tienda abra o cierre.`}</p>}
+      {tieneHorario(chain) && !cmpText && <p class="qt-text"><a href={horarioPath(chain)}>Horario de {chain.name} en todas sus tiendas</a>.</p>}
+      {!chain.sinFestivos && <p class="qt-text"><a href={festivosPath(chain)}>¿Abre {brand} en {proximosFestivos(today) || 'festivos'}?</a> Lo que ha publicado para todas sus tiendas, festivo a festivo.</p>}
       <AdStore client:load />
     </section>
     )}
@@ -131,6 +162,40 @@ const jsonld = [{
       </div>
     </section>
   </div>
+
+  {(cmpText || sundayOwn) && (
+    <section class="qt-panel">
+      <div class="qt-panel-head">
+        <p class="qt-kicker">En su provincia</p>
+        <h2 class="qt-h2">Esta tienda frente a los demás {brand} de {province.name}</h2>
+      </div>
+      <div class="qt-cols">
+        {cmpText && (
+          <div>
+            <h3 class="qt-card-title">Horario habitual: {franja([null, 'o', ...cmp.horario.slice(0, 2), null, ...cmp.horario.slice(2)])}</h3>
+            <p class="qt-text">{cmpText} <a href={horarioPath(chain)}>Horario de {chain.name} en todas sus tiendas</a>.</p>
+          </div>
+        )}
+        {sundayOwn && (
+          <div>
+            <h3 class="qt-card-title">{fechaDia(sunday)}: {sundayOwn[1] === 'o' ? 'abre' : sundayOwn[1] === 'c' ? 'cierra' : textoDia(sundayOwn).toLowerCase()}</h3>
+            {sundayOwn[1] === 'o' ? (
+              <p class="qt-text">Esta tienda {fraseDia(sundayOwn)}. {sundayOpenProv > 1 ? `Es una de las ${sundayOpenProv} tiendas ${brand} de ${province.name} que abren ese día.` : `Es la única tienda ${brand} de ${province.name} que abre ese día.`}</p>
+            ) : abiertasDomingo.length ? (
+              <>
+                <p class="qt-text">Esta tienda {sundayClosed} ese día. Supermercados a menos de 5 km que han publicado que abren:</p>
+                <ul class="qt-rows" style="margin-top: 14px">
+                  {abiertasDomingo.map((s) => <li><span><a href={s.url}>{s.brand}, {s.address}</a> <small>({distancia(s.km)})</small></span><span>{textoDia(s.day)}</span></li>)}
+                </ul>
+              </>
+            ) : (
+              <p class="qt-text">Esta tienda {sundayClosed} ese día, y ningún supermercado a menos de 5 km ha publicado que abra. Solo contamos las cadenas que publican su horario fecha a fecha.</p>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  )}
 
   <section class="qt-panel">
     <div class="qt-cols">

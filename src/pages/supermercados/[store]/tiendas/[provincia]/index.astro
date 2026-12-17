@@ -76,7 +76,7 @@ const faqs = [
       {province.cities.map((c) => (
         <article class="qt-card qt-card-link qt-tile">
           <div>
-            <h3 class="qt-card-title"><a href={c.url}>{c.name}</a></h3>
+            <h3 class="qt-card-title"><a href={c.link}>{c.name}</a></h3>
             <p class="qt-card-meta">{tiendas(c.stores.length)}</p>
           </div>
           <span class="qt-arrow" aria-hidden="true">↗</span>
@@ -99,7 +99,7 @@ const faqs = [
       <div>
         <h3 class="qt-card-title">Localidades con más tiendas</h3>
         <ul class="qt-rows" style="margin-top: 14px">
-          {topCities.slice(0, 6).map((c) => <li><span><a href={c.url}>{c.name}</a></span><span>{tiendas(c.stores.length)}</span></li>)}
+          {topCities.slice(0, 6).map((c) => <li><span><a href={c.link}>{c.name}</a></span><span>{tiendas(c.stores.length)}</span></li>)}
         </ul>
       </div>
       {present.map((o) => (
@@ -123,7 +123,7 @@ const faqs = [
         <p class="qt-panel-lead">Tienen {o.chain.name} y ningún {name} a menos de 3 km en línea recta.</p>
       </div>
       <ul class="qt-rows">
-        {o.alone.map((c) => <li><span><a href={c.url}>{c.name}</a></span><span>{plural(c.stores.length, `tienda ${o.chain.name}`, `tiendas ${o.chain.name}`)}</span></li>)}
+        {o.alone.map((c) => <li><span><a href={c.link}>{c.name}</a></span><span>{plural(c.stores.length, `tienda ${o.chain.name}`, `tiendas ${o.chain.name}`)}</span></li>)}
       </ul>
     </section>
   ))}

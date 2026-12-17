@@ -7,8 +7,7 @@ import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 import { loadPrecios } from '../../lib/preciosSeo.js';
 import { CATEGORIES } from '../../data/preciosProductos.js';
 import { PRECIOS_ARTICULO, PRECIOS_GUIA } from '../../data/preciosGuia.js';
-import { TITLE_TEST_SLUGS } from '../../data/preciosTituloTest.js';
-import { euro, fechaLarga, mesAnio, UNIT_NAME } from '../../lib/preciosFormato.js';
+import { enFrase, euro, fechaLarga, mesAnio, UNIT_NAME } from '../../lib/preciosFormato.js';
 import { evolucion, formatos, lista, marcas, masBaratos, ofertas, porCadena, storeName, unique } from '../../lib/preciosAnalisis.js';
 import { fmtNum, periodoCorto, periodoLargo } from '../../lib/macro.js';
 import { loadGeneratedIds } from '../../lib/productoSeo.js';
@@ -24,7 +23,6 @@ import '../../styles/precios-qf.css';
 // evolución oficial (IPC del INE), formatos, marca propia o de fabricante,
 // cadena a cadena, ofertas, qué mirar, cómo pagar menos, preguntas,
 // metodología y glosario. Cálculos en lib/preciosAnalisis.js.
-// OJO: title y description están en una prueba A/B (preciosTituloTest.js).
 
 export async function getStaticPaths() {
   const { products, updated } = await loadPrecios();
@@ -48,7 +46,7 @@ const tiedNames = lista([...new Set(p.rows.filter(isCheapest).map((r) => STORE_B
 const category = CATEGORIES.find((c) => c.id === p.category);
 
 // Gramática: «los huevos cuestan», «el agua mineral cuesta», «Coca-Cola» en mayúscula.
-const lower = /[A-Z]/.test(p.name.slice(1)) ? p.name : p.name.toLowerCase();
+const lower = enFrase(p.name);
 const art = PRECIOS_ARTICULO[p.slug] ?? 'el';
 const plural = art === 'los' || art === 'las';
 const elX = `${art} ${lower}`;
@@ -112,10 +110,10 @@ if (mar && mar.diffPct > 0) {
 if (ofe) ahorro.push(`Mira las ofertas: esta semana hay ${ofe.total} ${ofe.total === 1 ? 'producto rebajado o en promoción' : 'productos rebajados o en promoción'} en ${ofe.stores.length > 4 ? `${ofe.stores.slice(0, 4).join(', ')} y otras cadenas` : lista(ofe.stores)}.`);
 ahorro.push('Comprueba los precios de tu zona: algunas cadenas cambian precios y surtido según el código postal. En el comparador de QuéFalta los ves con el tuyo.');
 
-// Prueba de título en curso: ver src/data/preciosTituloTest.js.
-const title = TITLE_TEST_SLUGS.has(p.slug)
-  ? `Precio de ${p.name.toLowerCase()}: desde ${euro(p.best.ppu)}/${p.unit} en ${best.name} | QuéFalta`
-  : `Precio de ${p.name.toLowerCase()} en ${p.rows.length} supermercados (${mesAnio(updated)}) | QuéFalta`;
+// Prueba A/B 19-11 → 17-12-2026: «Precio de X: desde 0,79 €/l en Lidl» tuvo
+// menos CTR que este título a igual posición (1,43 % frente a 1,97 % en las
+// posiciones 4–6, GSC 06–15 dic). Gana el control, que pasa a todas.
+const title = `Precio de ${lower} en ${p.rows.length} supermercados (${mesAnio(updated)}) | QuéFalta`;
 
 // Preguntas frecuentes: las mismas en la página y en el JSON-LD.
 const NACIONALES = ['mercadona', 'lidl', 'carrefour', 'dia', 'aldi', 'alcampo'];
@@ -211,7 +209,7 @@ const indice = [
 
 <Layout
   title={title}
-  description={`Compara el precio de ${p.name.toLowerCase()} en ${p.rows.length} supermercados. Desde ${euro(p.best.ppu)}/${p.unit} en ${best.name}. Hasta un ${p.spreadPct} % de diferencia entre cadenas.`}
+  description={`Compara el precio de ${lower} en ${p.rows.length} supermercados. Desde ${euro(p.best.ppu)}/${p.unit} en ${best.name}. Hasta un ${p.spreadPct} % de diferencia entre cadenas.`}
   jsonld={schemas}
 >
   <article class="px">
@@ -224,7 +222,7 @@ const indice = [
     </nav>
 
     <header class="px-hero">
-      <h1 class="px-title">Precio de {p.name.toLowerCase()} en supermercados</h1>
+      <h1 class="px-title">Precio de {lower} en supermercados</h1>
       <p class="px-lead">{p.note} Mostramos la opción más barata por {unit} de cada cadena.</p>
     </header>
     <AdBand inset ezoic="top" />

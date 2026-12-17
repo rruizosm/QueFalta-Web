@@ -4,7 +4,8 @@
 import Layout from '../../layouts/Layout.astro';
 import AdBand from '../AdBand.astro';
 import { FESTIVOS, fechaFestivo, nf } from '../../lib/festivos.js';
-import { festivosPath } from '../../lib/festivosCadena.js';
+import { avisoCubre, festivosPath, textoVeredicto } from '../../lib/festivosCadena.js';
+import { avisoPara } from '../../data/avisosCadena.js';
 import '../../styles/tiendas.css';
 
 const { resumen, lang = 'es' } = Astro.props;
@@ -32,31 +33,15 @@ const enEl = /^\d/.test(dayName) ? `el ${dayName}` : (ca ? `per ${dayName}` : `e
 // «el 8 de diciembre de 2026» / «en Nochebuena 2026».
 const cuando = /^\d/.test(dayName) ? `${enEl} de ${year}` : `${enEl} ${year}`;
 
-const hoursText = (c) => (c.topHours ? (ca ? ` · el més habitual, ${c.topHours.value}` : ` · lo más habitual, ${c.topHours.value}`) : '');
-
-function verdictText(c) {
-  const { open, closed, special, active } = c;
-  switch (c.verdict) {
-    case 'closed-all': return ca ? 'Tanca' : 'Cierra';
-    case 'closed-most': return ca ? `Tanca la majoria (${n(closed)} de ${n(active)})` : `Cierra la mayoría (${n(closed)} de ${n(active)})`;
-    case 'open-all': return (ca ? 'Obre' : 'Abre') + hoursText(c);
-    case 'open-most': return (ca ? `Obre la majoria (${n(open)} de ${n(active)})` : `Abre la mayoría (${n(open)} de ${n(active)})`) + hoursText(c);
-    case 'partial': return ca ? `Només ho ha publicat per a ${n(c.confirmed)} de ${n(active)} botigues: obren ${n(open)} i tanquen ${n(closed)}` : `Solo lo ha publicado para ${n(c.confirmed)} de ${n(active)} tiendas: abren ${n(open)} y cierran ${n(closed)}`;
-    case 'mixed': return ca ? `Obren ${n(open)} i tanquen ${n(closed)} de ${n(active)}` : `Abren ${n(open)} y cierran ${n(closed)} de ${n(active)}`;
-    case 'special': return (ca ? `Horari especial a ${n(special)} de ${n(active)}` : `Horario especial en ${n(special)} de ${n(active)}`) + hoursText(c);
-    default:
-      if (vispera) return ca ? 'Sense horari especial publicat' : 'Sin horario especial publicado';
-      if (c.chain.sinFestivos) return ca ? 'No publica l’horari dels festius' : 'No publica el horario de los festivos';
-      return ca ? 'Encara no l’ha publicat' : 'Aún no lo ha publicado';
-  }
-}
+const verdictText = (c) => textoVeredicto(c, festivo, date, lang);
 
 const names = (list) => lista(list.map((c) => c.chain.name));
 const abren = published.filter((c) => c.verdict === 'open-all' || c.verdict === 'open-most');
 const cierran = published.filter((c) => c.verdict === 'closed-all' || c.verdict === 'closed-most');
 const mixtas = published.filter((c) => c.verdict === 'mixed');
 const parciales = published.filter((c) => c.verdict === 'partial');
-const especiales = published.filter((c) => c.verdict === 'special');
+// Las cadenas con aviso oficial salen aparte (ver «anunciadas»).
+const especiales = published.filter((c) => c.verdict === 'special' && !(avisoCubre(c) && avisoPara(c.chain.id, date)));
 
 // Respuesta directa: primera frase citable, con cifras y fecha de comprobación.
 let answer;
@@ -76,12 +61,23 @@ if (vispera) {
     ? `${capital(larga(date))} és ${L.what}. ${n(published.length)} de les ${n(chains.length)} cadenes que seguim${regional ? ' amb botigues on és festiu' : ''} ja han publicat què fan: ${parts.join('; ')}. En total, ${n(totals.open)} ${totals.open === 1 ? 'botiga té' : 'botigues tenen'} l’obertura confirmada i ${n(totals.closed)} el tancament, de ${n(totals.stores)}.`
     : `El ${larga(date)} es ${L.what}. ${n(published.length)} de las ${n(chains.length)} cadenas que seguimos${regional ? ' con tiendas donde es festivo' : ''} ya han publicado qué hacen: ${parts.join('; ')}. En total, ${n(totals.open)} ${totals.open === 1 ? 'tienda tiene' : 'tiendas tienen'} la apertura confirmada y ${n(totals.closed)} el cierre, de ${n(totals.stores)}.`;
 }
+// Horarios anunciados por la cadena (nota de prensa) que aún no están tienda a tienda.
+const anunciadas = chains.filter((c) => avisoCubre(c) && avisoPara(c.chain.id, date))
+  .map((c) => ({ c, aviso: avisoPara(c.chain.id, date) }));
+if (anunciadas.length) {
+  answer += ' ' + anunciadas.map(({ c, aviso }) => (ca
+    ? `${c.chain.name} ha anunciat que tanca a les ${aviso.closes}.`
+    : `${c.chain.name} ha anunciado que cierra a las ${aviso.closes}.`)).join(' ');
+}
 if (regional && !vispera) answer += ca ? ' A la resta d’Espanya és un dia laborable.' : ' En el resto de España es un día laborable.';
 function capital(s) { return s.charAt(0).toLocaleUpperCase(loc) + s.slice(1); }
 
+// Nombre propio + fecha, como se busca: «supermercados abiertos 24 de diciembre».
+const diaMes = utc(date).toLocaleDateString(loc, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const cuandoTitulo = /^\d/.test(dayName) ? cuando : `${cuando} (${diaMes})`;
 const title = ca
-  ? `Supermercats oberts ${cuando}: quins obren i quins tanquen | QuéFalta`
-  : `Supermercados abiertos ${cuando}: cuáles abren y cuáles cierran | QuéFalta`;
+  ? `Supermercats oberts ${cuandoTitulo}: ${vispera ? 'horaris' : 'quins obren i quins tanquen'} | QuéFalta`
+  : `Supermercados abiertos ${cuandoTitulo}: ${vispera ? 'horarios' : 'cuáles abren y cuáles cierran'} | QuéFalta`;
 const heading = ca ? `Quins supermercats obren ${cuando}?` : `¿Qué supermercados abren ${cuando}?`;
 const description = vispera
   ? (ca ? `Horari dels supermercats ${cuando} a ${n(chains.length)} cadenes: quines han publicat horari especial i a quina hora tanquen. Comprovat el ${corta(today)}.`
@@ -179,6 +175,12 @@ const otherCount = (c) => c.active - c.open - c.closed - c.special;
       <p class="qt-text">{ca
         ? `Botigues de cada cadena${regional ? ' a Catalunya i les Illes Balears' : ''}. «Sense dada»: la cadena no ha publicat res per a aquest dia, o només el seu horari habitual.`
         : `Tiendas de cada cadena${regional ? ' en Cataluña y Baleares' : ''}. «Sin dato»: la cadena no ha publicado nada para ese día, o solo su horario habitual.`}</p>
+      {anunciadas.length > 0 && (
+        <p class="qt-text">
+          {ca ? '«Anunciat»: horari general que la cadena ha publicat a la seva web, encara no botiga a botiga. Fonts:' : '«Anunciado»: horario general que la cadena ha publicado en su web, aún no tienda a tienda. Fuentes:'}
+          {anunciadas.map(({ c, aviso }, i) => <>{i > 0 && ','} <a href={aviso.source.url} target="_blank" rel="noopener">{c.chain.name} ({corta(aviso.source.date)}) ↗</a></>)}.
+        </p>
+      )}
     </section>
 
     {!vispera && regions.length > 1 && (

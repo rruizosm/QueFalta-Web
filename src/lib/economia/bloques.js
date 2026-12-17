@@ -57,6 +57,10 @@ export const RELACIONADOS = {
   'donde-comprar-mantequilla-mas-barata': ['donde-comprar-legumbres-mas-baratas', 'donde-comprar-huevos-mas-baratos', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
   'donde-comprar-legumbres-mas-baratas': ['donde-comprar-huevos-mas-baratos', 'donde-comprar-aceite-de-oliva-mas-barato', 'como-ahorrar-en-la-compra', 'marcas-blancas'],
   'donde-comprar-panettone-mas-barato': ['donde-comprar-turron-mas-barato', 'donde-comprar-polvorones-mas-baratos', 'donde-comprar-mazapan-mas-barato', 'como-ahorrar-en-la-compra'],
+  'supermercados-abiertos-nochebuena-navidad-nochevieja-2026': ['mercadona-horario-nochebuena-nochevieja-2026', 'consum-horario-nochebuena-nochevieja-2026', 'el-corte-ingles-hipercor-horario-nochebuena-nochevieja-2026', 'precio-cordero-lechal-cochinillo-supermercado'],
+  'precio-cordero-lechal-cochinillo-supermercado': ['donde-comprar-langostinos-mas-baratos', 'donde-comprar-cava-mas-barato', 'supermercados-abiertos-nochebuena-navidad-nochevieja-2026', 'guardar-sobras-cena-navidad'],
+  'donde-comprar-uvas-de-la-suerte-mas-baratas': ['donde-comprar-cava-mas-barato', 'supermercados-abiertos-nochebuena-navidad-nochevieja-2026', 'donde-comprar-roscon-de-reyes-mas-barato', 'donde-comprar-turron-mas-barato'],
+  'donde-comprar-roscon-de-reyes-mas-barato': ['donde-comprar-panettone-mas-barato', 'donde-comprar-turron-mas-barato', 'donde-comprar-uvas-de-la-suerte-mas-baratas', 'como-ahorrar-en-la-compra'],
 };
 
 /** Cuadro de enlace al comparador al final de los artículos de la cesta. */
@@ -70,6 +74,9 @@ export const CTA_PRECIOS = {
   'donde-comprar-arroz-mas-barato': { texto: 'Mira el precio de el arroz en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/arroz-redondo/', label: 'Ver la tabla de precios' },
   'donde-comprar-atun-mas-barato': { texto: 'Mira el precio de el atún en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/atun-en-aceite/', label: 'Ver la tabla de precios' },
   'donde-comprar-mantequilla-mas-barata': { texto: 'Mira el precio de la mantequilla en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/mantequilla/', label: 'Ver la tabla de precios' },
+  'precio-cordero-lechal-cochinillo-supermercado': { texto: 'Mira el precio de la pierna de cordero lechal en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/pierna-cordero-lechal/', label: 'Ver la tabla de precios' },
+  'donde-comprar-uvas-de-la-suerte-mas-baratas': { texto: 'Mira el precio de las uvas de la suerte en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/uvas-de-la-suerte/', label: 'Ver la tabla de precios' },
+  'donde-comprar-roscon-de-reyes-mas-barato': { texto: 'Mira el precio del roscón de Reyes en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/roscon-de-reyes/', label: 'Ver la tabla de precios' },
   'donde-comprar-legumbres-mas-baratas': { texto: 'Mira el precio de las lentejas en cada supermercado, con formatos, marcas y su evolución.', href: '/precios/lentejas/', label: 'Ver la tabla de precios' },
   'lidl-ordes-apertura-diciembre-2026': { texto: 'Explora el catálogo de Lidl y compara sus precios con los de otros supermercados.', href: '/supermercados/lidl/', label: 'Ver el catálogo de Lidl' },
   'carrefour-navidad-2026-promociones-platos-preparados': { texto: 'Explora el catálogo de Carrefour y compara sus precios con los de otros supermercados.', href: '/supermercados/carrefour/', label: 'Ver el catálogo de Carrefour' },

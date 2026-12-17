@@ -1,0 +1,84 @@
+---
+// Qué hace cada cadena en varios festivos seguidos, en una tabla, dentro de un
+// artículo de Noticias. Sale de resumenFestivo() (lib/festivos.js), igual que
+// /supermercados/abiertos/<festivo>/: solo cuenta lo que la cadena ha publicado
+// para esa fecha, y los avisos oficiales (data/avisosCadena.js) cuando faltan
+// los datos tienda a tienda. Se recalcula en cada compilación de Noticias.
+//   <AbiertosFestivos festivos={['nochebuena', 'navidad', 'nochevieja']} />
+import Anuncio from './Anuncio.astro';
+import { FESTIVOS, resumenFestivo } from '../../lib/festivos.js';
+import { festivoPath, festivosPath, textoVeredicto } from '../../lib/festivosCadena.js';
+import { hoyMadrid, loadDirectorios } from '../../lib/tiendas.js';
+import { fechaLarga } from '../../lib/preciosFormato.js';
+
+interface Props { festivos: string[]; titulo?: string; anuncio?: boolean }
+const { festivos: slugs, titulo, anuncio = false } = Astro.props;
+const festivos = slugs.map((s) => {
+  const f = FESTIVOS.find((x) => x.es.slug === s);
+  if (!f) throw new Error(`AbiertosFestivos: no existe el festivo «${s}».`);
+  return f;
+});
+const today = hoyMadrid();
+const directories = Object.values(await loadDirectorios());
+const resumenes = festivos.map((f) => resumenFestivo(directories, f, today));
+
+// Una fila por cadena, en el orden de la primera fecha (de más a menos tiendas).
+const filas = resumenes[0].chains.map((c0) => ({
+  chain: c0.chain,
+  active: c0.active,
+  celdas: resumenes.map((r) => {
+    const c = r.chains.find((x) => x.chain.id === c0.chain.id);
+    if (!c) return { texto: '—', pendiente: true };
+    const texto = textoVeredicto(c, r.festivo, r.date);
+    // En gris lo que aún no está publicado (sin aviso oficial que lo cubra).
+    return { texto, pendiente: c.verdict === 'none' && !texto.startsWith('Anunciado') };
+  }),
+}));
+const corta = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(/\./g, '');
+const n = (x: number) => x.toLocaleString('es-ES');
+---
+<figure class="af">
+  <figcaption class="af-cap">
+    <h3 class="af-t">{titulo ?? 'Qué hace cada supermercado'}</h3>
+    <span class="af-s">{n(filas.length)} cadenas · {n(filas.reduce((s, f) => s + f.active, 0))} tiendas · comprobado el <time datetime={today}>{fechaLarga(today)}</time></span>
+  </figcaption>
+  {anuncio && <Anuncio />}
+  <div class="af-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Supermercado</th>
+          {resumenes.map((r) => <th scope="col"><a href={festivoPath(r.festivo)}>{r.festivo.es.name}</a><span class="af-d">{corta(r.date)}</span></th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {filas.map((f) => (
+          <tr>
+            <th scope="row"><a href={festivosPath(f.chain)}>{f.chain.name}</a><span class="af-n">{n(f.active)} tiendas</span></th>
+            {f.celdas.map((c) => <td class:list={{ 'is-pending': c.pendiente }}>{c.texto}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="af-note">
+    Datos del localizador oficial de cada cadena, tienda a tienda. «Sin horario especial publicado» significa que la cadena aún muestra su horario de siempre para ese día, que puede cambiar.
+    Cada día enlaza a su página con las tiendas por comunidad, y cada cadena a su calendario de festivos.
+  </p>
+</figure>
+
+<style>
+  .af { margin: 30px 0; }
+  .af-cap { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 10px; border-top: 2px solid var(--qb-ink); border-bottom: 1px solid var(--qb-rule); }
+  .af-t { margin: 0; font: 900 clamp(19px, 1.8vw, 24px)/1.15 var(--qb-sans); letter-spacing: -0.03em; text-transform: uppercase; text-wrap: balance; }
+  .af-s { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); }
+  .af-scroll { overflow-x: auto; }
+  .af table { width: 100%; border-collapse: collapse; margin-top: 0 !important; font-size: 15px; }
+  .af th, .af td { text-align: left; padding: 10px; border-bottom: 1px solid var(--qb-rule); vertical-align: top; }
+  .af thead th { font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--qb-ink-2); min-width: 9em; }
+  .af tbody th { font-weight: 600; white-space: nowrap; }
+  .af-d, .af-n { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--qb-ink-3); margin-top: 2px; }
+  .af td.is-pending { color: var(--qb-ink-3); }
+  .af a { color: var(--qb-ink); text-decoration: underline; text-decoration-color: var(--qb-blue); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .af-note { font-size: 14px; line-height: 1.5; color: var(--qb-ink-3); margin-top: 10px; }
+</style>

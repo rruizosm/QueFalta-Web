@@ -246,6 +246,8 @@ async function loadChain(chain, today) {
         store.slug = slug;
         store.url = `${city.url}${slug}/`;
       }
+      // Con una sola tienda, la página del municipio es noindex: se enlaza la ficha.
+      city.link = city.stores.length === 1 ? city.stores[0].url : city.url;
     }
     province.cities = [...cities.values()].sort(byName);
     province.url = `${chain.base}${province.slug}/`;
