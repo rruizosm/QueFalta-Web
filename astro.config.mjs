@@ -14,10 +14,11 @@ import { STORES } from './src/data/comparadorZonas.js';
 const DIST = new URL(`./${process.env.QF_OUT_DIR ?? 'dist'}/`, import.meta.url);
 const LD_JSON = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
 const NOINDEX = /<meta[^>]*name="robots"[^>]*content="[^"]*noindex/;
-// Catálogo de cada cadena, sus ofertas y sus bajadas: <lastmod> con la fecha de
-// los datos que declara la propia página (dateModified de su CollectionPage).
-const WEEKLY = /^(\/ca)?\/supermerca(dos|ts)\/[^/]+\/((ofertas|bajadas|ofertes|baixades)\/)?$/;
-const MODIFIED = /"@type":"CollectionPage"[^<]*?"dateModified":"(\d{4}-\d{2}-\d{2})"/;
+// <lastmod>: la fecha de los datos que declara la propia página en su JSON-LD
+// (dateModified de fichas, catálogo, ofertas, /precios/, folletos…). Las páginas
+// que no la declaran (tiendas, home…) van sin <lastmod>: mejor sin fecha que con
+// una falsa. Bing la usa para decidir qué volver a rastrear; Google apenas.
+const MODIFIED = /"dateModified":"(\d{4}-\d{2}-\d{2})/;
 
 async function readPage(pageUrl) {
   const path = new URL(pageUrl).pathname;
@@ -82,7 +83,7 @@ export default defineConfig({
         const html = await readPage(item.url);
         if (NOINDEX.test(html)) return undefined;
         const image = productImage(item.url, html);
-        const modified = WEEKLY.test(new URL(item.url).pathname) ? html.match(MODIFIED)?.[1] : null;
+        const modified = html.match(MODIFIED)?.[1];
         return {
           ...item,
           ...(image ? { img: [{ url: image }] } : {}),

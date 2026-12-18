@@ -21,3 +21,6 @@ node_modules/
 # logs / os
 *.log
 .DS_Store
+
+# IndexNow: lo ya avisado (estado local)
+scripts/data/indexnow-state.json
