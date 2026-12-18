@@ -176,6 +176,23 @@ export function storeProductUrl(store, value) {
   }
 }
 
+// Enlaces de afiliado (Awin → Carrefour). Los rellena sync-carrefour-awin.mjs con
+// el aw_deep_link del feed, que se usa sin modificar (condición del programa).
+const AFFILIATE_COL = { carrefour: 'affiliate_url' };
+const AFFILIATE_RULE = { carrefour: { host: 'www.awin1.com', merchant: '25399' } };
+
+/** Enlace de afiliado válido para esa cadena, o null. */
+export function affiliateProductUrl(store, value) {
+  const rule = AFFILIATE_RULE[store];
+  if (!rule || typeof value !== 'string' || !value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname === rule.host && url.searchParams.get('m') === rule.merchant ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 const CATALAN_DETAIL = {
   bonarea: ['description', 'ingredients', 'allergens', 'nutrition', 'conservation', 'denomination', 'origin', 'operator'],
   ametller: ['ingredients', 'nutrition', 'conservation', 'origin'],
@@ -190,6 +207,7 @@ export const EAN_STORES = Object.keys(DETAIL_COLS).filter((s) => DETAIL_COLS[s].
 export function detailColumns(store, lang = 'es') {
   const cols = [columnsFor(store, lang), DETAIL_COLS[store]];
   if (STORE_URL_COL[store]) cols.push(`store_url:${STORE_URL_COL[store]}`);
+  if (AFFILIATE_COL[store]) cols.push(AFFILIATE_COL[store]);
   if (lang === 'ca' && CATALAN_DETAIL[store]) cols.push(CATALAN_DETAIL[store].map((c) => `${c}_ca`).join(','));
   // Sin repetidos: las columnas de oferta van también en columnsFor.
   return [...new Set(cols.join(',').split(','))].join(',');
@@ -287,6 +305,7 @@ export function toDetail(store, r, cp, lang = 'es') {
     category: plainText(r.category_name),
     ean: r.ean ? String(r.ean).trim() : null,
     storeUrl: storeProductUrl(store, r.store_url),
+    affiliateUrl: affiliateProductUrl(store, r.affiliate_url),
     // Índice alimentario: el de Open Food Facts guardado en la base de datos si
     // hay Nutri-Score; si no, el estimado con la tabla de la ficha (como la app).
     nutritionIndex: offIndex ?? estimate,

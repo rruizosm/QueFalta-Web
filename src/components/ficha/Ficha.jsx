@@ -273,10 +273,14 @@ export default function Ficha({
 
           <div className="pf-actions">
             <a className="pf-btn pf-btn-main" href={T.download}>{T.addToList}</a>
-            {d.storeUrl && (
+            {d.affiliateUrl ? (
+              // Enlace de Awin sin modificar (condición del programa de Carrefour).
+              <a className="pf-btn" href={d.affiliateUrl} target="_blank" rel="sponsored nofollow noopener" data-merchant={store} data-item={d.id}>{T.seeIn(sName)} <span aria-hidden="true">↗</span></a>
+            ) : d.storeUrl && (
               <a className="pf-btn" href={d.storeUrl} target="_blank" rel="noopener noreferrer nofollow">{T.seeIn(sName)} <span aria-hidden="true">↗</span></a>
             )}
           </div>
+          {d.affiliateUrl && <p className="pf-aff">{T.affiliateNote}</p>}
         </div>
       </header>
 

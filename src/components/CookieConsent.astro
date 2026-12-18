@@ -163,6 +163,9 @@ const CLARITY_ID = 'zoxz0ukhwn';
       } else if (/(^|\.)amazon\.[a-z.]+$|(^|\.)amzn\.to$/.test(host)) {
         var asin = (url.pathname.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/i) || [])[1];
         w.qfTrack('affiliate_click', { merchant: 'amazon', item_id: asin || '', link_location: where(a) });
+      } else if (host === 'www.awin1.com') {
+        // Enlaces de Awin (Carrefour): el producto viene en data-item.
+        w.qfTrack('affiliate_click', { merchant: a.getAttribute('data-merchant') || 'awin', item_id: (a.getAttribute('data-item') || '').slice(0, 100), link_location: where(a) });
       } else if (host === location.hostname && /^#(descargar|descarrega)$/.test(url.hash)) {
         w.qfTrack('app_cta_click', { link_location: where(a) });
       }
