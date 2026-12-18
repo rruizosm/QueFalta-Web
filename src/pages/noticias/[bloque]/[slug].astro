@@ -14,6 +14,8 @@ import PreciosCadenas from '../../../components/blog/PreciosCadenas.astro';
 import FormatosPrecio from '../../../components/blog/FormatosPrecio.astro';
 import IpcProducto from '../../../components/blog/IpcProducto.astro';
 import AbiertosFestivos from '../../../components/blog/AbiertosFestivos.astro';
+import MatrizPlatos from '../../../components/blog/MatrizPlatos.astro';
+import CestaPrecios from '../../../components/blog/CestaPrecios.astro';
 import { RELACIONADOS, CTA_PRECIOS, bloquePorId, urlArticulo, urlBloque, fechaCorta } from '../../../lib/economia/bloques.js';
 import { faqJsonLd } from '../../../lib/blogFaq.js';
 import { BLOG_DRAFT } from '../../../data/blog.js';
@@ -114,7 +116,7 @@ if (faq) jsonld.push(faq);
       </section>
 
       <div class="art-body">
-        <Content components={{ Grafico, SerieReal, Ultimo, Dato, Aviso, RankingPrecios, Precio, Anuncio, TodosCadenas, PreciosCadenas, FormatosPrecio, IpcProducto, AbiertosFestivos }} />
+        <Content components={{ Grafico, SerieReal, Ultimo, Dato, Aviso, RankingPrecios, Precio, Anuncio, TodosCadenas, PreciosCadenas, FormatosPrecio, IpcProducto, AbiertosFestivos, MatrizPlatos, CestaPrecios }} />
       </div>
 
       {cta && (

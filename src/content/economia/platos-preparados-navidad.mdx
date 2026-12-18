@@ -1,0 +1,92 @@
+---
+title: "Platos preparados para Navidad: qué comprar hecho y dónde sale más barato"
+description: "Canelones, croquetas, ensaladilla, langostinos cocidos y cochinillo asado: los platos de Navidad que venden hechos los supermercados y su precio por kilo en cada cadena."
+bloque: comparativas
+tema: Navidad
+minutos: 5
+publicado: "2026-12-18"
+actualizado: "2026-12-18"
+ilustracion: barras
+imagen: {"src":"/noticias/img/platos-preparados-navidad.webp","alt":"Plato con seis croquetas recién fritas y un cuchillo en una barra de bar.","credito":"Tamorlan / Wikimedia Commons, CC BY 3.0. Recorte a 16:9 y redimensionado. Foto genérica; no muestra los productos de la tabla.","fuente":"https://commons.wikimedia.org/wiki/File:Surtido_de_Croquetas.jpg"}
+resumen:
+  - "Comparamos por kilo cinco platos de Navidad que se venden hechos: canelones, croquetas, ensaladilla, langostinos cocidos y cochinillo asado."
+  - "Con platos del súper, una cena de Navidad para cuatro se resuelve casi sin cocinar."
+  - "Mercadona, Carrefour y Eroski tienen además surtidos y encargos especiales de Navidad."
+fuentes:
+  - nombre: "QuéFalta, precios de referencia de las tiendas online de cada cadena"
+    url: "https://quefalta.es/precios/"
+---
+
+export const cenaHecha = [
+  { slug: 'langostinos-cocidos', label: 'Langostinos cocidos', cantidad: 0.5, detalle: '500 g' },
+  { slug: 'ensaladilla-rusa', label: 'Ensaladilla rusa', cantidad: 0.5, detalle: '500 g' },
+  { slug: 'croquetas-de-jamon', label: 'Croquetas de jamón', cantidad: 0.5, detalle: '500 g' },
+  { slug: 'canelones-de-carne', label: 'Canelones de carne', cantidad: 1, detalle: '1 kg' },
+  { slug: 'turron-blando', label: 'Turrón blando', cantidad: 0.15, detalle: '150 g' },
+  { slug: 'turron-duro', label: 'Turrón duro', cantidad: 0.15, detalle: '150 g' },
+];
+
+No todo el mundo tiene tiempo, ganas o cocina para preparar una cena de Navidad. Los supermercados lo saben y venden hechos muchos de los platos típicos de estas fechas: canelones, croquetas, ensaladilla, marisco cocido y hasta cochinillo asado. Hemos comparado su precio por kilo en las 22 cadenas que sigue QuéFalta.
+
+<MatrizPlatos
+  platos={[
+    { slug: 'canelones-de-carne', label: 'Canelones' },
+    { slug: 'croquetas-de-jamon', label: 'Croquetas' },
+    { slug: 'ensaladilla-rusa', label: 'Ensaladilla' },
+    { slug: 'langostinos-cocidos', label: 'Langostinos' },
+    { slug: 'cochinillo-asado', label: 'Cochinillo asado' },
+  ]}
+  titulo="Platos de Navidad hechos: precio por kilo en cada supermercado"
+  anuncio
+/>
+
+## El más barato de cada plato
+
+- **Canelones de carne:** <Precio slug="canelones-de-carne" campo="tienda" />, a <Precio slug="canelones-de-carne" campo="mejor" />. En Cataluña son el plato del 26 de diciembre. [Ver la comparativa](/noticias/donde-comprar-mas-barato/donde-comprar-lasana-canelones-mas-baratos/).
+- **Croquetas de jamón:** <Precio slug="croquetas-de-jamon" campo="tienda" />, a <Precio slug="croquetas-de-jamon" campo="mejor" />. [Ver la comparativa](/noticias/donde-comprar-mas-barato/donde-comprar-croquetas-de-jamon-mas-baratas/).
+- **Ensaladilla rusa:** <Precio slug="ensaladilla-rusa" campo="tienda" />, a <Precio slug="ensaladilla-rusa" campo="mejor" />. [Ver la comparativa](/noticias/donde-comprar-mas-barato/donde-comprar-ensaladilla-rusa-mas-barata/).
+- **Langostinos cocidos:** <Precio slug="langostinos-cocidos" campo="tienda" />, a <Precio slug="langostinos-cocidos" campo="mejor" />. [Ver la comparativa](/noticias/donde-comprar-mas-barato/donde-comprar-langostinos-mas-baratos/).
+- **Cochinillo asado:** <Precio slug="cochinillo-asado" campo="tienda" />, a <Precio slug="cochinillo-asado" campo="mejor" />. Pocas cadenas lo venden online. [Ver la comparativa](/noticias/donde-comprar-mas-barato/precio-cordero-lechal-cochinillo-supermercado/).
+
+## Una cena de Navidad sin cocinar
+
+Con platos del supermercado, una cena para cuatro con tres entrantes, canelones y turrón cuesta <CestaPrecios items={cenaHecha} campo="total" /> si se compra cada cosa donde sale más barata: <CestaPrecios items={cenaHecha} campo="persona" /> por persona.
+
+<CestaPrecios items={cenaHecha} titulo="Cena de Navidad hecha para cuatro" />
+
+Solo hay que descongelar los langostinos, freír o hornear las croquetas y calentar los canelones. Si preferís cocinar el plato principal, en [qué cocinar en Navidad](/noticias/consejos-de-compra/que-cocinar-en-navidad/) hay ideas fáciles, y en [comida de Navidad barata](/noticias/donde-comprar-mas-barato/comida-de-navidad-barata/), un menú con solomillo de cerdo.
+
+## Los surtidos de Navidad de cada cadena
+
+Además de los platos de todo el año, algunas cadenas sacan productos y servicios solo para estas fechas:
+
+- **Mercadona** amplía su sección Listo para Comer con platos de Navidad. Los precios por persona y las fechas están en [los platos de Navidad de Mercadona](/noticias/supermercados/mercadona-listo-para-comer-navidad-2026-precios/).
+- **Carrefour** ha presentado más platos listos para cocinar en su campaña de Navidad. Lo contamos en [Carrefour Navidad 2026](/noticias/supermercados/carrefour-navidad-2026-promociones-platos-preparados/).
+- **Eroski** permite encargar productos de Navidad y recogerlos en tienda: [cómo funcionan los encargos](/noticias/supermercados/eroski-encargos-navidad-2026-recogida-tienda/).
+
+Para el resto del año, la comparativa de [platos preparados del súper](/noticias/donde-comprar-mas-barato/platos-preparados-supermercado-mas-barato/) tiene tortilla, lasaña, pollo asado, paella, pizza y sushi.
+
+## Qué mirar antes de comprarlos
+
+1. **El precio por kilo.** Las bandejas van de una ración a tamaño familiar, y el precio del envase engaña.
+2. **La fecha de caducidad.** Los refrigerados duran pocos días. Si compras con antelación, elige congelados o congélalos tú si el envase lo permite.
+3. **Los ingredientes.** En los canelones y las croquetas, mira el porcentaje de carne o de jamón. Cambia mucho de una marca a otra.
+4. **Los alérgenos.** Los platos preparados suelen llevar gluten, leche y huevo. Lo explicamos en [alérgenos en la compra de Navidad](/noticias/consejos-de-compra/alergenos-etiquetas-compra-navidad/).
+
+<Aviso titulo="Truco">
+Si sobran canelones o croquetas, se pueden congelar si no lo estaban antes. Cómo hacerlo bien, en [sobras de Navidad: cómo guardarlas](/noticias/consejos-de-compra/guardar-sobras-cena-navidad/).
+</Aviso>
+
+## Preguntas frecuentes
+
+### ¿Qué platos preparados de Navidad venden los supermercados?
+
+Casi todos venden canelones, croquetas, ensaladilla y marisco cocido durante todo el año. En Navidad algunas cadenas añaden asados, como cochinillo o cordero, y platos especiales para encargar o recoger en tienda.
+
+### ¿Cuánto cuesta una cena de Navidad con platos preparados?
+
+Con langostinos, ensaladilla, croquetas, canelones y turrón para cuatro, <CestaPrecios items={cenaHecha} campo="total" /> comprando cada cosa donde sale más barata, o <CestaPrecios items={cenaHecha} campo="media" /> a precio medio de supermercado.
+
+### ¿Los precios son los de mi supermercado?
+
+Son los de la tienda online de cada cadena en una zona de referencia. Algunas cadenas cambian precios según la zona. Para ver los tuyos, usa el [comparador](/buscar/) con tu código postal.

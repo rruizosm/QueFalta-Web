@@ -1,0 +1,93 @@
+---
+title: "Comida de Navidad barata: un menú para cuatro y cuánto cuesta en el súper"
+description: "Un menú de Navidad completo para cuatro personas con precios reales de supermercado: entrantes, segundo, postre y cava. Cuánto cuesta y dónde sale más barato cada cosa."
+bloque: comparativas
+tema: Navidad
+minutos: 6
+publicado: "2026-12-18"
+actualizado: "2026-12-18"
+ilustracion: barras
+imagen: {"src":"/noticias/img/comida-de-navidad-barata.webp","alt":"Centro de mesa navideño con ramas de abeto, piñas, bolas doradas y velas sobre un mantel blanco.","credito":"Michal Osmenda / Wikimedia Commons, CC BY-SA 2.0. Recorte a 16:9 y redimensionado. Foto genérica; no muestra los productos de la tabla.","fuente":"https://commons.wikimedia.org/wiki/File:Christmas_table_decoration_(4219338789).jpg"}
+resumen:
+  - "Proponemos un menú de Navidad para cuatro con entrantes, solomillo de cerdo, turrones y cava, y calculamos su coste con los precios de esta semana."
+  - "Cambiar el cordero por solomillo de cerdo es lo que más baja la cuenta."
+  - "Comprar cada cosa en la cadena más barata ahorra, pero supone ir a varias tiendas."
+fuentes:
+  - nombre: "QuéFalta, precios de referencia de las tiendas online de cada cadena"
+    url: "https://quefalta.es/precios/"
+---
+
+export const menuBarato = [
+  { slug: 'langostinos-cocidos', label: 'Langostinos cocidos', cantidad: 0.5, detalle: '500 g' },
+  { slug: 'salmon-ahumado', label: 'Salmón ahumado', cantidad: 0.2, detalle: '200 g' },
+  { slug: 'ensaladilla-rusa', label: 'Ensaladilla rusa', cantidad: 0.5, detalle: '500 g' },
+  { slug: 'solomillo-de-cerdo', label: 'Solomillo de cerdo', cantidad: 1, detalle: '1 kg' },
+  { slug: 'turron-blando', label: 'Turrón blando', cantidad: 0.15, detalle: '150 g' },
+  { slug: 'turron-duro', label: 'Turrón duro', cantidad: 0.15, detalle: '150 g' },
+  { slug: 'cava-brut', label: 'Cava brut', cantidad: 0.75, detalle: '1 botella' },
+];
+
+export const menuClasico = [
+  { slug: 'langostinos-cocidos', label: 'Langostinos cocidos', cantidad: 1, detalle: '1 kg' },
+  { slug: 'jamon-serrano', label: 'Jamón serrano', cantidad: 0.2, detalle: '200 g' },
+  { slug: 'salmon-ahumado', label: 'Salmón ahumado', cantidad: 0.2, detalle: '200 g' },
+  { slug: 'pierna-cordero-lechal', label: 'Pierna de cordero lechal', cantidad: 1.6, detalle: '2 piernas' },
+  { slug: 'turron-blando', label: 'Turrón blando', cantidad: 0.15, detalle: '150 g' },
+  { slug: 'turron-duro', label: 'Turrón duro', cantidad: 0.15, detalle: '150 g' },
+  { slug: 'cava-brut', label: 'Cava brut', cantidad: 0.75, detalle: '1 botella' },
+];
+
+Una comida de Navidad barata no tiene por qué ser una comida pobre. Lo que más encarece el menú es el plato principal y el marisco, y ahí es donde hay margen. Hemos montado un menú completo para cuatro personas con productos de supermercado y calculado cuánto cuesta con los precios de esta semana.
+
+Comprando cada cosa donde sale más barata, el menú cuesta <CestaPrecios items={menuBarato} campo="total" />: <CestaPrecios items={menuBarato} campo="persona" /> por persona. A precio medio de supermercado, sube a <CestaPrecios items={menuBarato} campo="media" />.
+
+<CestaPrecios items={menuBarato} titulo="Menú de Navidad barato para cuatro" anuncio />
+
+## El menú
+
+- **Entrantes:** langostinos cocidos, salmón ahumado y ensaladilla rusa. Son tres entrantes que no hay que cocinar y que se pueden preparar por la mañana.
+- **Segundo:** solomillo de cerdo al horno. Dos solomillos de 500 gramos bastan para cuatro. Se asan en unos 25 minutos y admiten cualquier salsa: de vino, de mostaza y miel o de frutos rojos.
+- **Postre:** una tabla de turrón blando y duro. Si queréis más dulces, el [mazapán](/noticias/donde-comprar-mas-barato/donde-comprar-mazapan-mas-barato/) y los [polvorones](/noticias/donde-comprar-mas-barato/donde-comprar-polvorones-mas-baratos/) cuestan poco por ración.
+- **Para brindar:** una botella de cava brut.
+
+No incluimos pan, bebida sin alcohol, aceite ni sal, que suelen estar en casa.
+
+## ¿Y con cordero?
+
+El menú clásico de muchas casas lleva cordero asado y más marisco. Con dos piernas de cordero lechal, un kilo de langostinos y jamón serrano, el menú cuesta <CestaPrecios items={menuClasico} campo="total" /> comprando cada cosa donde sale más barata: <CestaPrecios items={menuClasico} campo="persona" /> por persona.
+
+<CestaPrecios items={menuClasico} titulo="Menú de Navidad clásico para cuatro" />
+
+La diferencia está casi toda en el segundo plato. La pierna de cordero lechal cuesta más del doble por kilo que el solomillo de cerdo, y además pocas cadenas la venden en su tienda online. Lo comparamos en [cordero lechal y cochinillo: dónde son más baratos](/noticias/donde-comprar-mas-barato/precio-cordero-lechal-cochinillo-supermercado/).
+
+## Cómo lo calculamos
+
+Para cada producto tomamos la opción más barata por kilo de cada supermercado en su tienda online. La columna «Coste» usa la cadena más barata de todas; la de «A precio medio», la media de las cadenas. Multiplicamos por la cantidad de la lista. Las cantidades son orientativas y los envases no siempre coinciden con ellas.
+
+Comprar cada cosa en la cadena más barata supone ir a varias tiendas. Si prefieres hacerlo todo en una, mira [qué supermercado es más barato en Navidad](/noticias/donde-comprar-mas-barato/que-supermercado-es-mas-barato-en-navidad/), donde comparamos la misma cesta en cada cadena.
+
+## Cinco formas de abaratar la comida de Navidad
+
+1. **Elige un segundo plato de carne de cerdo o de pollo.** Un solomillo, una carrillada o un pollo relleno quedan bien en la mesa y cuestan mucho menos que el cordero o el marisco.
+2. **Compra el marisco congelado con tiempo.** El langostino cocido congelado aguanta semanas en el congelador. Comprarlo ahora evita los precios de los últimos días.
+3. **Calcula cantidades.** Con tres entrantes y un segundo, unos 125 gramos de langostinos y 250 de carne por persona suelen bastar. Lo que sobra, se aprovecha: lo contamos en [cómo guardar las sobras de Navidad](/noticias/consejos-de-compra/guardar-sobras-cena-navidad/).
+4. **Prueba la marca propia en los dulces.** Los turrones y el mazapán de marca blanca están en la parte baja de todas las tablas.
+5. **Compara por kilo, no por envase.** Es la única forma de saber qué sale más barato. El precio por kilo es obligatorio en la etiqueta y en la web.
+
+<Aviso titulo="Truco">
+Si el día de Navidad os juntáis muchos, un entrante caliente casero, como unas croquetas o una crema de marisco, llena más y cuesta menos que doblar los langostinos.
+</Aviso>
+
+## Preguntas frecuentes
+
+### ¿Cuánto cuesta una comida de Navidad para cuatro personas?
+
+Con el menú de este artículo (langostinos, salmón ahumado, ensaladilla, solomillo de cerdo, turrones y cava), <CestaPrecios items={menuBarato} campo="total" /> comprando cada cosa donde sale más barata, o <CestaPrecios items={menuBarato} campo="media" /> a precio medio de supermercado. Con cordero lechal y más marisco, <CestaPrecios items={menuClasico} campo="total" />.
+
+### ¿Qué segundo plato es más barato para Navidad?
+
+De los que comparamos, el solomillo de cerdo es el más barato por kilo: hoy, desde <Precio slug="solomillo-de-cerdo" campo="mejor" /> en <Precio slug="solomillo-de-cerdo" campo="tienda" />. La pierna de cordero lechal empieza en <Precio slug="pierna-cordero-lechal" campo="mejor" />.
+
+### ¿Los precios son los de mi supermercado?
+
+Son los de la tienda online de cada cadena en una zona de referencia. Algunas cadenas cambian precios según la zona. Para ver los tuyos, busca cada producto en el [comparador](/buscar/) con tu código postal.

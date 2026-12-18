@@ -1,0 +1,141 @@
+---
+// Cesta o menú con cantidades: cuánto cuesta comprar varios productos de
+// /precios/ a la vez, leído al compilar como <RankingPrecios>. Dos vistas:
+//   modo="menu"    → cada producto en la cadena más barata (y a precio medio).
+//   modo="cadenas" → la cesta entera en cada cadena que vende todo.
+// Con `campo`, devuelve solo una cifra para citarla en una frase:
+//   menu:    total | media | persona | personaMedia
+//   cadenas: tienda | total | tiendaPeor | peor | diferencia | cadenas
+// En el .mdx, la lista se define una vez con `export const cesta = [...]`:
+//   { slug: 'langostinos-cocidos', label: 'Langostinos cocidos', cantidad: 0.5, detalle: '500 g' }
+// `cantidad` va en la unidad del producto (kg o l).
+import Anuncio from './Anuncio.astro';
+import { loadPrecio } from '../../lib/preciosSeo.js';
+import { STORES, STORE_BY_KEY } from '../../data/comparadorZonas.js';
+import { euro, fechaLarga } from '../../lib/preciosFormato.js';
+
+interface Item { slug: string; label: string; cantidad: number; detalle?: string }
+interface Props { items: Item[]; modo?: 'menu' | 'cadenas'; personas?: number; titulo?: string; anuncio?: boolean; campo?: string }
+const { items, modo = 'menu', personas = 4, titulo, anuncio = false, campo } = Astro.props;
+
+const loaded = await Promise.all(items.map(async (it) => ({ ...it, ...(await loadPrecio(it.slug)) })));
+const ok = loaded.filter((x) => x.product);
+const updated = ok.map((x) => x.updated).sort().at(-1);
+const storeName = (k: string) => STORE_BY_KEY[k]?.name ?? k;
+
+// Vista menú: la opción más barata de cada producto, esté donde esté.
+const lineas = ok.map((x) => ({
+  ...x,
+  tienda: storeName(x.product.best.store),
+  coste: x.product.best.ppu * x.cantidad,
+  costeMedio: x.product.average * x.cantidad,
+}));
+const total = lineas.reduce((s, l) => s + l.coste, 0);
+const totalMedio = lineas.reduce((s, l) => s + l.costeMedio, 0);
+
+// Vista cadenas: solo las que venden todos los productos de la cesta.
+const cadenas = STORES.map((s) => {
+  const filas = ok.map((x) => x.product.rows.find((r: any) => r.store === s.key));
+  if (filas.some((f) => !f)) return null;
+  return { key: s.key, name: s.name, total: filas.reduce((sum, f: any, i) => sum + f.ppu * ok[i].cantidad, 0) };
+}).filter(Boolean).sort((a: any, b: any) => a.total - b.total) as { key: string; name: string; total: number }[];
+const incompletas = STORES.length - cadenas.length;
+
+const dato = (() => {
+  if (!campo) return null;
+  if (modo === 'menu') {
+    return { total: euro(total), media: euro(totalMedio), persona: euro(total / personas), personaMedia: euro(totalMedio / personas) }[campo];
+  }
+  if (!cadenas.length) return '—';
+  const best = cadenas[0];
+  const worst = cadenas.at(-1)!;
+  return {
+    tienda: best.name,
+    total: euro(best.total),
+    tiendaPeor: worst.name,
+    peor: euro(worst.total),
+    diferencia: euro(worst.total - best.total),
+    cadenas: String(cadenas.length),
+  }[campo];
+})();
+const tituloFinal = titulo ?? (modo === 'menu' ? `Menú para ${personas}: cuánto cuesta` : 'La misma cesta en cada supermercado');
+---
+{campo ? <span class="cp-dato">{dato ?? '—'}</span> : ok.length > 0 && (
+  <figure class="cp">
+    <figcaption class="cp-cap">
+      <h3 class="cp-t">{tituloFinal}</h3>
+      <span class="cp-s">
+        {modo === 'menu' ? `${ok.length} productos · para ${personas} personas` : `${ok.length} productos · ${cadenas.length} cadenas lo venden todo`}
+        {' · '}actualizado el <time datetime={updated}>{fechaLarga(updated)}</time>
+      </span>
+    </figcaption>
+    {anuncio && <Anuncio />}
+    <div class="cp-scroll" role="region" aria-label={tituloFinal} tabindex="0">
+      {modo === 'menu' ? (
+        <table>
+          <thead>
+            <tr><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Más barato en</th><th scope="col" class="n">Coste</th><th scope="col" class="n">A precio medio</th></tr>
+          </thead>
+          <tbody>
+            {lineas.map((l) => (
+              <tr>
+                <th scope="row"><a href={`/precios/${l.slug}/`}>{l.label}</a></th>
+                <td>{l.detalle ?? ''}</td>
+                <td title={l.product.best.name}>{l.tienda}</td>
+                <td class="n">{euro(l.coste)}</td>
+                <td class="n cp-m">{euro(l.costeMedio)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr><th scope="row" colspan="3">Total</th><td class="n">{euro(total)}</td><td class="n cp-m">{euro(totalMedio)}</td></tr>
+            <tr><th scope="row" colspan="3">Por persona</th><td class="n">{euro(total / personas)}</td><td class="n cp-m">{euro(totalMedio / personas)}</td></tr>
+          </tfoot>
+        </table>
+      ) : (
+        <table>
+          <thead>
+            <tr><th scope="col">#</th><th scope="col">Supermercado</th><th scope="col" class="n">Cesta</th><th scope="col" class="n">Más que la más barata</th></tr>
+          </thead>
+          <tbody>
+            {cadenas.map((c, i) => (
+              <tr class={i === 0 ? 'is-best' : ''}>
+                <td class="cp-i">{i + 1}</td>
+                <th scope="row">{c.name}</th>
+                <td class="n">{euro(c.total)}</td>
+                <td class="n cp-m">{i === 0 ? '—' : `+${euro(c.total - cadenas[0].total)}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+    <p class="cp-note">
+      {modo === 'menu'
+        ? <>«Coste»: cada producto en la cadena donde sale más barato por kilo esta semana, así que comprarlo todo así supone ir a varias tiendas. «A precio medio»: la media de la opción más barata de cada cadena. Las cantidades son orientativas y los envases no siempre coinciden con ellas.</>
+        : <>Suma de la opción más barata de cada producto en cada cadena, con las cantidades de la lista: {items.map((it) => `${it.label.toLowerCase()} (${it.detalle ?? it.cantidad})`).join(', ')}. Solo entran las cadenas que venden todos en su tienda online{incompletas > 0 ? `; ${incompletas} se quedan fuera por no tener alguno` : ''}.</>}
+      {' '}Precios de referencia de la tienda online de cada cadena; pueden cambiar según tu zona.
+    </p>
+  </figure>
+)}
+
+<style>
+  .cp { margin: 30px 0; }
+  .cp-cap { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 10px; border-top: 2px solid var(--qb-ink); border-bottom: 1px solid var(--qb-rule); }
+  .cp-t { margin: 0; font: 900 clamp(19px, 1.8vw, 24px)/1.15 var(--qb-sans); letter-spacing: -0.03em; text-transform: uppercase; text-wrap: balance; }
+  .cp-s { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); }
+  .cp-scroll { overflow-x: auto; }
+  .cp table { width: 100%; border-collapse: collapse; margin-top: 0 !important; font-size: 14px; }
+  .cp th, .cp td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--qb-rule); }
+  .cp thead th { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--qb-ink-2); vertical-align: bottom; }
+  .cp tbody th { font-weight: 600; }
+  .cp tbody th a { color: inherit; text-decoration: underline; text-decoration-color: var(--qb-blue); text-underline-offset: 3px; }
+  .cp tfoot th, .cp tfoot td { font-weight: 800; border-bottom: 0; border-top: 2px solid var(--qb-ink); }
+  .cp tfoot tr + tr th, .cp tfoot tr + tr td { border-top: 1px solid var(--qb-rule); font-weight: 600; }
+  .cp .n { text-align: right; font-family: var(--qb-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cp-m { color: var(--qb-ink-3); }
+  .cp-i { color: var(--qb-ink-3); font-family: var(--qb-mono); width: 2em; }
+  .cp tr.is-best th, .cp tr.is-best td { background: var(--qb-blue-soft); color: var(--qb-blue); font-weight: 700; }
+  .cp-note { font-size: 14px; line-height: 1.5; color: var(--qb-ink-3); margin-top: 10px; }
+  .cp-dato { font-weight: 700; }
+</style>

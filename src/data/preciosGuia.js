@@ -211,6 +211,67 @@ export const PRECIOS_GUIA = {
     'El calibre indica cuántas piezas hay por kilo: cuantas menos, más grandes y más caros.',
     'Descongélalos en la nevera, nunca a temperatura ambiente.',
   ],
+  // Platos preparados (2026-12-18).
+  'tortilla-de-patata': [
+    'Mira la lista de ingredientes: el porcentaje de patata y si lleva huevo fresco o huevo líquido pasteurizado cambia mucho de una marca a otra.',
+    'Las tortillas refrigeradas tienen fecha de caducidad, no de consumo preferente: una vez abiertas, guárdalas en la nevera y sigue el plazo del envase.',
+    'Muchas son «poco hechas» a propósito: unos minutos en la sartén o en el microondas terminan de cuajarlas.',
+  ],
+  'lasana-de-carne': [
+    'Compara por kilo: hay bandejas de una ración (unos 300 g) y familiares de casi un kilo.',
+    'Las congeladas aguantan meses en el congelador; las refrigeradas, pocos días. El precio por kilo no siempre favorece a la congelada.',
+    'Mira el porcentaje de carne en los ingredientes: es lo que más diferencia una lasaña barata de una cara.',
+  ],
+  'canelones-de-carne': [
+    'Compara por kilo y no por unidades: el peso de cada canelón cambia mucho de una marca a otra.',
+    'Los de carne asada (receta catalana) suelen llevar cerdo, pollo y ternera; los de carne picada, a menudo solo cerdo. Mira los ingredientes.',
+    'Los congelados se pueden hornear sin descongelar: el tiempo de horno va en el envase.',
+  ],
+  'croquetas-de-jamon': [
+    'Fíjate en el porcentaje de jamón de la lista de ingredientes: en las más baratas puede ser muy bajo.',
+    '«Jamón ibérico» en el nombre exige que el jamón sea ibérico, pero no dice cuánto lleva: el porcentaje va en los ingredientes.',
+    'Fríelas sin descongelar y en aceite bien caliente, o usa la versión «horneable» si vas a hacerlas en el horno o en la freidora de aire.',
+  ],
+  'ensaladilla-rusa': [
+    'La ensaladilla con mayonesa es un producto delicado: mantenla siempre en la nevera y respeta la fecha de caducidad.',
+    'Compara por kilo: hay tarrinas de 250 g y bandejas familiares de 800 g o más.',
+    'Algunas cadenas venden también la ensaladilla al peso en el mostrador; ese precio no siempre aparece en la tienda online.',
+  ],
+  'pollo-asado': [
+    'El pollo asado se vende al peso o por pieza de peso aproximado: el importe final depende de lo que pese tu pollo.',
+    'Cuando lo compras recién hecho en la tienda, el precio por kilo de la web es orientativo: algunas cadenas lo venden solo en determinadas tiendas y horas.',
+    'Si no lo vas a comer enseguida, enfríalo y guárdalo en la nevera antes de dos horas.',
+  ],
+  'paella-preparada': [
+    'Compara por kilo: las bandejas individuales de 250 g salen mucho más caras por kilo que las familiares.',
+    'Revisa si es refrigerada (dura pocos días) o congelada, y cuántas raciones indica el envase.',
+    'Mira el porcentaje de arroz y de marisco o carne en los ingredientes: dos paellas «mixtas» pueden ser muy distintas.',
+  ],
+  'pizza-barbacoa': [
+    'Las pizzas refrigeradas duran pocos días; las congeladas, meses. Compara las dos por kilo antes de decidir.',
+    'El peso de la pizza cambia mucho (de 300 a 600 g): por kilo se ve cuál es de verdad más barata.',
+    'Hornéala sobre la rejilla y no en bandeja si quieres la base crujiente; el tiempo y la temperatura van en el envase.',
+  ],
+  sushi: [
+    'El sushi del supermercado se hace cada día y caduca pronto: cómpralo el mismo día que lo vayas a comer y guárdalo en la nevera.',
+    'Compara por kilo: las bandejas pesan entre 150 y 600 gramos y el número de piezas no dice cuánto pesa cada una.',
+    'El pescado que se vende para comer crudo tiene que haberse congelado antes, por el anisakis: lo exige la normativa europea de higiene (Reglamento (CE) 853/2004).',
+  ],
+  'salmon-ahumado': [
+    'Compara por kilo: los sobres de 80 o 100 g salen bastante más caros por kilo que las bandejas de 300 g o más.',
+    'Mira el origen y la especie en la etiqueta: el salmón atlántico de Noruega es el más común; el salvaje del Pacífico cuesta más.',
+    'Es un producto refrigerado: respeta la fecha de caducidad y, una vez abierto, consúmelo en pocos días.',
+  ],
+  'solomillo-de-cerdo': [
+    'Un solomillo de cerdo pesa entre 400 y 600 gramos: para cuatro personas suelen bastar dos piezas.',
+    'Los solomillos ya adobados o rellenos cuestan más por kilo; comprarlo natural y adobarlo en casa sale más barato.',
+    'Si lo compras con antelación, congélalo en su envase: así evitas pagar el precio de los últimos días antes de Navidad.',
+  ],
+  'jamon-serrano': [
+    'Compara por kilo: los sobres pequeños de lonchas finas son los más caros por kilo; las bandejas de 250 o 500 g, los más baratos.',
+    'La etiqueta dice la curación («bodega», «reserva», «gran reserva»): más meses suele significar más precio.',
+    'Sácalo de la nevera un rato antes de servirlo: a temperatura ambiente se nota más el sabor.',
+  ],
 };
 
 // Artículo de cada producto, para escribir bien las frases y preguntas
@@ -224,5 +285,7 @@ export const PRECIOS_ARTICULO = {
   platanos: 'los', patatas: 'las', 'agua-mineral': 'el', 'coca-cola': 'la', 'refresco-de-cola': 'el', cerveza: 'la',
   'zumo-de-naranja': 'el', 'papel-higienico': 'el', panettone: 'el', 'turron-blando': 'el', mazapan: 'el',
   polvorones: 'los', 'turron-duro': 'el', 'cava-brut': 'el', 'cava-semiseco': 'el', 'langostinos-cocidos': 'los',
-  'turron-chocolate-crujiente': 'el',
+  'turron-chocolate-crujiente': 'el', 'tortilla-de-patata': 'la', 'lasana-de-carne': 'la', 'canelones-de-carne': 'los',
+  'croquetas-de-jamon': 'las', 'ensaladilla-rusa': 'la', 'pollo-asado': 'el', 'paella-preparada': 'la', 'pizza-barbacoa': 'la',
+  sushi: 'el', 'salmon-ahumado': 'el', 'solomillo-de-cerdo': 'el', 'jamon-serrano': 'el',
 };

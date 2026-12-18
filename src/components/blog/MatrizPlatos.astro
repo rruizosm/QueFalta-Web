@@ -1,0 +1,80 @@
+---
+// Tabla cadena × plato: la opción más barata por kilo de cada cadena en varios
+// productos de /precios/ a la vez (guía de platos preparados). Se lee al
+// compilar, como <RankingPrecios>. Un hueco vacío = esa cadena no lo vende
+// online o no encaja con la comparación.
+//   <MatrizPlatos platos={[{ slug: 'tortilla-de-patata', label: 'Tortilla' }, …]} />
+import Anuncio from './Anuncio.astro';
+import { loadPrecio } from '../../lib/preciosSeo.js';
+import { STORES } from '../../data/comparadorZonas.js';
+import { euro, fechaLarga } from '../../lib/preciosFormato.js';
+
+interface Plato { slug: string; label: string }
+interface Props { platos: Plato[]; titulo?: string; anuncio?: boolean; producto?: string }
+// `producto`: cómo llamar a cada columna en la nota («plato», «producto»).
+const { platos, titulo = 'Platos preparados: precio por kilo en cada supermercado', anuncio = false, producto = 'plato' } = Astro.props;
+
+const loaded = await Promise.all(platos.map(async (pl) => ({ ...pl, ...(await loadPrecio(pl.slug)) })));
+const cols = loaded.filter((c) => c.product);
+const updated = cols.map((c) => c.updated).sort().at(-1);
+
+// Fila por cadena, en el orden del comparador; solo las que tienen algún plato.
+const rows = STORES.map((s) => {
+  const cells = cols.map((c) => {
+    const r = c.product.rows.find((x: any) => x.store === s.key);
+    return r ? { ppu: r.ppu, name: r.name, best: r.ppu <= c.product.best.ppu + 0.0001 } : null;
+  });
+  return { key: s.key, name: s.name, cells, n: cells.filter(Boolean).length, wins: cells.filter((x) => x?.best).length };
+}).filter((r) => r.n > 0)
+  .sort((a, b) => b.n - a.n || b.wins - a.wins || a.name.localeCompare(b.name, 'es'));
+---
+{cols.length > 0 && (
+  <figure class="mz">
+    <figcaption class="mz-cap">
+      <h3 class="mz-t">{titulo}</h3>
+      <span class="mz-s">Opción más barata de cada cadena, en €/kg · {rows.length} cadenas · actualizado el <time datetime={updated}>{fechaLarga(updated)}</time></span>
+    </figcaption>
+    {anuncio && <Anuncio />}
+    <div class="mz-scroll" role="region" aria-label={titulo} tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Supermercado</th>
+            {cols.map((c) => <th scope="col" class="n"><a href={`/precios/${c.slug}/`}>{c.label}</a></th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr>
+              <th scope="row">{r.name}</th>
+              {r.cells.map((cell) => cell
+                ? <td class={`n${cell.best ? ' is-best' : ''}`} title={cell.name}>{euro(cell.ppu)}</td>
+                : <td class="n mz-0"><span aria-label="Sin dato">—</span></td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="mz-note">
+      En azul, la cadena más barata de cada {producto}. «—»: no lo vende en su tienda online o ninguno de sus productos encaja con la comparación.
+      Precios de referencia de la tienda online de cada cadena; pueden cambiar según tu zona.
+    </p>
+  </figure>
+)}
+
+<style>
+  .mz { margin: 30px 0; }
+  .mz-cap { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 10px; border-top: 2px solid var(--qb-ink); border-bottom: 1px solid var(--qb-rule); }
+  .mz-t { margin: 0; font: 900 clamp(19px, 1.8vw, 24px)/1.15 var(--qb-sans); letter-spacing: -0.03em; text-transform: uppercase; text-wrap: balance; }
+  .mz-s { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); }
+  .mz-scroll { overflow-x: auto; }
+  .mz table { width: 100%; border-collapse: collapse; margin-top: 0 !important; font-size: 14px; }
+  .mz th, .mz td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--qb-rule); }
+  .mz thead th { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--qb-ink-2); vertical-align: bottom; }
+  .mz thead a { color: inherit; text-decoration: underline; text-decoration-color: var(--qb-blue); text-underline-offset: 3px; }
+  .mz tbody th { font-weight: 600; white-space: nowrap; position: sticky; left: 0; background: var(--qb-paper, #fff); }
+  .mz .n { text-align: right; font-family: var(--qb-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mz td.is-best { background: var(--qb-blue-soft); color: var(--qb-blue); font-weight: 700; }
+  .mz-0 { color: var(--qb-ink-3); }
+  .mz-note { font-size: 14px; line-height: 1.5; color: var(--qb-ink-3); margin-top: 10px; }
+</style>

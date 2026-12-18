@@ -1,0 +1,89 @@
+---
+title: "¿Qué supermercado es más barato en Navidad? La misma cesta en cada cadena"
+description: "Turrón, mazapán, panettone, cava, langostinos y salmón ahumado: cuánto cuesta la misma cesta de Navidad en cada supermercado y quién gana producto a producto."
+bloque: comparativas
+tema: Navidad
+minutos: 6
+publicado: "2026-12-18"
+actualizado: "2026-12-18"
+ilustracion: barras
+imagen: {"src":"/noticias/img/que-supermercado-es-mas-barato-en-navidad.webp","alt":"Bloques de turrón a granel en una tienda, con un cartel de turrón de yema a 20 euros el kilo.","credito":"Slastic / Wikimedia Commons, dominio público. Recorte a 16:9 y redimensionado. Foto genérica de una turronería; no muestra productos de la tabla.","fuente":"https://commons.wikimedia.org/wiki/File:Torrons.jpg"}
+resumen:
+  - "Hemos sumado la misma cesta de Navidad en cada supermercado que vende todos sus productos online."
+  - "La cesta incluye turrones, mazapán, panettone, cava, langostinos cocidos y salmón ahumado, con cantidades para cuatro personas."
+  - "Ninguna cadena es la más barata en todo: la tabla de productos dice dónde compensa comprar cada cosa."
+fuentes:
+  - nombre: "QuéFalta, precios de referencia de las tiendas online de cada cadena"
+    url: "https://quefalta.es/precios/"
+---
+
+export const cesta = [
+  { slug: 'turron-blando', label: 'Turrón blando', cantidad: 0.3, detalle: '300 g' },
+  { slug: 'turron-duro', label: 'Turrón duro', cantidad: 0.3, detalle: '300 g' },
+  { slug: 'mazapan', label: 'Mazapán', cantidad: 0.25, detalle: '250 g' },
+  { slug: 'panettone', label: 'Panettone', cantidad: 0.75, detalle: '750 g' },
+  { slug: 'cava-brut', label: 'Cava brut', cantidad: 1.5, detalle: '2 botellas' },
+  { slug: 'langostinos-cocidos', label: 'Langostinos cocidos', cantidad: 1, detalle: '1 kg' },
+  { slug: 'salmon-ahumado', label: 'Salmón ahumado', cantidad: 0.2, detalle: '200 g' },
+];
+
+Para saber qué supermercado es más barato en Navidad hemos hecho una cesta con lo que más se compra estas semanas: turrón blando y duro, mazapán, panettone, dos botellas de cava, un kilo de langostinos cocidos y salmón ahumado. Es la compra navideña típica de una casa de cuatro personas, sin la carne ni el pescado del plato principal, que cambian mucho de una familia a otra.
+
+Con los precios de esta semana, la cesta más barata es la de <CestaPrecios items={cesta} modo="cadenas" campo="tienda" />: <CestaPrecios items={cesta} modo="cadenas" campo="total" />. La más cara, entre las que venden todo, es la de <CestaPrecios items={cesta} modo="cadenas" campo="tiendaPeor" />, con <CestaPrecios items={cesta} modo="cadenas" campo="peor" />: <CestaPrecios items={cesta} modo="cadenas" campo="diferencia" /> más por los mismos productos.
+
+<CestaPrecios items={cesta} modo="cadenas" titulo="La misma cesta de Navidad en cada supermercado" anuncio />
+
+## Producto a producto
+
+La cesta solo compara las cadenas que venden todos los productos en su tienda online. Esta otra tabla tiene todas, con el precio por kilo de la opción más barata de cada una. En azul, la cadena más barata de cada producto.
+
+<MatrizPlatos
+  platos={[
+    { slug: 'turron-blando', label: 'Turrón blando' },
+    { slug: 'turron-duro', label: 'Turrón duro' },
+    { slug: 'turron-chocolate-crujiente', label: 'Turrón chocolate' },
+    { slug: 'mazapan', label: 'Mazapán' },
+    { slug: 'polvorones', label: 'Polvorones' },
+    { slug: 'panettone', label: 'Panettone' },
+    { slug: 'langostinos-cocidos', label: 'Langostinos' },
+    { slug: 'salmon-ahumado', label: 'Salmón ahumado' },
+    { slug: 'jamon-serrano', label: 'Jamón serrano' },
+  ]}
+  titulo="Navidad: precio por kilo en cada supermercado"
+  producto="producto"
+/>
+
+## Cómo lo comparamos
+
+Para cada producto buscamos la opción más barata por kilo (o por litro, en el cava) de cada cadena en su tienda online. Es casi siempre su marca propia. Luego multiplicamos ese precio por la cantidad de la cesta: 300 gramos de cada turrón, 250 de mazapán, un panettone de 750 gramos, litro y medio de cava, un kilo de langostinos y 200 gramos de salmón.
+
+Las cantidades son orientativas: los envases no siempre coinciden con ellas, así que lo que pagarás en caja puede ser algo distinto. Lo que sí sirve es la comparación, porque la cesta es la misma en todas las cadenas.
+
+Los precios son los de la tienda online en una zona de referencia. Mercadona, Carrefour, Consum y otras cadenas cambian algunos precios según la zona. Para ver los tuyos, busca cada producto en el [comparador de QuéFalta](/buscar/) con tu código postal.
+
+## Qué dice la comparación
+
+1. **El supermercado más barato en Navidad no lo es en todo.** La cadena que gana la cesta suele perder en algún producto. Si vas a comprar mucho de algo, como langostinos para una cena grande, mira su columna.
+2. **Los turrones y el marisco marcan la diferencia.** Son los productos en los que más cambia el precio por kilo de una cadena a otra: la opción más barata puede costar el doble, o más, en otro supermercado.
+3. **La marca propia es la opción más barata casi siempre.** En turrones, mazapán y polvorones, la diferencia con las marcas conocidas puede ser del doble por kilo. Lo explicamos en [marcas blancas: ¿son iguales?](/noticias/consejos-de-compra/marcas-blancas/).
+4. **Hay cadenas que no venden todo online.** Algunas no tienen polvorones, roscón o uvas de la suerte en su web aunque sí en tienda. Por eso la cesta deja fuera a varias.
+
+<Aviso titulo="Truco">
+Los dulces de Navidad envasados duran semanas. Si ves un buen precio por kilo ahora, puedes comprarlos ya. El marisco congelado también aguanta: el cocido fresco, déjalo para los últimos días.
+</Aviso>
+
+Si quieres ver cada producto en detalle, tenemos una comparativa para cada uno: [turrón](/noticias/donde-comprar-mas-barato/donde-comprar-turron-mas-barato/), [turrón de chocolate](/noticias/donde-comprar-mas-barato/donde-comprar-turron-chocolate-mas-barato/), [mazapán](/noticias/donde-comprar-mas-barato/donde-comprar-mazapan-mas-barato/), [polvorones](/noticias/donde-comprar-mas-barato/donde-comprar-polvorones-mas-baratos/), [panettone](/noticias/donde-comprar-mas-barato/donde-comprar-panettone-mas-barato/), [cava](/noticias/donde-comprar-mas-barato/donde-comprar-cava-mas-barato/) y [langostinos](/noticias/donde-comprar-mas-barato/donde-comprar-langostinos-mas-baratos/).
+
+## Preguntas frecuentes
+
+### ¿Qué supermercado es más barato en Navidad?
+
+Con los precios de esta semana, la cesta de Navidad más barata es la de <CestaPrecios items={cesta} modo="cadenas" campo="tienda" />, con <CestaPrecios items={cesta} modo="cadenas" campo="total" />, entre las <CestaPrecios items={cesta} modo="cadenas" campo="cadenas" /> cadenas que venden todos los productos online. Producto a producto, el más barato cambia: la tabla de arriba lo dice para cada uno.
+
+### ¿Cuánto cuesta una cesta de Navidad para cuatro personas?
+
+Con turrones, mazapán, panettone, dos botellas de cava, un kilo de langostinos y 200 gramos de salmón ahumado, entre <CestaPrecios items={cesta} modo="cadenas" campo="total" /> y <CestaPrecios items={cesta} modo="cadenas" campo="peor" />, según el supermercado. No incluye el plato principal; para un menú completo, mira [la comida de Navidad barata](/noticias/donde-comprar-mas-barato/comida-de-navidad-barata/).
+
+### ¿Los precios son los de mi supermercado?
+
+Son los de la tienda online de cada cadena en una zona de referencia. Algunas cadenas cambian precios según la zona y las ofertas de folleto pueden no estar en la web. Para ver los tuyos, usa el [comparador](/buscar/) con tu código postal.
