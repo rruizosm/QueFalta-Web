@@ -45,6 +45,24 @@ const CURRENT = LANGS.find((l) => l.code === lang) ?? LANGS[0];
 const T = lang === 'ca'
   ? { nav: 'Navegació principal', home: 'QuéFalta, inici', menu: 'Obrir menú', lang: 'Idioma', langBtn: 'Canviar idioma. Actual: Català', cp: 'Tria la teva zona' }
   : { nav: 'Navegación principal', home: 'QuéFalta, inicio', menu: 'Abrir menú', lang: 'Idioma', langBtn: 'Cambiar idioma. Actual: Español', cp: 'Elige tu zona' };
+// Barra de promoción de Carrefour bajo el navbar (programa de afiliados de Awin).
+// Lo que ves aquí es solo el valor por defecto del build. En el navegador se lee
+// la fila 1 de la tabla pública site_promo_bar (Supabase) y manda sobre este
+// valor: se activa, desactiva o cambia texto y enlace desde el panel de Supabase,
+// sin build ni despliegue. href = urlTracking de la API de promociones de Awin,
+// SIN modificar (condición del programa). Al pasar `fin` la barra se retira sola.
+const PROMO = {
+  id: 4193201,
+  fin: '2026-12-23T22:59:00Z',
+  href: 'https://www.awin1.com/cread.php?awinmid=25399&awinaffid=3183584&ued=https%3A%2F%2Fad.doubleclick.net%2Fddm%2Ftrackclk%2FN185403.2763009AWIN_ESP%2FB34868858.437165000%3Bdc_trk_aid%3D630471154%3Bdc_trk_cid%3D247379741%3Bdc_lat%3D%3Bdc_rdid%3D%3Btag_for_child_directed_treatment%3D%3Btfua%3D%3Bgdpr%3D%24%7BGDPR%7D%3Bgdpr_consent%3D%24%7BGDPR_CONSENT_755%7D%3Bltd%3D%3Bdc_tdv%3D1',
+};
+if (!/^https:\/\/www\.awin1\.com\/cread\.php\?awinmid=25399&awinaffid=\d+&/.test(PROMO.href)) {
+  throw new Error('SiteNav: la promo de Carrefour no es un enlace de Awin');
+}
+const PROMO_T = lang === 'ca'
+  ? { tag: 'Publicitat', txt: 'SuperDays Carrefour: fins a 20 € de descompte a la teva compra', cta: 'Veure-la', label: 'Publicitat: promoció de Carrefour' }
+  : { tag: 'Publicidad', txt: 'SuperDays Carrefour: hasta 20 € de descuento en tu compra', cta: 'Ver la oferta', label: 'Publicidad: promoción de Carrefour' };
+const PROMO_LANG = lang;
 ---
 
 <nav class="qf-nav" id="qf-nav" aria-label={T.nav}>
@@ -116,11 +134,79 @@ const T = lang === 'ca'
       <span></span><span></span><span></span>
     </button>
   </div>
+  <a
+    class="qf-promo" id="qf-promo" href={PROMO.href} data-fin={PROMO.fin} data-lang={PROMO_LANG}
+    target="_blank" rel="sponsored nofollow noopener"
+    data-merchant="carrefour" data-item={`promo-${PROMO.id}`} aria-label={PROMO_T.label}
+  >
+    <span class="qf-promo-run">
+      <span class="qf-promo-grp">
+        <span class="qf-promo-tag">{PROMO_T.tag}</span>
+        <span class="qf-promo-txt">{PROMO_T.txt}</span>
+        <span class="qf-promo-cta">{PROMO_T.cta} <span aria-hidden="true">→</span></span>
+      </span>
+      <!-- Copia solo visual: en móvil enlaza con la primera para el bucle del carrusel. -->
+      <span class="qf-promo-grp qf-promo-dup" aria-hidden="true">
+        <span class="qf-promo-tag">{PROMO_T.tag}</span>
+        <span class="qf-promo-txt">{PROMO_T.txt}</span>
+        <span class="qf-promo-cta">{PROMO_T.cta} <span>→</span></span>
+      </span>
+    </span>
+  </a>
 </nav>
 
 <script>
   const nav = document.getElementById('qf-nav');
   if (nav) {
+    // Barra de Carrefour. Valor por defecto = el del build; encima, la fila de
+    // site_promo_bar (Supabase) si responde. Sin red o con error se queda el
+    // valor del build. Al pasar el fin se retira y deja de reservar altura.
+    const promo = document.getElementById('qf-promo');
+    if (promo) {
+      const root = document.documentElement;
+      const AWIN = /^https:\/\/www\.awin1\.com\/cread\.php\?awinmid=25399&awinaffid=\d+&/;
+      const es = promo.dataset.lang !== 'ca';
+      const setOff = (off) => { promo.hidden = off; root.classList.toggle('qf-promo-off', off); };
+      const alive = (fin) => { const t = Date.parse(fin || ''); return !t || Date.now() <= t; };
+      const paint = (cfg) => {
+        if (!cfg.active || !alive(cfg.fin)) return setOff(true);
+        if (cfg.href && AWIN.test(cfg.href)) { promo.href = cfg.href; promo.dataset.item = cfg.item || ''; }
+        if (cfg.txt) promo.querySelectorAll('.qf-promo-txt').forEach((e) => { e.textContent = cfg.txt; });
+        if (cfg.cta) promo.querySelectorAll('.qf-promo-cta').forEach((e) => {
+          const arrow = e.lastElementChild;
+          e.textContent = cfg.cta + ' ';
+          if (arrow) e.append(arrow);
+        });
+        promo.dataset.fin = cfg.fin || '';
+        setOff(false);
+      };
+      paint({ active: true, fin: promo.dataset.fin });
+      const KEY = 'qf-promo-cfg', TTL = 5 * 60 * 1000;
+      const fromRow = (r) => ({
+        active: !!r.active, fin: r.ends_at, href: r.href, item: r.promo_id ? 'promo-' + r.promo_id : '',
+        txt: es ? r.text_es : r.text_ca, cta: es ? r.cta_es : r.cta_ca,
+      });
+      let cached = null;
+      try { cached = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch {}
+      if (cached && Date.now() - cached.at < TTL) paint(fromRow(cached.row));
+      else {
+        const base = import.meta.env.PUBLIC_SUPABASE_URL, key = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+        if (base && key) {
+          fetch(base + '/rest/v1/site_promo_bar?id=eq.1&select=active,promo_id,href,ends_at,text_es,text_ca,cta_es,cta_ca', {
+            headers: { apikey: key, Authorization: 'Bearer ' + key },
+          })
+            .then((r) => (r.ok ? r.json() : []))
+            .then((rows) => {
+              const row = rows?.[0];
+              if (!row) return;
+              try { sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), row })); } catch {}
+              paint(fromRow(row));
+            })
+            .catch(() => {});
+        }
+      }
+    }
+
     // Borde y sombra al bajar. Solo se toca el DOM cuando cambia el estado:
     // nada de trabajo en cada evento de scroll.
     let scrolled = null;
@@ -318,6 +404,28 @@ const T = lang === 'ca'
     .qf-nav { background: var(--paper); }
   }
 
+  /* Altura de la barra de promoción: un tercio del navbar (64 px → 21; 60 → 20).
+     Otras piezas fijas (cabecera de resultados, scroll-padding) la suman. */
+  :global(:root) { --qf-promo-h: 32px; }
+  :global(html.qf-promo-off) { --qf-promo-h: 0px; }
+  .qf-promo {
+    position: relative; z-index: 0; display: flex; align-items: center; justify-content: center; gap: 10px;
+    height: var(--qf-promo-h); padding: 0 16px; overflow: hidden; white-space: nowrap;
+    background: #e1000f; color: #fff; border-bottom: 2px solid #a8000b; box-sizing: border-box;
+    font-size: 18px; line-height: 1; font-weight: 600; text-decoration: none;
+    transition: background 0.2s var(--ease);
+  }
+  .qf-promo[hidden] { display: none; }
+  .qf-promo:hover { background: #c4000d; }
+  .qf-promo-tag { flex: 0 0 auto; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
+  .qf-promo-run { display: flex; align-items: center; min-width: 0; max-width: 100%; }
+  .qf-promo-grp { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .qf-promo-dup { display: none; }
+  .qf-promo-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  @keyframes qf-promo-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .qf-promo-cta { flex: 0 0 auto; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+  .qf-nav .qf-promo:focus-visible { outline: 2px solid #ffd400; outline-offset: -2px; }
+
   .qf-nav-inner {
     position: relative; z-index: 1;
     max-width: 1360px; margin: 0 auto; padding: 0 40px; height: 64px;
@@ -484,6 +592,24 @@ const T = lang === 'ca'
      menú móvil entra antes que el resto de breakpoints (980) del sitio. */
   @media (max-width: 1200px) {
     .qf-nav-inner { padding-left: 20px; padding-right: 20px; height: 60px; }
+    :global(:root) { --qf-promo-h: 30px; }
+    .qf-promo { padding: 0; justify-content: flex-start; font-size: 16.5px; }
+    .qf-promo-tag { font-size: 13.5px; }
+    /* Carrusel: el texto no cabe entero, así que corre en bucle (dos copias,
+       desplazamiento del 50 %). Con «reducir movimiento» se queda quieto. */
+    .qf-promo-run { flex: 0 0 auto; width: max-content; max-width: none; animation: qf-promo-scroll 16s linear infinite; }
+    .qf-promo-grp { flex: 0 0 auto; gap: 8px; padding-right: 40px; }
+    .qf-promo-dup { display: flex; }
+    .qf-promo-txt { overflow: visible; text-overflow: clip; }
+    .qf-promo:hover .qf-promo-run, .qf-promo:focus-visible .qf-promo-run { animation-play-state: paused; }
+    @media (prefers-reduced-motion: reduce) {
+      .qf-promo { padding: 0 12px; }
+      .qf-promo-run { width: auto; max-width: 100%; animation: none; }
+      .qf-promo-grp { padding-right: 0; }
+      .qf-promo-dup { display: none; }
+      .qf-promo-txt { overflow: hidden; text-overflow: ellipsis; }
+    }
+
 
     /* Hamburguesa de 3 barras que se transforma en «X» al abrir. */
     .qf-nav-toggle {

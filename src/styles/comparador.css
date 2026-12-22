@@ -573,7 +573,7 @@ html.cmp-locked, html.cmp-locked body { overflow: hidden; }
   display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 32px; align-items: start;
 }
 .cmp-side {
-  position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; overscroll-behavior: contain;
+  position: sticky; top: calc(76px + var(--qf-promo-h, 0px)); max-height: calc(100vh - 92px); overflow-y: auto; overscroll-behavior: contain;
   margin-top: 24px; padding: 8px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface);
   scrollbar-width: thin;
 }
@@ -1218,12 +1218,12 @@ a.cmp-btn { text-decoration: none; }
    categorías y ordenar) la cabecera se queda fija bajo el navbar (64 px) y solo
    se desplazan los productos. El fondo tapa las tarjetas que pasan por debajo. */
 .cmp-store .cmp-results-head {
-  position: sticky; top: 64px; z-index: 5;
+  position: sticky; top: calc(64px + var(--qf-promo-h, 0px)); z-index: 5;
   margin-top: -26px; padding-top: 26px;
   background: var(--qf-paper, var(--paper, #fff));
 }
 /* El navbar baja a 60 px por debajo de 1200 px (SiteNav.astro). */
-@media (max-width: 1200px) { .cmp-store .cmp-results-head { top: 60px; } }
+@media (max-width: 1200px) { .cmp-store .cmp-results-head { top: calc(60px + var(--qf-promo-h, 0px)); } }
 @media (max-width: 640px) {
   .cmp-store .cmp-results-head { margin-top: -12px; padding-top: 12px; padding-bottom: 10px; }
 }
