@@ -476,6 +476,10 @@ export async function otherFormats(page) {
 // parecidas igual que la de marca propia, sin decir que lo es.
 export const FULL_CATALOG_STORES = ['mercadona', 'lidl'];
 
+// Cadenas con ficha para TODOS sus productos a la venta, sin el filtro de contenido
+// mínimo de abajo (Lidl no publica ingredientes; pedido 27-12-2026).
+const EVERY_PRODUCT_STORES = new Set(['lidl']);
+
 // Fichas que se publican aunque no pasen el filtro de contenido mínimo de abajo
 // (sin alternativas parecidas ni ingredientes/nutrición). Formato 'cadena:id'.
 const FORCE_FULL_CATALOG = new Set([
@@ -511,7 +515,7 @@ async function loadFullCatalog() {
     if (!detail) continue;
     // Sin alternativas, al menos ingredientes o tabla nutricional (algo más que el precio).
     const hasInfo = !!(detail.info.ingredients || detail.info.nutrition);
-    if (!similar.length && !hasInfo && !FORCE_FULL_CATALOG.has(p.uid)) continue;
+    if (!similar.length && !hasInfo && !EVERY_PRODUCT_STORES.has(p.store) && !FORCE_FULL_CATALOG.has(p.uid)) continue;
     pages.push({
       kind: brand ? 'own' : 'solo',
       store: p.store,
