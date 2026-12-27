@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 import { productLink } from '../../lib/productoApi.js';
-import { LISTA_EVENT, clearLista, listaUid, readLista, setListaQty } from '../../lib/listaCompra.js';
-import { listaStores } from '../../lib/listaEquivalentes.js';
+import { LISTA_EVENT, LISTA_VACIA, clearLista, listaUid, readLista, setListaQty } from '../../lib/listaCompra.js';
+import { listaStores } from '../../lib/listaCadenas.js';
 import { readCp } from '../comparador/PostalModal.jsx';
 import { storeBasket, usePrices } from './listaPrecios.js';
 
@@ -146,7 +146,28 @@ function Panel({ lang, onClose }) {
   const live = rows.filter(({ entry }) => entry?.own !== null);
   const stores = listaStores(cp).filter((s) => live.some(({ item }) => item.store !== s.key));
 
-  if (!items.length) return null;
+  if (!items.length) {
+    const v = LISTA_VACIA[lang] ?? LISTA_VACIA.es;
+    // Igual que el HTML de ListaCompra.astro, que es el que se ve hasta el primer producto.
+    return (
+      <div className="ql-vacia">
+        <div className="ql-head">
+          <div><p className="ql-title">{v.title}</p><p className="ql-count" role="status">{v.count}</p></div>
+          <button type="button" className="ql-close" aria-label={v.close} onClick={onClose}><Svg d={ICON.close} size={20} /></button>
+        </div>
+        <p className="ql-vacia-text">{v.text}</p>
+        <p className="ql-subtitle">{v.others}</p>
+        <ul className="ql-stores">
+          {listaStores(cp).map((s) => (
+            <li className="ql-store" key={s.key}><div className="ql-store-box"><span className="ql-store-top">
+              <span className="ql-logo"><img src={STORE_BY_KEY[s.key].logo} alt="" width="22" height="22" /></span>
+              <span className="ql-store-name">{s.label}</span><strong className="ql-store-total">{v.zero}</strong>
+            </span></div></li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   return (
     <>
       <header className="ql-head">

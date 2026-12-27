@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 import { productLink } from '../../lib/productoApi.js';
 import { LISTA_EVENT, listaUid, readLista } from '../../lib/listaCompra.js';
-import { listaLabel, listaStores } from '../../lib/listaEquivalentes.js';
+import { listaLabel, listaStores } from '../../lib/listaCadenas.js';
 import { readCp } from '../comparador/PostalModal.jsx';
 import { compararCestaPath } from './compararCestaPath.js';
 import { operates, storeBasket, usePrices } from './listaPrecios.js';

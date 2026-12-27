@@ -16,6 +16,11 @@ export const LISTA_EVENT = 'qf-lista';
 export const REMOTE_KEY = 'qf-lista-remota';
 /** Filas de list_items quitadas aquí y aún no borradas en Supabase. */
 export const TOMBSTONE_KEY = 'qf-lista-borrados';
+/** Lo que se lee en el panel sin productos (ListaCompra.astro y ListaPanel.jsx). */
+export const LISTA_VACIA = {
+  es: { title: 'Tu lista', close: 'Cerrar la lista', count: '0 productos', text: 'Abre un producto y pulsa «Añadir a la lista» para ver lo que te costaría en cada supermercado.', others: 'Tu compra en otros supermercados', zero: '0,00 €' },
+  ca: { title: 'La teva llista', close: 'Tancar la llista', count: '0 productes', text: 'Obre un producte i prem «Afegir a la llista» per veure el que et costaria a cada supermercat.', others: 'La teva compra en altres supermercats', zero: '0,00 €' },
+};
 const MAX_ITEMS = 60;
 const MAX_QTY = 99;
 

@@ -1,6 +1,6 @@
 ---
 // Lista de la compra: el marco del panel y el botón «Añadir a la lista».
-// Lo pone Layout.astro al final de la página. Con algo en la lista:
+// Lo pone Layout.astro al final de la página:
 //  - en una ficha de producto y en escritorio (≥1201 px), el panel se mueve
 //    dentro de su `div.pf` y ocupa una columna del 20 % a partir de la cabecera
 //    (.pf-hero); la ficha se queda con el 80 % (styles/lista.css, clases
@@ -9,8 +9,10 @@
 //  - en el resto de páginas, en escritorio, es la columna derecha de <main>
 //    (Layout.astro la escribe ya allí: main[data-lista-fija]);
 //  - en la portada, en Novedades y por debajo de 1201 px, se abre desde un botón con una cesta
-//    en la barra de navegación. Noticias y Cómo funciona no llevan lista.
-// Con la lista vacía no se ve ni se descarga React.
+//    en la barra de navegación (con la lista vacía, solo por debajo de 1201 px).
+//    Noticias y Cómo funciona no llevan lista.
+// Con la lista vacía, la columna y el cajón se ven igual, con el texto de aquí
+// abajo (.ql-vacia) y sin descargar React. Lo muestra html.qf-lista-vacia.
 //
 // Para que un botón añada un producto, basta con:
 //   <button data-lista-add="<súper>/<id>" data-name="<nombre>">
@@ -19,12 +21,18 @@
 // Con sesión, la lista es la cesta del grupo activo en Supabase (lib/listaRemota.js,
 // que solo se descarga si hay sesión). Lidl se añade como cualquier otra cadena, sin Plus.
 import '../../styles/lista.css';
+import { LISTA_VACIA } from '../../lib/listaCompra.js';
+import { listaStores } from '../../lib/listaCadenas.js';
+import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 
 const { lang = 'es' } = Astro.props;
 const T = lang === 'ca' ? { title: 'La teva llista de la compra', open: 'Veure la llista de la compra' } : { title: 'Tu lista de la compra', open: 'Ver la lista de la compra' };
+const V = LISTA_VACIA[lang] ?? LISTA_VACIA.es;
 ---
 
-<aside id="qf-lista" class="ql" aria-label={T.title} data-lang={lang} data-open-label={T.open}></aside>
+<aside id="qf-lista" class="ql" aria-label={T.title} data-lang={lang} data-open-label={T.open}><div class="ql-vacia"><div class="ql-head"><div><p class="ql-title">{V.title}</p><p class="ql-count">{V.count}</p></div><button type="button" class="ql-close" data-vacia-close aria-label={V.close}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div><p class="ql-vacia-text">{V.text}</p><p class="ql-subtitle">{V.others}</p><ul class="ql-stores" data-vacia-stores>{listaStores(null).map((s) => (
+  <li class="ql-store"><div class="ql-store-box"><span class="ql-store-top"><span class="ql-logo"><img src={STORE_BY_KEY[s.key].logo} alt="" width="22" height="22" loading="lazy" /></span><span class="ql-store-name">{s.label}</span><strong class="ql-store-total">{V.zero}</strong></span></div></li>
+))}</ul></div></aside>
 <div class="ql-veil" aria-hidden="true"></div>
 
 <script>
@@ -85,6 +93,7 @@ const T = lang === 'ca' ? { title: 'La teva llista de la compra', open: 'Veure l
     before.before(navBtn);
     return navBtn;
   }
+  host.querySelector('[data-vacia-close]')?.addEventListener('click', () => setOpen(false));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
   document.addEventListener('pointerdown', (e) => {
     if (!host.classList.contains('is-open')) return;
@@ -122,16 +131,37 @@ const T = lang === 'ca' ? { title: 'La teva llista de la compra', open: 'Veure l
     place();
   }
 
+  /* ── Lista vacía: los supermercados del código postal (sin él, los del HTML) ── */
+  async function emptyStores() {
+    const ul = host.querySelector<HTMLElement>('[data-vacia-stores]');
+    let cp = '';
+    try { cp = localStorage.getItem('qf-cp') ?? ''; } catch { /* sin zona */ }
+    if (!ul || (!cp && !ul.dataset.cp) || ul.dataset.cp === cp) return;
+    ul.dataset.cp = cp;
+    const [{ listaStores }, { STORE_BY_KEY, regionFromPostalCode }] = await Promise.all([import('../../lib/listaCadenas.js'), import('../../data/comparadorZonas.js')]);
+    if (ul.dataset.cp !== cp) return;
+    const row = ul.firstElementChild!;
+    ul.replaceChildren(...listaStores(regionFromPostalCode(cp) ? cp : null).map((s) => {
+      const li = row.cloneNode(true) as HTMLElement;
+      li.querySelector('img')!.src = STORE_BY_KEY[s.key].logo;
+      li.querySelector('.ql-store-name')!.textContent = s.label;
+      return li;
+    }));
+  }
+  window.addEventListener('qf-cp', () => emptyStores().catch(() => {}));
+
   /* ── Pintar el estado ── */
   function sync() {
     const items = readLista();
     const has = items.length > 0;
-    root.classList.toggle('qf-con-lista', has);
+    root.classList.toggle('qf-lista-vacia', !has);
     dock();
-    if (!has) setOpen(false);
-    const btn = has ? navButton() : navBtn;
+    // En escritorio la columna está siempre; en la portada y Novedades, solo el botón.
+    root.classList.toggle('qf-con-lista', has || root.classList.contains('qf-lista-dock'));
+    // En la portada de escritorio la cesta desaparece al vaciar: el cajón también.
+    if (!has && wide.matches) setOpen(false);
+    const btn = navButton();
     if (btn) {
-      btn.hidden = !has;
       btn.querySelector('.ql-nav-n')!.textContent = String(items.length);
       btn.setAttribute('aria-label', `${host.dataset.openLabel} (${items.length})`);
     }
@@ -142,6 +172,7 @@ const T = lang === 'ca' ? { title: 'La teva llista de la compra', open: 'Veure l
       else delete b.dataset.qty;
     });
     if (has) mount();
+    else emptyStores().catch(() => {});
   }
 
   document.addEventListener('click', (e) => {

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { storesForPostalCode } from '../../data/comparadorZonas.js';
 import { fetchProductDetail } from '../../lib/productoApi.js';
 import { listaUid, readLista } from '../../lib/listaCompra.js';
-import { findEquivalents, listaStores } from '../../lib/listaEquivalentes.js';
+import { listaStores } from '../../lib/listaCadenas.js';
+import { findEquivalents } from '../../lib/listaEquivalentes.js';
 
 // Precios de la lista de la compra y lo que costaría en cada cadena. Lo usan el
 // panel de la lista (ListaPanel.jsx) y la página /comparar-cesta/

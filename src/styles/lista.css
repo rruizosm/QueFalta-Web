@@ -2,7 +2,8 @@
    azul, Outfit, esquinas rectas. Los bloques de otros supermercados son solo
    de lectura.
 
-   Con productos en la lista (html.qf-con-lista):
+   Dónde sale (html.qf-con-lista: hay productos o la columna de escritorio, que
+   está siempre; vacía, con el texto de .ql-vacia):
    - ficha de producto, ≥1201 px (html.qf-lista-dock): la lista va dentro de
      div.pf (ListaCompra.astro la mueve allí) en una columna del 20 % que empieza
      en la cabecera (.pf-hero) y baja hasta el final; lo de antes (anuncio y
@@ -54,6 +55,9 @@ html.qf-lista-abierta { overflow: hidden; }
   html.qf-con-lista.qf-lista-dock .pf > * { grid-column: 1 / -1; min-width: 0; }
   html.qf-con-lista.qf-lista-dock .pf > .pf-hero,
   html.qf-con-lista.qf-lista-dock .pf > .pf-hero ~ * { grid-column: 1; }
+  /* <astro-island> es display: contents: en la rejilla cuenta su contenido (anuncios). */
+  html.qf-con-lista.qf-lista-dock .pf > astro-island > * { grid-column: 1 / -1; }
+  html.qf-con-lista.qf-lista-dock .pf > .pf-hero ~ astro-island > * { grid-column: 1; }
   html.qf-con-lista.qf-lista-dock main:has(> .ql) {
     display: grid; grid-template-columns: minmax(0, 1fr) clamp(210px, 20%, 260px); column-gap: 24px; align-items: start;
     width: 100%; margin-inline: auto;
@@ -124,6 +128,12 @@ html.qf-lista-abierta { overflow: hidden; }
 .ql ul { list-style: none; margin: 0; padding: 0; }
 .ql-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 16px 14px 0; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
 .ql-title { margin: 0; font: 900 20px/1 var(--qf-font); letter-spacing: -0.03em; text-transform: uppercase; }
+.ql-vacia { display: none; flex: 0 1 auto; min-height: 0; overflow: hidden auto; scrollbar-width: thin; padding: 16px 14px 18px; }
+.ql-vacia .ql-store-total { color: var(--qf-muted); }
+html.qf-lista-vacia .ql-vacia { display: block; }
+.ql-vacia .ql-head { margin: 0; }
+.ql.is-drawer .ql-vacia { flex: 1; overscroll-behavior: contain; padding-bottom: 130px; }
+.ql-vacia-text { margin: 12px 0 0; line-height: 1.45; color: var(--qf-muted); text-wrap: pretty; }
 .ql-count { margin: 5px 0 0; font-weight: 700; font-size: 12px; color: var(--accent); }
 .ql-close { display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -10px 0 0; border: 0; background: none; color: inherit; cursor: pointer; }
 /* El cajón se desplaza entero, con hueco para un anuncio fijo al pie de la ventana. */
@@ -177,7 +187,13 @@ html.qf-lista-abierta { overflow: hidden; }
 
 /* ───────── Botón del navbar (móvil y tableta) ───────── */
 .ql-nav { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -14px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
-.ql-nav[hidden] { display: none; }
+/* En móvil la cesta está siempre: el código postal de la barra se queda sin el
+   texto «Cambiar» (sigue en su aria-label) para que se lea entero. */
+@media (max-width: 480px) { .qf-nav-inner:has(> .ql-nav) .cmp-navzone .cmp-zone-chip-edit { display: none; } }
+@media (max-width: 359px) { .qf-nav-inner:has(> .ql-nav) .cmp-navzone { flex: none; max-width: none; padding-inline: 7px; font-size: 12px; } .qf-nav-inner:has(> .ql-nav) .cmp-navzone-text strong { letter-spacing: 0; } }
+/* Vacía: la cesta sin número, y solo en móvil y tableta. */
+html.qf-lista-vacia .ql-nav-n { display: none; }
+@media (min-width: 1201px) { html.qf-lista-vacia .ql-nav { display: none; } }
 .ql-nav-n { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font: 800 11px/18px var(--qf-font); text-align: center; }
 
 /* ───────── Botón «Añadir a la lista» de la ficha ───────── */
