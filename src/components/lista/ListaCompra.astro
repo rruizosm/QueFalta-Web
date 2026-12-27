@@ -1,0 +1,168 @@
+---
+// Lista de la compra: el marco del panel y el botón «Añadir a la lista».
+// Lo pone Layout.astro al final de la página. Con algo en la lista:
+//  - en una ficha de producto y en escritorio (≥1201 px), el panel se mueve
+//    dentro de su `div.pf` y ocupa una columna del 20 % a partir de la cabecera
+//    (.pf-hero); la ficha se queda con el 80 % (styles/lista.css, clases
+//    `qf-con-lista` y `qf-lista-dock` de <html>). Los laterales de la página
+//    siguen libres para los anuncios;
+//  - en el resto de páginas, en escritorio, es la columna derecha de <main>
+//    (Layout.astro la escribe ya allí: main[data-lista-fija]);
+//  - en la portada, en Novedades y por debajo de 1201 px, se abre desde un botón con una cesta
+//    en la barra de navegación. Noticias y Cómo funciona no llevan lista.
+// Con la lista vacía no se ve ni se descarga React.
+//
+// Para que un botón añada un producto, basta con:
+//   <button data-lista-add="<súper>/<id>" data-name="<nombre>">
+// En él se escribe `data-qty` con las unidades que ya hay en la lista.
+//
+// Con sesión, la lista es la cesta del grupo activo en Supabase (lib/listaRemota.js,
+// que solo se descarga si hay sesión). Lidl se añade como cualquier otra cadena, sin Plus.
+import '../../styles/lista.css';
+
+const { lang = 'es' } = Astro.props;
+const T = lang === 'ca' ? { title: 'La teva llista de la compra', open: 'Veure la llista de la compra' } : { title: 'Tu lista de la compra', open: 'Ver la lista de la compra' };
+---
+
+<aside id="qf-lista" class="ql" aria-label={T.title} data-lang={lang} data-open-label={T.open}></aside>
+<div class="ql-veil" aria-hidden="true"></div>
+
+<script>
+  import { LISTA_EVENT, LISTA_KEY, REMOTE_KEY, addToLista, listaUid, readLista } from '../../lib/listaCompra.js';
+  import { track } from '../../lib/track.js';
+
+  const root = document.documentElement;
+  const host = document.getElementById('qf-lista')!;
+  const wide = window.matchMedia('(min-width: 1201px)');
+
+  /* ── Panel (React): se descarga la primera vez que hay algo en la lista ── */
+  let mounting = false;
+  async function mount() {
+    if (mounting) return;
+    mounting = true;
+    try {
+      // Solo en `astro dev`: en una página sin islas React falta el preámbulo
+      // de recarga en caliente (igual que en SiteNav.astro).
+      if (import.meta.env.DEV && !(window as any).__vite_plugin_react_preamble_installed__) {
+        const url = '/@react-refresh';
+        const { default: refresh } = await import(/* @vite-ignore */ url);
+        refresh.injectIntoGlobalHook(window);
+        (window as any).$RefreshReg$ = () => {};
+        (window as any).$RefreshSig$ = () => (type: unknown) => type;
+        (window as any).__vite_plugin_react_preamble_installed__ = true;
+      }
+      const { mountLista } = await import('./ListaPanel.jsx');
+      mountLista(host, { lang: host.dataset.lang, onClose: () => setOpen(false) });
+    } catch {
+      mounting = false; // sin red: se reintenta con el siguiente cambio
+      root.classList.remove('qf-con-lista');
+    }
+  }
+
+  /* ── Móvil y tableta: botón en el navbar que abre el panel ── */
+  let navBtn: HTMLButtonElement | null = null;
+  function setOpen(open: boolean) {
+    const was = host.classList.contains('is-open');
+    if (open === was) return;
+    if (open) host.classList.add('is-drawer'); // sigue puesta al cerrar, mientras sale
+    host.classList.toggle('is-open', open);
+    root.classList.toggle('qf-lista-abierta', open);
+    navBtn?.setAttribute('aria-expanded', String(open));
+    if (open) host.querySelector<HTMLElement>('.ql-close')?.focus({ preventScroll: true });
+    else navBtn?.focus({ preventScroll: true });
+  }
+  function navButton() {
+    if (navBtn) return navBtn;
+    const before = document.getElementById('qf-nav-toggle');
+    if (!before) return null;
+    navBtn = document.createElement('button');
+    navBtn.type = 'button';
+    navBtn.className = 'ql-nav';
+    navBtn.setAttribute('aria-controls', 'qf-lista');
+    navBtn.setAttribute('aria-expanded', 'false');
+    navBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18l-1.6 9.2a2 2 0 0 1-2 1.8H6.6a2 2 0 0 1-2-1.8L3 9ZM8 9l3-5M16 9l-3-5" /></svg><span class="ql-nav-n"></span>';
+    navBtn.addEventListener('click', () => setOpen(!host.classList.contains('is-open')));
+    before.before(navBtn);
+    return navBtn;
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+  document.addEventListener('pointerdown', (e) => {
+    if (!host.classList.contains('is-open')) return;
+    const t = e.target as Element;
+    if (!host.contains(t) && !navBtn?.contains(t)) setOpen(false);
+  });
+  wide.addEventListener('change', () => { setOpen(false); host.classList.remove('is-drawer'); });
+
+  /* ── Ficha de producto: la lista va dentro de su div.pf, desde la cabecera ── */
+  // Todo lo que hay antes de la cabecera (anuncio y migas) sigue a todo el
+  // ancho; la lista ocupa la segunda columna de la cabecera hasta el final.
+  let watched: Element | null = null;
+  const rows = new MutationObserver(() => place());
+  function place() {
+    const pf = host.parentElement;
+    if (!pf?.classList.contains('pf')) return;
+    const kids = [...pf.children].filter((c) => c !== host);
+    const from = kids.findIndex((c) => c.classList.contains('pf-hero'));
+    const row = `${from + 1} / span ${Math.max(1, kids.length - from)}`;
+    if (host.style.gridRow !== row) host.style.gridRow = row;
+  }
+  const page = document.querySelector<HTMLElement>('main[data-lista-fija]');
+
+  function dock() {
+    const pf = document.querySelector('.pf:has(> .pf-hero)');
+    // En /producto/?p= la ficha se pinta (y se repinta) en el navegador.
+    if (pf && host.parentElement !== pf) pf.append(host);
+    if (!pf && host.parentElement?.classList.contains('pf')) { host.style.gridRow = ''; (page ?? document.body).append(host); }
+    root.classList.toggle('qf-lista-dock', !!(pf ?? page));
+    if (pf !== watched) {
+      rows.disconnect();
+      if (pf) rows.observe(pf, { childList: true });
+      watched = pf;
+    }
+    place();
+  }
+
+  /* ── Pintar el estado ── */
+  function sync() {
+    const items = readLista();
+    const has = items.length > 0;
+    root.classList.toggle('qf-con-lista', has);
+    dock();
+    if (!has) setOpen(false);
+    const btn = has ? navButton() : navBtn;
+    if (btn) {
+      btn.hidden = !has;
+      btn.querySelector('.ql-nav-n')!.textContent = String(items.length);
+      btn.setAttribute('aria-label', `${host.dataset.openLabel} (${items.length})`);
+    }
+    const qty = new Map(items.map((i) => [listaUid(i), i.qty]));
+    document.querySelectorAll<HTMLElement>('[data-lista-add]').forEach((b) => {
+      const n = qty.get((b.dataset.listaAdd ?? '').replace('/', ':'));
+      if (n) b.dataset.qty = String(n);
+      else delete b.dataset.qty;
+    });
+    if (has) mount();
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest?.<HTMLElement>('[data-lista-add]');
+    if (!b) return;
+    const key = b.dataset.listaAdd ?? '';
+    const cut = key.indexOf('/');
+    if (cut < 1) return;
+    const store = key.slice(0, cut);
+    const id = key.slice(cut + 1);
+    // En una ficha con dirección propia, se guarda para enlazarla desde la lista.
+    const url = /\/p\/[^/]+\/$/.test(location.pathname) ? location.pathname : '';
+    addToLista({ store, id, name: b.dataset.name, url });
+    track('add_to_list', { store, item_id: id, list_size: readLista().length });
+  });
+  window.addEventListener(LISTA_EVENT, sync);
+  // Cambios hechos en otra pestaña.
+  window.addEventListener('storage', (e) => { if (e.key === LISTA_KEY || e.key === REMOTE_KEY || e.key === null) window.dispatchEvent(new Event(LISTA_EVENT)); });
+  sync();
+
+  // Con sesión: la lista es la cesta del grupo (y se trae aunque aquí esté vacía).
+  const hasSession = () => { try { return !!JSON.parse(localStorage.getItem('qf-auth') ?? 'null')?.user; } catch { return false; } };
+  if (hasSession()) import('../../lib/listaRemota.js').then((m) => m.startListaRemota()).catch(() => {});
+</script>

@@ -41,13 +41,14 @@ const schema = {
       <h1 class="sc-title">Catàlegs de {STORES.length} supermercats</h1>
       <p class="sc-lead">
         Tria un supermercat per veure el seu catàleg per seccions, amb preus i, si en té, les ofertes de la
-        setmana. No cal registrar-se ni posar el codi postal.
+        setmana. No cal registrar-se ni posar el codi postal; si el poses, veuràs només els de la teva zona.
       </p>
     </header>
     <AdBand inset />
+    <p class="sc-zone" role="status" data-total={STORES.length} hidden></p>
     <div class="sc-grid">
       {STORES.map((s) => (
-        <a class="sc-card" href={`/ca/supermercats/${s.slug}/`}>
+        <a class="sc-card" data-store={keyOf(s.slug)} href={`/ca/supermercats/${s.slug}/`}>
           <span class="sc-card-head">
             <img src={s.logo} alt="" width="28" height="28" loading="lazy" />
             <strong>{s.name}</strong>
@@ -63,4 +64,12 @@ const schema = {
       <NotaDatos lang="ca" />
     </p>
   </section>
+
+  <script>
+    import { filtrarPorZona } from '../../../lib/filtroZona.js';
+
+    const avis = document.querySelector<HTMLElement>('.sc-zone')!;
+    filtrarPorZona('.sc-card[data-store]', avis,
+      (n, cp) => `Veus els ${n} supermercats de la teva zona (${cp}), dels ${avis.dataset.total} disponibles.`);
+  </script>
 </Layout>

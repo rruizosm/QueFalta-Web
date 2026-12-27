@@ -71,6 +71,8 @@ export function buildDirectory(shops, details, { today, syncedAt, days = 42 }) {
     const id = row.shop_id, detail = details[id];
     if (typeof id !== 'string' || !/^[A-Z0-9]+$/.test(id) || ids.has(id) || !detail || clean(detail.address) !== clean(row.address) || clean(detail.name) !== clean(row.shop_name)) throw new Error(`Plusfresc ${id}: ficha ausente o inconsistente`);
     ids.add(id);
+    // Ficha sin terminar en el origen (coordenadas 1,1 y sin horario): no se publica todavía.
+    if (row.latitude === 1 && row.longitude === 1 && !clean(detail.opening)) { issues.push({ id, reason: 'unfinished_listing' }); continue; }
     const lines = row.address.split(/\r?\n/).map(clean).filter(Boolean);
     const postal = lines.findIndex((line) => /^\d{5}\s+/.test(line));
     if (postal < 1) throw new Error(`Plusfresc ${id}: dirección sin CP`);

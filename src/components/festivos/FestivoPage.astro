@@ -67,7 +67,7 @@ const anunciadas = chains.filter((c) => avisoCubre(c) && avisoPara(c.chain.id, d
 if (anunciadas.length) {
   answer += ' ' + anunciadas.map(({ c, aviso }) => (ca
     ? `${c.chain.name} ha anunciat que tanca a les ${aviso.closes}.`
-    : `${c.chain.name} ha anunciado que cierra a las ${aviso.closes}.`)).join(' ');
+    : `${c.chain.name} ha anunciado que cierra a las ${aviso.hora}.`)).join(' ');
 }
 if (regional && !vispera) answer += ca ? ' A la resta d’Espanya és un dia laborable.' : ' En el resto de España es un día laborable.';
 function capital(s) { return s.charAt(0).toLocaleUpperCase(loc) + s.slice(1); }

@@ -272,7 +272,11 @@ export default function Ficha({
           {d.promoText && <p className="pf-promo">{d.promoText}</p>}
 
           <div className="pf-actions">
-            <a className="pf-btn pf-btn-main" href={T.download}>{T.addToList}</a>
+            {/* Lo atiende components/lista/ListaCompra.astro (sin hidratar la ficha). */}
+            <button type="button" className="pf-btn pf-btn-main pf-add" data-lista-add={`${store}/${d.id}`} data-name={name}>
+              <span className="pf-add-off">{T.addToList}</span>
+              <span className="pf-add-on">✓ {T.inList}</span>
+            </button>
             {d.affiliateUrl ? (
               // Enlace de Awin sin modificar (condición del programa de Carrefour).
               <a className="pf-btn" href={d.affiliateUrl} target="_blank" rel="sponsored nofollow noopener" data-merchant={store} data-item={d.id}>{T.seeIn(sName)} <span aria-hidden="true">↗</span></a>

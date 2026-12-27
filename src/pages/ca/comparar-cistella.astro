@@ -1,0 +1,19 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import CompararCesta from '../../components/lista/CompararCesta.jsx';
+import '../../styles/comparar-cesta.css';
+// Versió en català de /comparar-cesta/.
+---
+
+<Layout
+  title="Compara la teva cistella amb un altre supermercat | QuéFalta"
+  description="La teva llista de la compra davant del que costaria a Mercadona, Carrefour, Dia, Lidl o Esclat, producte a producte."
+  lang="ca"
+  noindex
+  alternates={{ es: '/comparar-cesta/', ca: '/ca/comparar-cistella/' }}
+  hreflang={false}
+>
+  <div class="cc-page">
+    <CompararCesta client:only="react" lang="ca" />
+  </div>
+</Layout>

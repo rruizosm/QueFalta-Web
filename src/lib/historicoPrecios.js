@@ -1,6 +1,6 @@
 // Histórico de precios: lectura de Supabase (función price_history_for). Lo usan
 // las fichas al compilar (lib/productoSeo.js) y la ficha base del navegador.
-// Una fila por cambio de precio; sin ofertas, y siempre en una misma zona.
+// Una fila por cambio de precio; sin ofertas. La serie puede mezclar zonas.
 import { rest } from './comparadorApi.js';
 
 // Cadenas de la web sin histórico (decidido al crearlo).

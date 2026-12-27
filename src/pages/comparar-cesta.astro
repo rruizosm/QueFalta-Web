@@ -1,0 +1,20 @@
+---
+import Layout from '../layouts/Layout.astro';
+import CompararCesta from '../components/lista/CompararCesta.jsx';
+import '../styles/comparar-cesta.css';
+// Tu lista de la compra frente a otra cadena (?super=<cadena>). Se llega desde
+// los bloques «Tu compra en otros supermercados» del panel de la lista. La lista
+// vive en el navegador: con noindex y fuera del sitemap.
+---
+
+<Layout
+  title="Compara tu cesta con otro supermercado | QuéFalta"
+  description="Tu lista de la compra frente a lo que costaría en Mercadona, Carrefour, Dia, Lidl o Esclat, producto a producto."
+  noindex
+  alternates={{ es: '/comparar-cesta/', ca: '/ca/comparar-cistella/' }}
+  hreflang={false}
+>
+  <div class="cc-page">
+    <CompararCesta client:only="react" lang="es" />
+  </div>
+</Layout>

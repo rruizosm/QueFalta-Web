@@ -45,6 +45,14 @@ const CURRENT = LANGS.find((l) => l.code === lang) ?? LANGS[0];
 const T = lang === 'ca'
   ? { nav: 'Navegació principal', home: 'QuéFalta, inici', menu: 'Obrir menú', lang: 'Idioma', langBtn: 'Canviar idioma. Actual: Català', cp: 'Tria la teva zona' }
   : { nav: 'Navegación principal', home: 'QuéFalta, inicio', menu: 'Abrir menú', lang: 'Idioma', langBtn: 'Cambiar idioma. Actual: Español', cp: 'Elige tu zona' };
+// Botón de la cuenta (iniciar sesión / perfil): APAGADO desde el 2026-12-27. Para
+// volver a mostrarlo, poner `true`. /login/, /bienvenida/ y /perfil/ siguen ahí.
+const BOTON_CUENTA = false;
+// Acceso a la cuenta (Google o Apple, la misma que en la app). La pantalla es
+// /login/ en los dos idiomas; con sesión, el botón muestra el nombre.
+const LOGIN = lang === 'ca'
+  ? { label: 'Inicia sessió', account: 'El teu compte' }
+  : { label: 'Iniciar sesión', account: 'Tu cuenta' };
 // Barra de promoción de Carrefour bajo el navbar (programa de afiliados de Awin).
 // Lo que ves aquí es solo el valor por defecto del build. En el navegador se lee
 // la fila 1 de la tabla pública site_promo_bar (Supabase) y manda sobre este
@@ -119,6 +127,14 @@ const PROMO_LANG = lang;
             ))}
           </div>
         </div>
+        {BOTON_CUENTA && (
+          <a href="/login/" class="qf-login" id="qf-login" data-account={LOGIN.account}>
+            <span class="qf-login-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
+            </span>
+            <span class="qf-login-txt">{LOGIN.label}</span>
+          </a>
+        )}
         <a href={CTA.href} class="qf-nav-cta">
           <span>{CTA.label}</span>
           <span class="qf-cta-ico" aria-hidden="true">
@@ -253,6 +269,40 @@ const PROMO_LANG = lang;
         const { openZoneModal } = await import('./comparador/navZona.jsx');
         openZoneModal(cpBtn.dataset.lang);
       });
+    }
+
+    // Cuenta: sin cargar supabase-js, se lee la sesión que guarda /login/
+    // (clave qf-auth de lib/auth.js). Con sesión, nombre y foto en el botón.
+    const login = document.getElementById('qf-login');
+    if (login) {
+      const paintUser = (user) => {
+        const m = user?.user_metadata ?? {};
+        const name = (m.full_name || m.name || user?.email?.split('@')[0] || '').trim();
+        const txt = login.querySelector('.qf-login-txt');
+        const ico = login.querySelector('.qf-login-ico');
+        if (!user || !txt || !ico) return;
+        login.classList.add('is-in');
+        txt.textContent = name.split(/\s+/)[0] || login.dataset.account;
+        login.title = name ? `${login.dataset.account}: ${name}` : login.dataset.account;
+        login.setAttribute('aria-label', login.title);
+        const pic = m.avatar_url || m.picture;
+        if (pic) {
+          const img = new Image(26, 26);
+          img.src = pic; img.alt = ''; img.referrerPolicy = 'no-referrer'; img.className = 'qf-login-pic';
+          img.onload = () => ico.replaceChildren(img);
+        }
+      };
+      let signedIn = false;
+      try {
+        const user = JSON.parse(localStorage.getItem('qf-auth') ?? 'null')?.user;
+        signedIn = !!user;
+        paintUser(user);
+      } catch {}
+      // Con sesión, el botón lleva al perfil; sin ella, al login y de vuelta aquí.
+      if (signedIn) login.href = '/perfil/';
+      else if (!location.pathname.startsWith('/login')) {
+        login.href = `/login/?next=${encodeURIComponent(location.pathname + location.search)}`;
+      }
     }
 
     // Menú móvil (hamburguesa): abre/cierra el panel desplegable.
@@ -543,6 +593,30 @@ const PROMO_LANG = lang;
   .qf-lang-opt.is-off { cursor: not-allowed; color: var(--ink-faint); }
   .qf-lang-opt.is-off .qf-lang-tag { color: var(--ink-faint); }
 
+  /* ---------- Iniciar sesión ---------- */
+  .qf-login {
+    display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; height: 40px; padding: 0 12px 0 8px;
+    border: 1px solid color-mix(in srgb, var(--border) 90%, transparent); border-radius: 12px; white-space: nowrap;
+    font-size: 14px; font-weight: 600; color: var(--ink);
+    transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.25s var(--qf-out);
+  }
+  .qf-login-ico {
+    display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    color: var(--accent); background: var(--accent-soft); overflow: hidden;
+  }
+  .qf-login :global(.qf-login-pic) { width: 26px; height: 26px; object-fit: cover; display: block; }
+  .qf-login:hover { background: var(--paper-2); border-color: var(--accent); transform: translateY(-1px); }
+  .qf-login:active { transform: translateY(0) scale(0.97); transition-duration: 0.08s; }
+  .qf-login-txt { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; }
+  /* Escritorio estrecho: la fila ya iba justa sin el login. Botón solo con icono
+     (el nombre queda en title/aria-label) y enlaces algo más juntos. */
+  @media (min-width: 1201px) and (max-width: 1439px) {
+    .qf-nav-right { gap: 16px; }
+    .qf-nav-link { padding-inline: 9px; }
+    .qf-login { width: 40px; padding: 0; justify-content: center; }
+    .qf-login-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
+
   /* ---------- CTA de descarga ---------- */
   .qf-nav-cta {
     display: inline-flex; align-items: center; gap: 9px;
@@ -583,7 +657,8 @@ const PROMO_LANG = lang;
   .qf-nav-toggle { display: none; }
 
   @media (prefers-reduced-motion: reduce) {
-    .qf-nav-glide, .qf-lang-menu, .qf-lang-globe, .qf-lang-chev, .qf-nav-cta { transition: none; }
+    .qf-nav-glide, .qf-lang-menu, .qf-lang-globe, .qf-lang-chev, .qf-nav-cta, .qf-login { transition: none; }
+    .qf-login:hover { transform: none; }
     .qf-nav-cta:hover .qf-cta-arrow { animation: none; }
     .qf-nav-cta:hover { transform: none; }
   }
@@ -609,7 +684,6 @@ const PROMO_LANG = lang;
       .qf-promo-dup { display: none; }
       .qf-promo-txt { overflow: hidden; text-overflow: ellipsis; }
     }
-
 
     /* Hamburguesa de 3 barras que se transforma en «X» al abrir. */
     .qf-nav-toggle {
@@ -659,5 +733,7 @@ const PROMO_LANG = lang;
     .qf-lang-opt.is-on { background: var(--surface); box-shadow: 0 1px 3px rgba(17, 17, 20, 0.12); }
     a.qf-lang-opt:not(.is-on):hover { background: none; color: var(--ink); }
     .qf-nav-cta { justify-content: center; height: 48px; padding: 0 12px 0 18px; font-size: 15px; }
+    .qf-login { justify-content: center; height: 48px; font-size: 15px; }
+    .qf-login-txt { max-width: none; }
   }
 </style>

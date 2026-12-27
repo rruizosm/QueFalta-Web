@@ -181,11 +181,10 @@ const fmt = (iso) => {
       <aside class="sx-side" aria-labelledby="sx-side-title">
         <div class="sx-side-head">
           <p class="sx-side-title" id="sx-side-title">Supermercados</p>
-          <span class="sx-side-count">{total}</span>
         </div>
         <ul class="sx-side-list">
           {sorted.map((s) => (
-            <li>
+            <li data-store={s.key}>
               <a class="sx-side-link" href={s.catalog}>
                 <img src={s.logo} alt="" width="22" height="22" loading="lazy" />
                 <span>{s.name}</span>
@@ -196,6 +195,7 @@ const fmt = (iso) => {
       </aside>
 
       <div class="sx-content">
+        <p class="sx-zone" role="status" data-total={total} hidden></p>
         <!-- Catálogo -->
         <section class="sx-panel" role="tabpanel" id="panel-catalogo" aria-labelledby="tab-catalogo">
           <div class="sx-panel-head">
@@ -204,7 +204,7 @@ const fmt = (iso) => {
           </div>
           <div class="sx-grid">
             {stores.map((s) => (
-              <article class="sx-card">
+              <article class="sx-card" data-store={s.key}>
                 <div class="sx-card-media">
                   <img src={s.logo} alt="" width="64" height="64" loading="lazy" />                  <span class="sx-card-reveal">Ver catálogo <span aria-hidden="true">→</span></span>
                 </div>
@@ -230,13 +230,13 @@ const fmt = (iso) => {
             <p class="sx-kicker">Ofertas</p>
             <h2 class="sx-panel-title">Ofertas de la semana por supermercado</h2>
             <p class="sx-panel-lead">
-              {nOffers} cadenas con sus promociones vigentes, por secciones y con el precio rebajado.
+              {nOffers} cadenas de toda España con sus promociones vigentes, por secciones y con el precio rebajado.
               Y en {nDrops}, los productos que han bajado de precio en los últimos 7 días.
             </p>
           </div>
           <div class="sx-grid">
             {stores.map((s) => (
-              <article class={`sx-card${s.offers ? '' : ' is-off'}`}>
+              <article data-store={s.key} class={`sx-card${s.offers ? '' : ' is-off'}`}>
                 <div class="sx-card-media">
                   <img src={s.logo} alt="" width="64" height="64" loading="lazy" />
                 </div>
@@ -273,7 +273,7 @@ const fmt = (iso) => {
           </div>
           <div class="sx-grid">
             {[...stores].sort((a, b) => Number(!!b.flyer) - Number(!!a.flyer)).map((s) => (
-              <article class={`sx-card${s.flyer || s.offers ? '' : ' is-off'}`}>
+              <article data-store={s.key} class={`sx-card${s.flyer || s.offers ? '' : ' is-off'}`}>
                 <div class="sx-card-media">
                   <img src={s.logo} alt="" width="64" height="64" loading="lazy" />
                   {s.flyer && <span class="sx-badge">Folleto</span>}
@@ -311,13 +311,13 @@ const fmt = (iso) => {
             <p class="sx-kicker">Tiendas</p>
             <h2 class="sx-panel-title">Dónde hay tiendas de cada supermercado</h2>
             <p class="sx-panel-lead">
-              {nNational} cadenas nacionales y {total - nNational} regionales. En el comparador, con tu
-              código postal, solo verás las de tu zona.
+              {nNational} cadenas nacionales y {total - nNational} regionales. Con tu código
+              postal, solo verás las de tu zona.
             </p>
           </div>
           <div class="sx-grid">
             {stores.map((s) => (
-              <article class="sx-card">
+              <article class="sx-card" data-store={s.key}>
                 <div class="sx-card-media">
                   <img src={s.logo} alt="" width="64" height="64" loading="lazy" />
                   <span class={`sx-badge${s.regions ? ' sx-badge-ink' : ''}`}>{s.regions ? `${s.regions.length} ${s.regions.length === 1 ? 'comunidad' : 'comunidades'}` : 'Nacional'}</span>
@@ -452,6 +452,13 @@ const fmt = (iso) => {
   </div>
 
   <script>
+    import { filtrarPorZona } from '../../lib/filtroZona.js';
+
+    // Lateral y tarjetas de las cuatro pestañas.
+    const aviso = document.querySelector<HTMLElement>('.sx-zone')!;
+    filtrarPorZona('.sx-side-list > li, .sx-card[data-store]', aviso,
+      (n, cp) => `Ves los ${n} supermercados de tu zona (${cp}), de los ${aviso.dataset.total} disponibles.`);
+
     const tabs = [...document.querySelectorAll<HTMLButtonElement>('.sx-tab')];
     const show = (id: string, focus = false) => {
       const tab = tabs.find((t) => t.dataset.tab === id) ?? tabs[0];
@@ -593,8 +600,8 @@ const fmt = (iso) => {
       align-items: start; margin-top: 40px;
     }
     .sx-side {
-      position: sticky; top: 76px;
-      max-height: calc(100vh - 92px); overflow-y: auto; overscroll-behavior: contain;
+      position: sticky; top: var(--qf-side-top);
+      max-height: var(--qf-side-max); overflow-y: auto; overscroll-behavior: contain;
       padding: 22px 18px; background: var(--sx-beige); scrollbar-width: thin;
     }
     .sx-side-head {
@@ -602,8 +609,21 @@ const fmt = (iso) => {
       padding-bottom: 14px; margin-bottom: 10px; border-bottom: 2px solid var(--sx-fg);
     }
     .sx-side-title { margin: 0; font: 900 21px/1.2 var(--sx-font); letter-spacing: -0.02em; text-transform: uppercase; color: var(--sx-fg); }
-    .sx-side-count { font: 800 13px/1 var(--sx-font); color: var(--sx-hi-text); }
     .sx-side-list { list-style: none; margin: 0; padding: 0; }
+    .sx-side-list > li[hidden], .sx-card[hidden] { display: none; }
+    .sx-zone { margin: 0 0 18px; font: 600 14px/1.4 var(--sx-font); color: var(--sx-muted); }
+    .sx-zone[hidden] { display: none; }
+    /* El lateral mide lo que la ventana y las filas se reparten ese alto, para que
+       quepan todas sin barra. En ventanas muy bajas se desplaza con la rueda. */
+    @media (min-width: 901px) {
+      .sx-side { display: flex; flex-direction: column; padding-block: 18px 12px; scrollbar-width: none; }
+      .sx-side::-webkit-scrollbar { display: none; }
+      .sx-side-head { flex: none; padding-bottom: 10px; margin-bottom: 6px; }
+      .sx-side-list { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+      .sx-side-list > li { flex: 0 1 42px; min-height: 26px; display: flex; }
+      .sx-side .sx-side-link { flex: 1; min-width: 0; min-height: 0; padding-block: 0; }
+      .sx-side .sx-side-link img { width: 20px; height: 20px; padding: 2px; }
+    }
     .sx-side-link {
       display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 8px;
       font: 600 15px/1.25 var(--sx-font); color: var(--sx-fg); text-decoration: none;

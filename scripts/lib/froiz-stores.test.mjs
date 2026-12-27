@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  assertDirectory, buildDirectory, buildStoreHours, locate, normalizeStore, parseWeek,
+  assertDirectory, buildDirectory, buildStoreHours, locate, noticeOpenings, normalizeStore, parseWeek,
 } from './froiz-stores.mjs';
 
 const row = (over = {}) => ({
@@ -60,6 +60,20 @@ test('festivos de cada comunidad', () => {
 test('tienda abierta en domingo: diciembre con su horario', () => {
   const rows = buildStoreHours({ externalId: '1', week: parseWeek(row(sunday)), postalCode: '36002', ...options });
   assert.equal(rows.find((r) => r.date === '2026-12-13').opens, '09:30');
+});
+
+test('aperturas de domingo anunciadas por Froiz', () => {
+  const openings = noticeOpenings('1-2', 'Cobián Roffignac, 22 ');
+  assert.equal(openings.get('2026-12-20').opens, '11:00');
+  assert.equal(noticeOpenings('1-2', 'Otra calle, 1'), null); // la ficha cambió de dirección
+  assert.equal(noticeOpenings('1-3', 'Cobián Roffignac, 22'), null); // no figura en el aviso
+  const rows = buildStoreHours({ externalId: '1-2', week: parseWeek(row()), postalCode: '36002', ...options, today: '2026-12-14', openings });
+  const byDate = new Map(rows.map((r) => [r.date, r]));
+  for (const date of ['2026-12-20', '2026-12-27']) {
+    assert.deepEqual([byDate.get(date).status, byDate.get(date).opens, byDate.get(date).closes, byDate.get(date).special_code], ['open', '11:00', '21:00', 'NOTICE'], date);
+  }
+  assert.equal(byDate.has('2026-12-13'), false); // el domingo 13 sigue sin dato
+  assert.equal(byDate.get('2027-01-03').status, 'closed');
 });
 
 test('ficha normalizada', () => {

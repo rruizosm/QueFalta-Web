@@ -45,6 +45,43 @@ export function locate(externalId, address, row) {
   return location ? { ...location, fixed: false } : null;
 }
 
+// ── Aperturas anunciadas por Froiz ───────────────────────────────────────────
+
+// El localizador solo marca como abiertas en domingo 5 tiendas de A Coruña. La
+// web de Froiz (https://froiz.es/abrimos-en-diciembre-2026/, 18-12-2026) lista
+// otros centros que abren los domingos 20 y 27 de diciembre. `codEnt-codSubent`
+// → [dirección publicada, apertura, cierre]. Solo se aplican mientras la ficha
+// del localizador mantenga esa dirección. Tras el 27-12 no tienen efecto.
+// Plaza Elíptica (Vigo) = Praza Francisco Fernández del Riego (1-81).
+export const NOTICE_SUNDAYS = ['2026-12-20', '2026-12-27'];
+const NOTICE_OPENINGS = new Map([
+  // Hipermercados y Plaza Elíptica: 11:00–21:00.
+  ['1-2', ['Cobián Roffignac, 22', '11:00', '21:00']],
+  ['1-151', ['A Xunqueira, s/n', '11:00', '21:00']],
+  ['1-152', ['Alto do Castiñeiro, s/n', '11:00', '21:00']],
+  ['1-160', ['Estatuto de Galicia, 34', '11:00', '21:00']],
+  ['1-192', ['Carril das Flores, 14', '11:00', '21:00']],
+  ['1-127', ['Ctra Tordesillas, Km62 P.C. Vista Alegre', '11:00', '21:00']],
+  ['1-118', ['Autovía A-42 Km-60', '11:00', '21:00']],
+  ['1-81', ['Fernández del Riego, s/n', '11:00', '21:00']],
+  // Supermercados: 9:30–14:30.
+  ['1-201', ['Manuel del Palacio, 6', '09:30', '14:30']],
+  ['1-254', ['Loureiro Crespo, 40', '09:30', '14:30']],
+  ['1-258', ['José Regojo, 8', '09:30', '14:30']],
+  ['1-20', ['Ramón González, 33', '09:30', '14:30']],
+  ['1-111', ['Covadonga, 1', '09:30', '14:30']],
+  ['1-249', ['Alcalá, 80', '09:30', '14:30']],
+  ['1-91', ['Barrioncillo, 12', '09:30', '14:30']],
+]);
+
+/** Fecha → tramo, para una tienda del aviso; null si no figura o cambió de dirección. */
+export function noticeOpenings(externalId, address) {
+  const notice = NOTICE_OPENINGS.get(externalId);
+  if (!notice || clean(address) !== notice[0]) return null;
+  const day = { opens: notice[1], closes: notice[2], opens_2: null, closes_2: null };
+  return new Map(NOTICE_SUNDAYS.map((date) => [date, day]));
+}
+
 // ── Horario semanal ──────────────────────────────────────────────────────────
 
 const TIME = /^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/;
@@ -77,11 +114,16 @@ export function parseWeek(row) {
  * `today`. Sin fila: festivos nacionales y autonómicos, y domingos de diciembre
  * de las tiendas que no abren en domingo (puede haber aperturas autorizadas).
  */
-export function buildStoreHours({ externalId, week, postalCode, today, days, syncedAt }) {
+export function buildStoreHours({ externalId, week, postalCode, today, days, syncedAt, openings = null }) {
   const rows = [];
   const base = { chain: CHAIN, external_id: externalId, special_code: 'WEEKLY', source_date: today, synced_at: syncedAt };
   const end = addDays(today, days);
   for (let date = addDays(today, 1 - weekday(today)); date < end; date = addDays(date, 1)) {
+    const announced = openings?.get(date);
+    if (announced) {
+      rows.push({ ...base, date, status: 'open', ...announced, special_code: 'NOTICE' });
+      continue;
+    }
     if (isPossibleHoliday(date, postalCode)) continue;
     const sunday = weekday(date) === 7;
     const hours = sunday ? week.sunday : week.weekdays;
@@ -167,6 +209,7 @@ export function buildDirectory(rows, types, { today, syncedAt, days = 42 }) {
     }
     hours.push(...buildStoreHours({
       externalId: store.external_id, week, postalCode: store.postal_code, today, days, syncedAt,
+      openings: noticeOpenings(store.external_id, store.address),
     }));
   }
   return {

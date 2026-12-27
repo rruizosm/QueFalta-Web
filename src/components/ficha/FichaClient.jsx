@@ -12,6 +12,7 @@ import ZoneCompare from '../comparador/ZoneCompare.jsx';
 import Ficha, { watchBlocks } from './Ficha.jsx';
 import { fetchHistories } from '../../lib/historicoPrecios.js';
 import { textos } from '../../lib/fichaTextos.js';
+import { LISTA_EVENT } from '../../lib/listaCompra.js';
 
 // Ficha de los productos SIN página propia (/producto/?p=<súper>/<id>, noindex):
 // el mismo diseño que las fichas generadas (Ficha.jsx), con los datos leídos en
@@ -102,6 +103,7 @@ export default function FichaClient({ lang = 'es' }) {
 
   useEffect(() => {
     if (status !== 'done') return undefined;
+    window.dispatchEvent(new Event(LISTA_EVENT)); // el botón «Añadir a la lista» acaba de pintarse
     document.title = textos(lang).docTitle(name, STORE_BY_KEY[page.store].name);
     return watchBlocks();
   }, [status]);

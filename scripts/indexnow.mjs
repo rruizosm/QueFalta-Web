@@ -6,6 +6,7 @@
 //   - las URLs que no estaban;
 //   - las que traen un <lastmod> distinto del de la última vez.
 // Las URLs sin <lastmod> solo se avisan la primera vez que aparecen.
+// La primera ejecución no envía nada: registra lo que ya existe (lo pide Bing).
 //
 // Uso:
 //   node scripts/indexnow.mjs                      # todos los sitemaps de robots.txt
@@ -87,6 +88,17 @@ const current = new Map();
 for (const s of sitemaps) await readSitemap(s, current);
 
 const state = await loadState();
+
+// Primera ejecución (sin estado): Bing pide no enviar lo que ya existía antes de
+// usar IndexNow. Se registra todo como punto de partida, sin enviar nada.
+if (!Object.keys(state).length && !dry) {
+  for (const [loc, lastmod] of current) state[loc] = lastmod;
+  await mkdir(new URL('./data/', import.meta.url), { recursive: true });
+  await writeFile(STATE, JSON.stringify(state));
+  console.log(`Punto de partida: ${current.size} URLs registradas sin enviar. Desde ahora solo se avisan las nuevas o cambiadas.`);
+  process.exit(0);
+}
+
 const changed = [...current].filter(([loc, lastmod]) => !(loc in state) || (lastmod && state[loc] !== lastmod)).map(([loc]) => loc);
 
 console.log(`${current.size} URLs en ${sitemaps.length} sitemap(s); ${changed.length} nuevas o cambiadas.`);

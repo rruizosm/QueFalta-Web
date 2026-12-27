@@ -1,0 +1,200 @@
+/* Lista de la compra (components/lista/). Lenguaje de DESIGN.md: beige, tinta y
+   azul, Outfit, esquinas rectas. Los bloques de otros supermercados son solo
+   de lectura.
+
+   Con productos en la lista (html.qf-con-lista):
+   - ficha de producto, ≥1201 px (html.qf-lista-dock): la lista va dentro de
+     div.pf (ListaCompra.astro la mueve allí) en una columna del 20 % que empieza
+     en la cabecera (.pf-hero) y baja hasta el final; lo de antes (anuncio y
+     migas) sigue a todo el ancho. Los laterales de la página quedan libres para
+     los anuncios. La lista se queda fija bajo la barra al desplazarse;
+   - resto de páginas, ≥1201 px: columna derecha de <main>, con el contenido
+     (.ql-page) a su izquierda. Entre los dos ocupan el ancho de siempre, para
+     que los laterales sigan libres;
+   - portada, Novedades y pantallas más estrechas: se abre como cajón desde el botón de
+     la cesta de la barra de navegación. */
+
+.ql { display: none; }
+
+/* Cajón: entra y sale deslizándose por la derecha mientras el fondo se oscurece.
+   `is-drawer` se pone al abrirlo por primera vez (ListaCompra.astro) y `is-open`
+   solo mientras está abierto. `display` también se anima (allow-discrete): sigue
+   a la vista hasta que termina de salir. Un navegador que no lo admita lo abre y
+   lo cierra de golpe, como antes. */
+.ql.is-drawer {
+  position: fixed; z-index: 80; inset: 0 0 0 auto; width: min(420px, 100%);
+  transform: translateX(100%);
+  transition: transform 0.26s cubic-bezier(0.4, 0, 0.8, 0.4), opacity 0.26s ease, display 0.26s allow-discrete;
+}
+.ql.is-drawer.is-open {
+  display: flex; transform: none;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, display 0.38s allow-discrete;
+}
+.ql-veil {
+  display: none; position: fixed; z-index: 79; inset: 0; background: rgba(11, 13, 16, 0.5); opacity: 0;
+  transition: opacity 0.26s ease, display 0.26s allow-discrete;
+}
+html.qf-lista-abierta .ql-veil { display: block; opacity: 1; }
+@starting-style {
+  .ql.is-drawer.is-open { transform: translateX(100%); }
+  html.qf-lista-abierta .ql-veil { opacity: 0; }
+}
+/* Con «reducir movimiento», solo un fundido. */
+@media (prefers-reduced-motion: reduce) {
+  .ql.is-drawer { transform: none; opacity: 0; }
+  .ql.is-drawer.is-open { opacity: 1; }
+  @starting-style { .ql.is-drawer.is-open { transform: none; opacity: 0; } }
+}
+html.qf-lista-abierta { overflow: hidden; }
+
+@media (min-width: 1201px) {
+  html.qf-con-lista.qf-lista-dock .pf {
+    display: grid; grid-template-columns: minmax(0, 1fr) 20%; column-gap: 24px; align-items: start;
+  }
+  html.qf-con-lista.qf-lista-dock .pf > * { grid-column: 1 / -1; min-width: 0; }
+  html.qf-con-lista.qf-lista-dock .pf > .pf-hero,
+  html.qf-con-lista.qf-lista-dock .pf > .pf-hero ~ * { grid-column: 1; }
+  html.qf-con-lista.qf-lista-dock main:has(> .ql) {
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(210px, 20%, 260px); column-gap: 24px; align-items: start;
+    width: 100%; margin-inline: auto;
+  }
+  html.qf-con-lista.qf-lista-dock main > .ql-page { grid-column: 1; min-width: 0; }
+  html.qf-con-lista.qf-lista-dock main > .ql { margin-top: 20px; margin-bottom: 40px; }
+  html.qf-con-lista.qf-lista-dock :is(.pf, main) > .ql {
+    display: flex; grid-column: 2; position: sticky; z-index: 2; inset: var(--qf-side-top) auto auto;
+    width: auto; max-height: var(--qf-side-max); transform: none; opacity: 1; transition: none;
+    border: 1px solid var(--qf-line);
+  }
+  /* Fijo y nunca más alto que la ventana: lo primero que se encoge es la lista de
+     productos, que ya tiene su propio desplazamiento. */
+  html.qf-con-lista.qf-lista-dock :is(.pf, main) > .ql > .ql-body {
+    display: flex; flex-direction: column; flex: 0 1 auto; overflow: hidden auto; scrollbar-width: thin;
+  }
+  html.qf-con-lista.qf-lista-dock :is(.pf, main) > .ql > .ql-body > * { flex: none; }
+  html.qf-con-lista.qf-lista-dock :is(.pf, main) > .ql > .ql-body > .ql-items { flex: 0 1 auto; min-height: 144px; }
+  html.qf-con-lista.qf-lista-dock :is(.pf, main) > .ql > .ql-body > .ql-items:has(> :only-child) { flex: none; min-height: 0; }
+  html.qf-lista-dock .ql-close, html.qf-lista-dock .ql-nav { display: none !important; }
+}
+
+/* Con la cesta en la barra (portada y Novedades), en escritorio estrecho los
+   enlaces se juntan para que «Descargar la app» quepa entero. */
+@media (min-width: 1201px) and (max-width: 1299px) {
+  html.qf-con-lista:not(.qf-lista-dock) .qf-nav-links { gap: 0; }
+  html.qf-con-lista:not(.qf-lista-dock) .qf-nav-link { padding-inline: 5px; }
+}
+
+@media (min-width: 1201px) and (max-width: 1439px) {
+  html.qf-con-lista.qf-lista-dock main:has(> .ql) { padding-right: 24px; }
+}
+@media (min-width: 1920px) {
+  html.qf-con-lista.qf-lista-dock main:has(> .ql) { max-width: 1440px; }
+}
+
+/* Con la lista en <main>, al contenido le quedan ~800-1150 px aunque la ventana
+   sea ancha: estos ajustes son los que cada hoja ya hace en ventanas estrechas. */
+@media (min-width: 1201px) {
+  html.qf-lista-dock.qf-con-lista .ql-page {
+    /* Títulos que van en una sola línea a todo el ancho. */
+    :is(.px-title, .fx-title, .sx-title, .kx-title) { white-space: normal; }
+    /* Cabeceras de título + entradilla y preguntas: en el 22-30rem de la otra columna no caben. */
+    :is(.sx-about-head, .kx-about-head, .cat-head) { grid-template-columns: minmax(0, 1fr); }
+    .cat-head > .cat-lead { grid-column: 1; grid-row: auto; }
+    :is(.cat-faq-block, .fx-faq-wrap, .px-faq-wrap, .qt-faq-wrap, .sx-faq-wrap) { grid-template-columns: 15rem minmax(0, 1fr); column-gap: 28px; }
+    /* Laterales de categorías, provincias y supermercados. */
+    :is(.px-body, .qt-body, .sx-body) { grid-template-columns: 14rem minmax(0, 1fr); gap: 24px; }
+    :is(.cmp-store-layout, .cmp-find-layout) { grid-template-columns: 15.5rem minmax(0, 1fr); column-gap: 18px; }
+    /* Catálogo y ofertas: buscador y «Ordenar» en una línea, sin salirse. */
+    .cmp-store .cmp-store-tools { width: 100%; flex-wrap: nowrap; }
+    .cmp-store .cmp-store-tools .cmp-store-search { flex: 1 1 0; width: auto; }
+    :is(.fx-links, .sx-tabs, .sx-features, .kx-features) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kx-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    :is(.cat-list, .cat-guide) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+@media print {
+  .ql, .ql-veil, .ql-nav { display: none !important; }
+  html.qf-con-lista.qf-lista-dock :is(.pf, main) { display: block; }
+}
+
+/* ───────── Panel ───────── */
+.ql {
+  flex-direction: column; min-width: 0; background: var(--qf-beige); color: var(--ink);
+  font: 500 13px/1.4 var(--qf-font);
+}
+.ql ul { list-style: none; margin: 0; padding: 0; }
+.ql-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin: 16px 14px 0; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+.ql-title { margin: 0; font: 900 20px/1 var(--qf-font); letter-spacing: -0.03em; text-transform: uppercase; }
+.ql-count { margin: 5px 0 0; font-weight: 700; font-size: 12px; color: var(--accent); }
+.ql-close { display: grid; place-items: center; width: 44px; height: 44px; margin: -10px -10px 0 0; border: 0; background: none; color: inherit; cursor: pointer; }
+/* El cajón se desplaza entero, con hueco para un anuncio fijo al pie de la ventana. */
+.ql-body { flex: 1; min-height: 0; padding: 0 14px 16px; }
+.ql.is-drawer .ql-body { overflow: hidden auto; overscroll-behavior: contain; padding-bottom: 130px; scrollbar-width: thin; }
+
+/* Productos */
+.ql-items { position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* Con scroll, aire entre el precio y la barra. */
+.ql-items.is-scroll { padding-right: 14px; }
+.ql-item { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--qf-line); }
+.ql-thumb { flex: 0 0 auto; width: 40px; height: 40px; background: #fff; }
+.ql-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ql-info { flex: 1; min-width: 0; }
+.ql-name {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-weight: 600; line-height: 1.3; overflow-wrap: anywhere;
+}
+.ql-meta { display: block; margin-top: 2px; font-size: 12px; color: var(--qf-muted); }
+.ql-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-top: 6px; }
+.ql-qty { display: inline-flex; align-items: center; border: 1px solid var(--qf-line); border-radius: 999px; background: var(--surface); }
+.ql-qty button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.ql-qty span { min-width: 16px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ql-price, .ql-total strong, .ql-store-total { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ql-price { font-size: 14px; }
+.ql-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; margin: 12px 0 0; font-weight: 700; }
+.ql-total strong { font: 900 22px/1.1 var(--qf-font); letter-spacing: -0.03em; }
+
+/* Otros supermercados */
+.ql-subtitle { margin: 24px 0 10px; font: 900 15px/1.1 var(--qf-font); letter-spacing: -0.02em; text-transform: uppercase; text-wrap: balance; }
+.ql-stores { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.ql-store { background: var(--surface); border: 1px solid var(--qf-line); }
+.ql-store-box { padding: 10px; }
+.ql-store-box > .ql-diff { display: block; }
+
+.ql-store-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ql-logo { flex: 0 0 auto; display: grid; place-items: center; width: 24px; height: 24px; background: #fff; }
+.ql-logo img { display: block; width: 22px; height: 22px; object-fit: contain; }
+.ql-store-name { flex: 1 0 auto; font-weight: 800; }
+.ql-store-total { margin-left: auto; font-size: 15px; }
+.ql-diff { margin: 5px 0 0; font-size: 12px; font-weight: 600; color: var(--qf-muted); }
+.ql-diff.is-down { color: var(--accent); font-weight: 800; }
+.ql-diff span { font-weight: 500; color: var(--qf-muted); }
+
+.ql-note { margin: 14px 0 0; font-size: 12px; color: var(--qf-muted); }
+.ql-empty { margin-top: 12px; padding: 8px 0; border: 0; background: none; font: 700 12px/1 var(--qf-font); color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; cursor: pointer; }
+.ql-wait { display: inline-block; width: 44px; height: 14px; background: var(--qf-line); animation: ql-wait 1.1s ease-in-out infinite alternate; }
+@keyframes ql-wait { to { opacity: 0.35; } }
+
+.ql a:focus-visible, .ql button:focus-visible, .ql-nav:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ───────── Botón del navbar (móvil y tableta) ───────── */
+.ql-nav { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -14px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.ql-nav[hidden] { display: none; }
+.ql-nav-n { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font: 800 11px/18px var(--qf-font); text-align: center; }
+
+/* ───────── Botón «Añadir a la lista» de la ficha ───────── */
+.pf-add { cursor: pointer; }
+.pf-add-on, .pf-add[data-qty] .pf-add-off { display: none; }
+.pf-add[data-qty] .pf-add-on { display: inline; }
+.pf-add[data-qty] { background: var(--accent); border-color: var(--accent); }
+[data-theme="dark"] .pf-add[data-qty] { background: var(--accent); border-color: var(--accent); color: #fff !important; }
+
+@media (hover: hover) {
+  .ql-name:hover { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .ql-qty button:hover { background: var(--qf-beige-2); }
+}
+@media (max-width: 1200px) {
+  .ql-qty button { width: 36px; height: 36px; }
+  .ql { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ql-wait { animation: none; }
+}

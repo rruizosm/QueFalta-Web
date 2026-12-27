@@ -16,3 +16,13 @@
   --qf-muted: #a3a3ad;
   --qf-line: rgba(255, 255, 255, 0.14);
 }
+
+/* Laterales fijos (lista de la compra, categorías, supermercados…): se quedan a
+   20 px de la cabecera —la barra de navegación (64 px; 60 hasta 1200 px) más la
+   promoción de Carrefour si está activa— y a 20 px del final de la ventana.
+   Todo `position: sticky` lateral debe usar estas dos medidas. */
+:root {
+  --qf-side-top: calc(84px + var(--qf-promo-h, 0px));
+  --qf-side-max: calc(100vh - var(--qf-side-top) - 20px);
+}
+@media (max-width: 1200px) { :root { --qf-side-top: calc(80px + var(--qf-promo-h, 0px)); } }

@@ -26,6 +26,15 @@
         ],
         "createdAt": "2026-12-01T14:22:43.892Z",
         "reason": "agent triage: L590 .cmp-side-sub is a 2px neutral tree-indent guide for subcategories (commit 86f3af0, 2026-11-04), not a card accent border"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/components/VisorImagen.astro"
+        ],
+        "createdAt": "2026-12-12T14:29:16.905Z",
+        "reason": "false positive: dialog img gets its src from script when a photo is opened"
       }
     ]
   }

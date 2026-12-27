@@ -202,7 +202,7 @@ export const STORES = [
       },
       {
         q: '¿Dónde está el folleto de Bonpreu i Esclat de esta semana?',
-        a: 'Bonpreu i Esclat publica su folleto cada quince días en su <a href="https://ofertes.bonpreuesclat.cat/.ofertes/">visor oficial de ofertas</a>. En QuéFalta tienes las <a href="/supermercados/bonpreu/ofertas/">ofertas de esta semana de su tienda online</a> en una sola página, por secciones y con el precio que pagas, para compararlas con otros supermercados. QuéFalta es una app independiente.',
+        a: 'Bonpreu i Esclat publica su folleto cada quince días en su <a href="https://ofertes.bonpreuesclat.cat/.ofertes/">visor oficial de ofertas</a>, y puedes verlo página a página en <a href="/supermercados/bonpreu/folleto/">la página del folleto</a>. En QuéFalta tienes también las <a href="/supermercados/bonpreu/ofertas/">ofertas de esta semana de su tienda online</a> en una sola página, por secciones y con el precio que pagas, para compararlas con otros supermercados. QuéFalta es una app independiente.',
       },
       {
         q: '¿Puedo pagar o pedir la compra de Bonpreu desde QuéFalta?',

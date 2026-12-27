@@ -73,7 +73,7 @@ export default defineConfig({
     // navegador las fichas sin página propia, y las direcciones antiguas de las
     // fichas (/producto/<súper>/<id>/), que solo redirigen a las nuevas.
     sitemap({
-      filter: (page) => !page.includes('/join') && !page.includes('/inicio') && !page.includes('/404')
+      filter: (page) => !page.includes('/comparar-cesta') && !page.includes('/comparar-cistella') && !page.includes('/join') && !page.includes('/inicio') && !page.includes('/404')
         && !page.includes('/producto/') && !page.includes('/ca/producte/'),
       // Además, fuera toda página que salga con noindex. Algunas dependen de los
       // datos de la semana (ofertas o bajadas con pocos productos, ver

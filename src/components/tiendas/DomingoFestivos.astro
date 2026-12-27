@@ -48,6 +48,6 @@ function resumen({ days }) {
       </li>
     ))}
   </ul>
-  <AvisoCadena chain={stores[0].chain} today={today} store={single ? stores[0] : null} tz={tz} />
+  <AvisoCadena chain={stores[0].chain} today={today} store={single ? stores[0] : null} province={stores[0].province} tz={tz} />
   {!sinFestivos && <p class="qt-text"><a href={festivosPath(stores[0].chain)}>¿Abre {name} en {proximos || 'festivos'}?</a> Festivo a festivo, en todas sus tiendas. También: <a href="/supermercados/abiertos/">qué supermercados abren en Navidad, Año Nuevo y Reyes</a>, cadena a cadena.</p>}
 </section>

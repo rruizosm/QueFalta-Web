@@ -1,7 +1,7 @@
-import { CONSUM_REFERENCE_ZONE, STORE_BY_KEY } from '../../data/comparadorZonas.js';
+import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
 import { usableHistory } from '../../lib/historicoPrecios.js';
 import { productPath } from '../../lib/productoApi.js';
-import { referenceRegion, storeName } from '../../lib/fichaProducto.js';
+import { storeName } from '../../lib/fichaProducto.js';
 import { euro } from '../../lib/preciosFormato.js';
 
 // Historial de precio de la ficha (09-12-2026), en castellano y catalán.
@@ -16,8 +16,6 @@ const isoOf = (t) => new Date(t).toISOString().slice(0, 10);
 const num = (n) => n.toLocaleString('es-ES', { useGrouping: 'always' });
 const pctOf = (from, to) => Math.max(1, Math.round(Math.abs(to / from - 1) * 100));
 const signed = (n) => `${n < 0 ? '−' : '+'}${euro(Math.abs(n))}`;
-// Zona de referencia de cada cadena (la de REFERENCE_CP) en el histórico.
-const REFERENCE_ZONE = { mercadona: 'mad1', carrefour: 'madrid', consum: CONSUM_REFERENCE_ZONE };
 
 /* ───────────────────────────── Textos ───────────────────────────── */
 
@@ -60,10 +58,10 @@ const TEXTOS = {
     context: (pct, only, store, n, up, down) => <>{only ? 'Para situarlo: solo el ' : 'Para situarlo: el '}<strong>{pct} %</strong> de los productos de {store} cambió de precio en la semana del último control. De los {n} que cambiaron, {down} bajaron y {up} subieron.</>,
     trustKicker: 'Datos propios de QuéFalta', trustTitle: 'Precios comprobados, no estimados',
     trustCount: (n, s) => `Seguimos ${n} productos de ${s} cadenas.`,
-    trust: (store, region) => [
+    trust: (store) => [
       ['De la fuente', `Cada precio sale de la tienda online de ${store}, con la fecha en que lo vimos.`],
       ['Control habitual', `Revisamos el catálogo de ${store}, normalmente cada semana, y anotamos lo que sube, baja o desaparece.`],
-      ['Siempre la misma zona', region ? `Es el precio de referencia en la ${region}, para que un cambio sea un cambio de verdad. En tu zona puede ser otro.` : 'Comparamos siempre el precio de una misma zona, para que un cambio sea un cambio de verdad. En la tuya puede ser otro.'],
+      ['Según la zona', 'El precio puede variar de una zona a otra. En la tuya puede ser otro.'],
     ],
     block: 'Historial',
   },
@@ -90,10 +88,10 @@ const TEXTOS = {
     context: (pct, only, store, n, up, down) => <>{only ? 'Per situar-ho: només el ' : 'Per situar-ho: el '}<strong>{pct} %</strong> dels productes de {store} va canviar de preu la setmana de l’últim control. Dels {n} que van canviar, {down} van baixar i {up} van pujar.</>,
     trustKicker: 'Dades pròpies de QuéFalta', trustTitle: 'Preus comprovats, no estimats',
     trustCount: (n, s) => `Seguim ${n} productes de ${s} cadenes.`,
-    trust: (store, region) => [
+    trust: (store) => [
       ['De la font', `Cada preu surt de la botiga en línia de ${store}, amb la data en què el vam veure.`],
       ['Control habitual', `Revisem el catàleg de ${store}, normalment cada setmana, i anotem el que puja, baixa o desapareix.`],
-      ['Sempre la mateixa zona', region ? `És el preu de referència a la ${region}, perquè un canvi sigui un canvi de debò. A la teva zona pot ser un altre.` : 'Comparem sempre el preu d’una mateixa zona, perquè un canvi sigui un canvi de debò. A la teva pot ser un altre.'],
+      ['Segons la zona', 'El preu pot variar d’una zona a una altra. A la teva pot ser un altre.'],
     ],
     block: 'Historial',
   },
@@ -250,7 +248,6 @@ const MAX_LOG = 8;
 export default function HistorialPrecio({ history: H, page, name, updated, links, ad = null, lang = 'es' }) {
   const L = textosDe(lang);
   const sName = storeName(page.store);
-  const region = REFERENCE_ZONE[page.store] === H.zone ? referenceRegion(page.store, lang) : null;
   const t = headline(H, lang);
   const flat = !H.changes.length;
   const { context, tracked } = H.summary ?? {};
@@ -319,7 +316,7 @@ export default function HistorialPrecio({ history: H, page, name, updated, links
           <h3>{L.trustTitle}</h3>
           {tracked && <p>{L.trustCount(num(tracked.products), tracked.stores)}</p>}
         </div>
-        <dl>{L.trust(sName, region).map(([dt, dd]) => <div key={dt}><dt>{dt}</dt><dd>{dd}</dd></div>)}</dl>
+        <dl>{L.trust(sName).map(([dt, dd]) => <div key={dt}><dt>{dt}</dt><dd>{dd}</dd></div>)}</dl>
       </div>
 
       {links}

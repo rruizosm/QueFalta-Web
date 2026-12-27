@@ -9235,5 +9235,29 @@
       "lng": -3.387377009930861,
       "type": "portal"
     }
+  },
+  "001452": {
+    "identity": [
+      "Navalmoral De La Mata - C/ Antonio Mª Concha 64",
+      "Navalmoral De La Mata",
+      "Extremadura",
+      "39.89024680379038",
+      "-5.535427495359721"
+    ],
+    "source": "https://www.cartociudad.es/geocoder/api/geocoder/reverseGeocode?lon=-5.535427495359721&lat=39.89024680379038",
+    "checked": "2026-12-12",
+    "result": {
+      "postalCode": "10300",
+      "province": "Cáceres",
+      "provinceCode": "10",
+      "muni": "Navalmoral de la Mata",
+      "muniCode": "10131",
+      "address": "ANTONIO CONCHA",
+      "tip_via": "CALLE",
+      "portalNumber": 64,
+      "lat": 39.89020043183471,
+      "lng": -5.535522539929349,
+      "type": "portal"
+    }
   }
 }

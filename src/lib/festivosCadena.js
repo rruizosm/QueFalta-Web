@@ -24,7 +24,7 @@ export function textoVeredicto(c, festivo, date, lang = 'es') {
   const { open, closed, special, active } = c;
   const hours = c.topHours ? (ca ? ` · el més habitual, ${c.topHours.value}` : ` · lo más habitual, ${c.topHours.value}`) : '';
   const aviso = avisoCubre(c) ? avisoPara(c.chain.id, date) : null;
-  if (aviso) return ca ? `Anunciat per ${c.chain.name}: tanca a les ${aviso.closes}` : `Anunciado por ${c.chain.name}: cierra a las ${aviso.closes}`;
+  if (aviso) return ca ? `Anunciat per ${c.chain.name}: tanca a les ${aviso.closes}` : `Anunciado por ${c.chain.name}: cierra a las ${aviso.hora}`;
   switch (c.verdict) {
     case 'closed-all': return ca ? 'Tanca' : 'Cierra';
     // En las vísperas basta con que cierren más tiendas de las que tienen horario
@@ -113,7 +113,7 @@ export function queHace(row) {
   const { c, festivo } = row;
   const { open, closed, special, active } = c;
   const horas = c.topHours ? ` · lo más habitual, ${c.topHours.value}` : '';
-  if (row.aviso && avisoCubre(c)) return `Anunciado por ${c.chain.name}: cierra a las ${row.aviso.closes}`;
+  if (row.aviso && avisoCubre(c)) return `Anunciado por ${c.chain.name}: cierra a las ${row.aviso.hora}`;
   switch (c.verdict) {
     case 'closed-all': return 'Cierra';
     case 'closed-most': return closed < active * 0.6 ? `Cierran ${nf(closed)} de ${nf(active)}; el resto, sin horario especial publicado` : `Cierra la mayoría (${nf(closed)} de ${nf(active)})`;

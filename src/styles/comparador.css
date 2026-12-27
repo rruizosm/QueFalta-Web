@@ -573,7 +573,7 @@ html.cmp-locked, html.cmp-locked body { overflow: hidden; }
   display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 32px; align-items: start;
 }
 .cmp-side {
-  position: sticky; top: calc(76px + var(--qf-promo-h, 0px)); max-height: calc(100vh - 92px); overflow-y: auto; overscroll-behavior: contain;
+  position: sticky; top: var(--qf-side-top); max-height: var(--qf-side-max); overflow-y: auto; overscroll-behavior: contain;
   margin-top: 24px; padding: 8px; border-radius: 18px; border: 1px solid var(--border); background: var(--surface);
   scrollbar-width: thin;
 }

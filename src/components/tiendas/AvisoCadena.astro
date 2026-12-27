@@ -6,8 +6,8 @@
 import { avisosProximos } from '../../data/avisosCadena.js';
 import { fechaCorta, fechaDia } from '../../lib/tiendasFormato.js';
 
-const { chain, today, store = null, tz = 'Europe/Madrid' } = Astro.props;
-const avisos = avisosProximos(chain.id, today, 21, store);
+const { chain, today, store = null, province = null, tz = 'Europe/Madrid' } = Astro.props;
+const avisos = avisosProximos(chain.id, today, 21, store, store?.province ?? province);
 const last = (a) => a.dates[a.dates.length - 1];
 ---
 {avisos.map((a) => (
@@ -15,7 +15,7 @@ const last = (a) => a.dates[a.dates.length - 1];
     <div class="qf-aviso" data-date={last(a)}>
       <p class="qt-kicker">Aviso oficial de {chain.name}</p>
       <ul class="qf-aviso-days" data-calendar={tz}>
-        {a.dates.map((d) => <li data-date={d}>{fechaDia(d)}: cierra a las <strong>{a.closes}</strong></li>)}
+        {a.dates.map((d) => <li data-date={d}>{fechaDia(d)}: cierra a las <strong>{a.hora}</strong></li>)}
       </ul>
       <p class="qf-aviso-text">
         Horario anunciado por {chain.name} para {a.scope}.

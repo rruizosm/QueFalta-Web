@@ -3,6 +3,7 @@ import CookieConsent from '../components/CookieConsent.astro';
 import AppStoreHelp from '../components/AppStoreHelp.astro';
 import SiteNav from '../components/SiteNav.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import ListaCompra from '../components/lista/ListaCompra.astro';
 import '../styles/fonts.css';
 import '../styles/qf-design.css';
 
@@ -68,6 +69,16 @@ const pageUrl = (path: string) => {
   return url.href;
 };
 const canonical = pageUrl(Astro.url.pathname);
+
+// Lista de la compra (components/lista/). Fuera: páginas sin cabecera propia o con
+// datos privados, y Noticias, que se compila y se publica aparte.
+const conLista = !bare && thirdParty && !Astro.url.pathname.startsWith('/noticias');
+// En escritorio la lista es una columna fija en todas las páginas que la llevan,
+// salvo la portada y Novedades (allí se abre desde la cesta de la barra). En las fichas va
+// dentro de su div.pf; en el resto, en <main>, a la derecha del contenido.
+const esFicha = /\/p\/[^/]+\/?$|^\/(ca\/)?(producto|producte)\/?$/.test(Astro.url.pathname);
+const listaFija = conLista && !/^\/(ca\/)?(novedades|novetats|comparador)?\/?$/.test(Astro.url.pathname);
+const listaEnMain = listaFija && !esFicha;
 
 const ogImage = new URL(image, Astro.site).href;
 // Tipo por la extensión: las fichas usan la foto (JPG) de la cadena.
@@ -183,17 +194,22 @@ const jsonLdText = (value: unknown) => JSON.stringify(value)
         } catch (e) {}
       })();
     </script>
+    {/* Con productos en la lista de la compra, el hueco de su columna se reserva
+        antes de pintar (components/lista/ListaCompra.astro). */}
+    {listaFija && <script is:inline>try{if(localStorage.getItem('qf-lista'))document.documentElement.classList.add('qf-con-lista','qf-lista-dock')}catch(e){}</script>}
   </head>
   <body>
     {!bare && <SiteNav lang={lang} alternates={alternates} />}
 
-    <main>
-      <slot />
+    <main data-lista-fija={listaEnMain ? '' : undefined}>
+      {listaEnMain ? <><div class="ql-page"><slot /></div><ListaCompra lang={lang} /></> : <slot />}
     </main>
 
     {!bare && <SiteFooter lang={lang} />}
 
     <AppStoreHelp lang={lang} />
+
+    {conLista && !listaEnMain && <ListaCompra lang={lang} />}
 
     <script>
       // Luz que sigue al ratón en las tarjetas marcadas con .qf-spot (también en

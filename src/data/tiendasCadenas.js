@@ -8,7 +8,7 @@ export const TIENDA_CADENAS = {
     weeklyOnly: true, datedExceptions: true, showServices: true,
     hoursBasis: 'el calendario publicado',
     readyMealsLabel: 'A comer', checkFrequency: 'a diario',
-    directoryNote: 'Tiendas del localizador oficial de Ahorramás, también en Castilla y León. Los códigos postales se completan con las direcciones cercanas de CartoCiudad (IGN), contrastando municipio y coordenadas.',
+    directoryNote: 'Tiendas del localizador oficial de Ahorramás, también en Castilla y León y Extremadura. Los códigos postales se completan con las direcciones cercanas de CartoCiudad (IGN), contrastando municipio y coordenadas.',
     hoursNote: 'El calendario combina el horario habitual de cada tienda con las excepciones por fecha publicadas por Ahorramás, revisadas a diario. Las excepciones prevalecen sobre el horario habitual. Los festivos nacionales y autonómicos conocidos sin excepción publicada quedan sin confirmar. Otros festivos locales y las vísperas pueden cambiar el horario. Un día sin datos no significa que la tienda esté cerrada.',
     credit: { text: 'Códigos postales completados con CartoCiudad, © Instituto Geográfico Nacional (CC BY 4.0).', url: 'https://www.scne.es/productos.html#CartoCiudad' },
   },

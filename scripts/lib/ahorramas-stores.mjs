@@ -11,11 +11,13 @@ const fold = (v) => clean(v).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase
 const cityKey = (v) => fold(v).replace(/\bdel?\b/g, '').replace(/[^a-z]/g, '');
 const EMPTY = { opens: null, closes: null, opens_2: null, closes_2: null };
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const REGIONS = { 'Comunidad de Madrid': 'ES-MD', 'Castilla-La Mancha': 'ES-CM', 'Castilla y León': 'ES-CL' };
+const REGIONS = { 'Extremadura': 'ES-EX', 'Comunidad de Madrid': 'ES-MD', 'Castilla-La Mancha': 'ES-CM', 'Castilla y León': 'ES-CL' };
 const SERVICES = {
   'alimentacion': 'alimentacion', 'drogueria': 'drogueria', 'carniceria': 'carniceria',
   'charcuteria': 'charcuteria', 'fruteria': 'fruta_y_verdura', 'pescaderia': 'pescaderia',
   'polleria': 'polleria', 'congelados': 'congelados', 'panaderia': 'panaderia',
+  // Errata del origen: 12 fichas traen el rótulo cortado («Panaderí»).
+  'panaderi': 'panaderia',
   'a comer': 'a_comer', 'recarga de moviles': 'recarga_de_moviles',
   'amazon locker': 'amazon_locker', 'servicio a domicilio': 'servicio_a_domicilio',
   'cajas autocobro': 'cajas_autocobro', 'reciclaje de capsulas de cafe': 'reciclaje_capsulas_cafe',

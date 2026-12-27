@@ -12,7 +12,9 @@ Push-Location $repo
 $previousDryRun = $env:DRY_RUN
 try {
     if ($DryRun) { $env:DRY_RUN = '1' }
-    & node "--env-file=$envFile" scripts/sync-aldi-stores.mjs 2>&1 | Tee-Object -FilePath $log
+    # Los avisos por stderr no deben cortar el sync en PowerShell 5.1.
+    $ErrorActionPreference = 'Continue'
+    & node "--env-file=$envFile" scripts/sync-aldi-stores.mjs 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $log
     $code = $LASTEXITCODE
 } finally {
     $env:DRY_RUN = $previousDryRun

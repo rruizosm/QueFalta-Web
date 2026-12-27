@@ -1,0 +1,74 @@
+---
+// Banner de una promoción de Carrefour del programa de afiliados de Awin.
+//   <PromoCarrefour id={4193201} titulo="…" texto="…" inicio="2026-12-19T23:00:00Z" fin="2026-12-23T22:59:00Z" href="…" />
+// href = urlTracking de la API de promociones de Awin, SIN modificar (condición
+// del programa). Es una pieza propia de QuéFalta con los colores de la cadena:
+// sin logotipo de Carrefour y marcada como publicidad. Al pasar `fin` (comprobado
+// en el navegador, la página es estática) se avisa de que ha terminado y se
+// retira el botón.
+interface Props { id: number; titulo: string; texto: string; inicio: string; fin: string; href: string; cta?: string }
+const { id, titulo, texto, inicio, fin, href, cta = 'Ver la oferta en Carrefour' } = Astro.props;
+
+const fmt = (iso: string) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' }).format(new Date(iso));
+const fechas = `Del ${fmt(inicio)} al ${fmt(fin)}`;
+const valido = /^https:\/\/www\.awin1\.com\/cread\.php\?awinmid=25399&awinaffid=\d+&/.test(href);
+if (!valido) throw new Error(`PromoCarrefour ${id}: href no es un enlace de Awin de Carrefour`);
+---
+<aside class="pc" data-inicio={inicio} data-fin={fin} aria-label={`Publicidad: ${titulo}`}>
+  <p class="pc-tag">Publicidad · Enlace de afiliado</p>
+  <p class="pc-date">{fechas}</p>
+  <p class="pc-t">{titulo}</p>
+  <p class="pc-d">{texto}</p>
+  <a class="pc-btn" href={href} target="_blank" rel="sponsored nofollow noopener" data-merchant="carrefour" data-item={`promo-${id}`}>
+    {cta} <span aria-hidden="true">→</span>
+  </a>
+  <p class="pc-end" hidden>Esta promoción ya ha terminado.</p>
+  <p class="pc-legal">Si compras desde este enlace, QuéFalta puede recibir una comisión de Carrefour. No cambia tu precio. Condiciones en la web de Carrefour.</p>
+</aside>
+
+<script>
+  // Página estática: el estado de la promoción se decide al verla.
+  const now = Date.now();
+  document.querySelectorAll<HTMLElement>('.pc').forEach((el) => {
+    const fin = Date.parse(el.dataset.fin || '');
+    const inicio = Date.parse(el.dataset.inicio || '');
+    if (fin && now > fin) {
+      el.classList.add('pc-off');
+      el.querySelector('.pc-btn')?.remove();
+      el.querySelector('.pc-end')?.removeAttribute('hidden');
+    } else if (inicio && now < inicio) {
+      el.classList.add('pc-soon');
+    }
+  });
+</script>
+
+<style>
+  .pc {
+    position: relative; margin: 32px 0; padding: 24px 24px 18px; color: #fff;
+    background: linear-gradient(135deg, #1e5bc6 0%, #0b3f9e 70%);
+    border-bottom: 6px solid #e1000f; overflow: hidden;
+  }
+  .pc::after {
+    content: ''; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px;
+    border-radius: 50%; background: rgba(255, 255, 255, .08); pointer-events: none;
+  }
+  .pc-tag { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; margin: 0 0 10px; }
+  .pc-date {
+    display: inline-block; margin: 0 0 12px; padding: 4px 10px; font-size: 13px; font-weight: 700;
+    background: #e1000f; color: #fff; border-radius: 999px;
+  }
+  .pc-t { font-size: 24px; line-height: 1.15; font-weight: 800; margin: 0 0 8px; max-width: 30ch; }
+  .pc-d { font-size: 16px; line-height: 1.45; margin: 0 0 18px; opacity: .95; max-width: 52ch; }
+  .pc-btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px;
+    background: #fff; color: #0b3f9e; font-weight: 800; font-size: 16px; text-decoration: none;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .2); transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .pc-btn:hover, .pc-btn:focus-visible { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0, 0, 0, .28); }
+  .pc-btn:focus-visible { outline: 3px solid #ffd400; outline-offset: 3px; }
+  .pc-end { font-weight: 700; margin: 0 0 6px; }
+  .pc-legal { font-size: 12px; line-height: 1.4; margin: 14px 0 0; opacity: .75; }
+  .pc-off { background: #5b6575; border-bottom-color: #8e8676; }
+  @media (prefers-reduced-motion: reduce) { .pc-btn { transition: none; } }
+  @media (max-width: 520px) { .pc { padding: 20px 18px 16px; } .pc-t { font-size: 21px; } }
+</style>
