@@ -12,9 +12,10 @@
 
 import { REFERENCE_CP, STORES } from '../data/comparadorZonas.js';
 import {
-  TABLES, apiConfigured, columnsFor, isSimilar, keyWords, nameTokens, rest, restAll, toProduct, valid, variantsOf,
+  TABLES, apiConfigured, columnsFor, rest, restAll, toProduct, valid,
 } from './comparadorApi.js';
 import { EAN_STORES, detailColumns, detailScore, eanVariants, toDetail } from './productoApi.js';
+import { OWN_BRANDS, byUnitPrice, ownBrandOf, similarRule } from './parecidos.js';
 import { markGenerated } from './fichas.js';
 import { BRAND_COLUMN, CATALAN_PRODUCTS, lastLocationChanges, locationFilter, resolveBmLocation } from './comparadorApi.js';
 import { DROP_COLS, hasDrops } from './bajadas.js';
@@ -222,63 +223,13 @@ export function loadProductPages() {
 // y no entra en las fichas de arriba, aunque es lo que más se busca. Se publica
 // si tiene alternativas PARECIDAS (mismo tipo de producto, otra marca) en al
 // menos MIN_SIMILAR_STORES cadenas. El emparejado es el mismo, por nombre, que
-// usa el comparador público (keyWords + isSimilar), hecho en memoria con el
+// usa la comparación por código postal (lib/parecidos.js), hecho en memoria con el
 // catálogo entero, y se compara por precio por kilo, litro o unidad. La ficha
 // lo dice claro: son productos parecidos, no el mismo (ver SimilarProducts).
 
-// Marcas propias por cadena: [nombre que se muestra, patrón]. Para añadir una
-// cadena basta con su entrada. En las cadenas de BRAND_COLUMN el patrón se
-// prueba contra la columna `brand` normalizada (minúsculas, sin acentos ni ®);
-// en el resto (Mercadona, Carrefour), contra el nombre del producto.
-// Medido en BD el 26-11-2026: solo marcas EXCLUSIVAS de la cadena (IFA, Alteza
-// o Selex se venden en varias y darían fichas casi iguales).
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const exact = (...names) => names.map((n) => [n, new RegExp(`^${escapeRe(plainBrand(n))}$`)]);
-const EROSKI_BRANDS = [['Eroski', /^eroski\b/], ['Eroski Basic', /^e\.? ?basic\b/], ['Seleqtia', /^seleqtia\b/], ['Belle', /^belle$/]];
-export const OWN_BRANDS = {
-  mercadona: [['Hacendado', /\bhacendado\b/i], ['Deliplus', /\bdeliplus\b/i], ['Bosque Verde', /\bbosque verde\b/i], ['Compy', /\bcompy\b/i]],
-  carrefour: [['Carrefour', /\bcarrefour\b/i]],
-  esclat: [['Bonpreu', /^bonpreu\b/]],
-  lidl: exact(
-    'Realvalle', 'Milbona', 'Chef Select', 'Cien', 'W5', 'Kania', 'Ocean Sea', 'Deluxe', 'La Cestera', 'Freshona',
-    'Sondey', 'Alesto', 'Roncero', 'Baresa', 'Snack Day', 'Nixe', 'Bellarom', 'Freeway', 'Lord Nelson', 'Fin Carré',
-    'Dentalux', 'Combino', 'Formil', 'Lupilu', 'Solevita', 'Crownfield', 'Dulano', 'Maribel', 'Tastino', 'Campo Largo',
-    'Belbake', 'Gelatelli', 'Mister Choc', 'Vemondo', 'Sweet Corner', 'Floralys', 'Pikok', 'Favorina', 'Italiamo', 'Vitasia',
-  ),
-  dia: [['Dia', /^(gran )?dia\b|\bde dia$/]],
-  aldi: exact(
-    'Milsani', 'Lacura', 'La Tabla', 'Esselt', 'Choceur', 'El Horno', 'Cucina', 'Golden Seafood', 'Biscotto', 'All Seasons',
-    'Seasons Best', 'Sun Snacks', 'Sal de Plata', 'Power Force', 'Moser Roth', 'Romeo', 'La Cocina', 'Flete', 'La Villa',
-    'Barissimo', 'Tandil', 'Golden Bridge', 'Daylicious', 'El Cultivador', "Rio d'Oro", 'Cachet', 'Le Gusto', 'Sweet Land',
-    'GutBio', 'Asia Green Garden', 'Dentitex', 'Westminster', 'Myvay', 'Mucci', 'River', "Trader Joe's",
-  ),
-  alcampo: [['Alcampo', /\balcampo\b|^auchan\b/]],
-  consum: [['Consum', /^consum\b/]],
-  eroski: EROSKI_BRANDS,
-  caprabo: EROSKI_BRANDS,
-  condis: [['Condis', /^condis\b/]],
-  bm: [['BM', /^bm\b/]],
-  ametller: [['Ametller Origen', /^ametller origen\b/]],
-  froiz: [['Froiz', /^froiz\b/]],
-  sorli: [['Sorli', /^sorli\b/]],
-  plusfresc: [['Plusfresc', /^plusfresc\b/]],
-  ahorramas: [['Alipende', /^alipende\b/]],
-  eljamon: [['El Jamón', /^el jamon$/]],
-};
+export { OWN_BRANDS, ownBrandOf };
 export const MIN_SIMILAR_STORES = 2;
 const MAX_SIMILAR = 8;
-// Precio por unidad fuera de ×3 o ÷3 del producto: emparejado dudoso (otro
-// formato, un aparato frente a su recambio, un dato mal guardado…).
-const PPU_RATIO = 3;
-
-export function plainBrand(s) {
-  return (s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[®™]/g, '').replace(/\s+/g, ' ').trim();
-}
-export const ownBrandOf = (store, name, brand) => {
-  const text = BRAND_COLUMN.has(store) ? plainBrand(brand) : name;
-  return text ? OWN_BRANDS[store]?.find(([, re]) => re.test(text))?.[0] ?? null : null;
-};
-
 /** Marcas propias que de verdad tienen fichas, de más a menos («Milbona, Realvalle y 12 más»). */
 export function ownBrandSummary(pages, max = 4) {
   const count = new Map();
@@ -287,35 +238,6 @@ export function ownBrandSummary(pages, max = 4) {
   if (names.length <= max) return names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : (names[0] ?? '');
   return `${names.slice(0, max).join(', ')} y ${names.length - max} más`;
 }
-
-// Más estricto que el comparador del navegador (2 palabras clave), porque esto
-// se publica para Google: 3 palabras clave, sin las submarcas de la cadena, y
-// estas variantes deben coincidir en los dos sentidos (salchichas de cerdo ≠ de
-// pollo, queso gouda ≠ fundido).
-const STRICT_KEYS = 3;
-// Palabras de las marcas propias de cada cadena: no describen el producto.
-const SUB_BRANDS = new Map(Object.entries(OWN_BRANDS).map(([store, list]) => [
-  store, new Set([...list.flatMap(([n]) => plainBrand(n).split(/[^a-z0-9ñ]+/)), ...(store === 'mercadona' ? ['fussion'] : [])].filter(Boolean)),
-]));
-const STRICT_VARIANTS = [
-  'cerdo', 'pollo', 'pavo', 'ternera', 'vacuno', 'cordero', 'conejo', 'iberico', 'serrano', 'york',
-  'atun', 'salmon', 'merluza', 'bacalao', 'gamba', 'gambas', 'langostino', 'langostinos',
-  'gouda', 'manchego', 'emmental', 'edam', 'cheddar', 'mozzarella', 'brie', 'fundido', 'rallado', 'curado', 'semicurado', 'tierno',
-  'blanco', 'negro', 'leche', 'relleno', 'rellenas', 'rellenos',
-  // Aceite de orujo ≠ aceite de oliva (más barato: salía como «alternativa»).
-  'orujo',
-];
-const strictVariants = (name) => {
-  const t = new Set(nameTokens(name));
-  return STRICT_VARIANTS.filter((v) => t.has(v)).join(',');
-};
-// Las claves se buscan como PRINCIPIO de palabra: en singular, «croissant»
-// encuentra «croissant» y «croissants»; en plural solo el plural.
-const singular = (k) => (k.length >= 5 && k.endsWith('s') && !k.endsWith('ss') ? k.slice(0, -1) : k);
-const strictKeys = (name, store) => {
-  const sub = SUB_BRANDS.get(store) ?? new Set();
-  return keyWords(name, STRICT_KEYS + sub.size).filter((k) => !sub.has(k)).slice(0, STRICT_KEYS).map(singular);
-};
 
 // Índice por las 4 primeras letras de cada palabra: isSimilar acepta palabras
 // que EMPIEZAN por la clave («galleta» → «galletas»).
@@ -327,18 +249,13 @@ const words = (name) => [...new Set((name ?? '').toLowerCase().normalize('NFD').
 /** Alternativas parecidas de `p` en otras cadenas: la más barata por kg/l/ud de cada una. */
 function similarOf(p, index) {
   if (p.ppu == null || !p.unit) return [];
-  const keys = strictKeys(p.name, p.store);
+  const { keys, matches } = similarRule(p);
   if (!keys.length) return [];
-  const sourceVariants = variantsOf(p.name);
-  const sourceStrict = strictVariants(p.name);
   const best = new Map();
   for (const c of index.get(prefixOf(keys[0])) ?? []) {
-    if (c.store === p.store || c.ppu == null || c.unit !== p.unit) continue;
-    const ratio = c.ppu / p.ppu;
-    if (!(ratio >= 1 / PPU_RATIO && ratio <= PPU_RATIO)) continue;
-    if (!isSimilar(p, c, keys, sourceVariants) || strictVariants(c.name) !== sourceStrict) continue;
+    if (c.store === p.store || c.ppu == null || c.unit !== p.unit || !matches(c)) continue;
     const cur = best.get(c.store);
-    if (!cur || c.ppu < cur.ppu || (c.ppu === cur.ppu && c.price < cur.price)) best.set(c.store, c);
+    if (!cur || byUnitPrice(c, cur) < 0) best.set(c.store, c);
   }
   return [...best.values()].sort((a, b) => a.ppu - b.ppu || a.price - b.price);
 }

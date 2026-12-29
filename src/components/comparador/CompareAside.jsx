@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { STORE_BY_KEY } from '../../data/comparadorZonas.js';
-import { findSimilar } from '../../lib/comparadorApi.js';
+import { findSimilar } from '../../lib/parecidos.js';
 import { productLink } from '../../lib/productoApi.js';
 import { useGeneratedIds } from '../../lib/fichas.js';
 import { Icon, ProductImage, StoreLogo, UNIT_LABEL, fmt, ppuText } from './ui.jsx';

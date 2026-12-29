@@ -376,34 +376,6 @@ export function isSimilar(source, candidate, keys, sourceVariants) {
   return cv.length === sourceVariants.length && cv.every((v) => sourceVariants.includes(v));
 }
 
-/**
- * Para cada súper de la zona, la opción más barata (por kg/l/ud) del mismo
- * tipo de producto. En el súper del producto elegido se mantiene el elegido.
- */
-export async function findSimilar(product, { cp, stores, signal, lang = 'es' }) {
-  const keys = keyWords(product.name);
-  if (!keys.length) return { keys, rows: [product], failed: [] };
-  const sourceVariants = variantsOf(product.name);
-  const query = keys.join(' ');
-  const others = stores.filter((s) => s !== product.store);
-
-  const settled = await Promise.allSettled(others.map((s) => searchStore(s, query, cp, { limit: 24, signal, lang, queryLang: 'es' })));
-  if (signal?.aborted) return null;
-
-  const rows = [product];
-  const failed = [];
-  settled.forEach((r, i) => {
-    if (r.status === 'rejected') { failed.push(others[i]); return; }
-    const best = r.value
-      .filter((c) => isSimilar(product, c, keys, sourceVariants))
-      .sort((a, b) => (a.ppu ?? Infinity) - (b.ppu ?? Infinity) || a.price - b.price)[0];
-    if (best) rows.push(best);
-  });
-
-  const cmp = (a, b) => (a.ppu != null && b.ppu != null ? a.ppu - b.ppu : a.price - b.price);
-  return { keys, rows: rows.sort(cmp), failed };
-}
-
 /** Etiqueta de la tienda Lidl usada para el CP (para informar al usuario). */
 export const lidlStoreFor = (cp) => resolveLidlStore(cp).catch(() => null);
 
