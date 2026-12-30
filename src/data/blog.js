@@ -22,6 +22,33 @@ export const NOTICIAS = [
     href: '/noticias/consejos-de-compra/como-ahorrar-en-la-compra/',
   },
   {
+    "seccion": "Supermercados",
+    "tipo": "Noticia",
+    "titulo": "Alerta en molinillos de pimienta de Eroski y Consum: qué lotes son",
+    "entradilla": "La AESAN avisa de posibles semillas tóxicas en molinillos de pimientas de Eroski, Consum, Chiquilín y otras marcas. Lista de lotes y qué hacer si tienes uno.",
+    "actualizado": "2026-12-30",
+    "minutos": 4,
+    "href": "/noticias/supermercados/aesan-alerta-molinillos-pimienta-eroski-consum-diciembre-2026/"
+  },
+  {
+    "seccion": "Economía",
+    "tipo": "Noticia",
+    "titulo": "El IPC baja al 3,5 % en diciembre: qué cambia en la compra",
+    "entradilla": "El INE adelanta un IPC del 3,5 % en diciembre de 2026, cinco décimas menos que en noviembre. Por qué baja, qué falta por saber de los alimentos y precios.",
+    "actualizado": "2026-12-30",
+    "minutos": 3,
+    "href": "/noticias/economia-explicada/ipc-diciembre-2026-adelantado-precio-compra/"
+  },
+  {
+    "seccion": "Economía",
+    "tipo": "Noticia",
+    "titulo": "La tarifa regulada del gas sube en enero: cuánto pagarás de más",
+    "entradilla": "El BOE fija la TUR de gas natural desde el 1 de enero de 2027: el kWh sube un 10,3 % en la TUR.1 y un 10,7 % en la TUR.2. Ejemplos en euros y deuda pendiente.",
+    "actualizado": "2026-12-30",
+    "minutos": 4,
+    "href": "/noticias/economia-explicada/tarifa-gas-tur-enero-2027-precio-boe/"
+  },
+  {
     seccion: 'Navidad',
     tipo: 'Guía',
     titulo: 'Qué hacer con las sobras de Navidad: 15 ideas, plato a plato',
@@ -62,7 +89,7 @@ export const NOTICIAS = [
     "tipo": "Noticia",
     "titulo": "Semillas tóxicas en pimienta: marcas del súper y lotes afectados",
     "entradilla": "La AESAN amplía la alerta por semillas tóxicas en mezclas con pimienta rosa: productos de Carrefour, Dia, Bonpreu y otras marcas, y cómo mirar el lote.",
-    "actualizado": "2026-12-27",
+    "actualizado": "2026-12-30",
     "minutos": 4,
     "href": "/noticias/supermercados/aesan-alerta-pimienta-rosa-semillas-toxicas-diciembre-2026/"
   },
