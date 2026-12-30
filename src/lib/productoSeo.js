@@ -10,6 +10,7 @@
 // Sin datos, la compilación falla a propósito, como en /precios/: Amplify
 // mantiene la versión anterior publicada.
 
+import { fetchReintentos } from './fetchReintentos.js';
 import { REFERENCE_CP, STORES } from '../data/comparadorZonas.js';
 import {
   TABLES, apiConfigured, columnsFor, rest, restAll, toProduct, valid,
@@ -514,14 +515,14 @@ export function loadGeneratedIds() {
 async function loadPublishedIds(base) {
   const keys = [...new Set(STORES.map(({ key }) => key))];
   const out = new Map();
-  await Promise.all(keys.map(async (store) => {
-    const res = await fetch(new URL(`/datos/fichas/${store}.json`, base));
+  await pool(keys.map((store) => async () => {
+    const res = await fetchReintentos(new URL(`/datos/fichas/${store}.json`, base));
     if (res.status === 404) return;
     if (!res.ok) throw new Error(`/datos/fichas/${store}.json: HTTP ${res.status}`);
     const slugs = new Map(Object.entries(await res.json()));
     out.set(store, slugs);
     markGenerated([...slugs].map(([id, slug]) => [store, id, slug]));
-  }));
+  }), CONCURRENCY);
   return out;
 }
 

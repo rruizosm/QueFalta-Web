@@ -46,6 +46,15 @@ export const MOVIDAS = {
   "segunda-unidad-70-descuento-supermercado": "/noticias/consejos-de-compra/segunda-unidad-70-descuento-supermercado/"
 };
 
+// Promociones de Carrefour terminadas (retiradas el 2026-12-30) → 301 a la guía
+// permanente. Los .mdx están en docs/noticias-retiradas/.
+const GUIA_CARREFOUR = '/noticias/consejos-de-compra/compra-semanal-carrefour/';
+export const SUSTITUIDAS = {
+  '/noticias/supermercados/carrefour-juguetes-30-descuento-navidad-2026/': GUIA_CARREFOUR,
+  '/noticias/supermercados/carrefour-superdays-20-euros-descuento-diciembre-2026/': GUIA_CARREFOUR,
+  '/noticias/supermercados/carrefour-weekend-sales-navidad-2026/': GUIA_CARREFOUR,
+};
+
 export const RETIRADAS = new Set([
   "alquilar-o-comprar",
   "amortizar-hipoteca-plazo-o-cuota",

@@ -1,0 +1,60 @@
+---
+// Básicos en los que compensa Carrefour (vista="si") o no (vista="no"), leídos al
+// compilar (lib/cestaCarrefour.js). Si una lista sale vacía, se dice.
+//   <CompraCarrefour vista="si" anuncio />
+import Anuncio from './Anuncio.astro';
+import { comparaCarrefour } from '../../lib/cestaCarrefour.js';
+import { euro, fechaLarga } from '../../lib/preciosFormato.js';
+
+interface Props { vista: 'si' | 'no'; anuncio?: boolean }
+const { vista, anuncio = false } = Astro.props;
+const datos = await comparaCarrefour();
+const filas = datos[vista];
+const titulo = vista === 'si' ? 'Compensa comprarlo en Carrefour' : 'Más barato en otra cadena';
+const dif = (pct: number) => {
+  const n = Math.round(Math.abs(pct) * 100);
+  return n === 0 ? 'Igual' : `${n} % ${pct < 0 ? 'menos' : 'más'}`;
+};
+---
+<figure class="cc-b">
+  <figcaption>
+    <h3 class="cc-b-t">{titulo}</h3>
+    <span class="cc-b-s">{filas.length} de {datos.si.length + datos.no.length} básicos{datos.updated && <> · actualizado el <time datetime={datos.updated}>{fechaLarga(datos.updated)}</time></>}</span>
+  </figcaption>
+  {anuncio && <Anuncio />}
+  {filas.length > 0 ? (
+    <div class="cc-b-scroll" role="region" aria-label={titulo} tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Producto</th><th scope="col" class="n">Carrefour</th><th scope="col" class="n">Otra cadena</th><th scope="col" class="n">Diferencia</th></tr></thead>
+        <tbody>
+          {filas.map((l) => (
+            <tr>
+              <th scope="row"><a href={`/precios/${l.slug}/`}>{l.label}</a></th>
+              <td class="n">{euro(l.suyo.ppu)}/{l.unit}</td>
+              <td class="n">{euro(l.rival.ppu)}/{l.unit}<small>{l.rivalNombre}</small></td>
+              <td class="n">{dif(l.pct)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : <p>{vista === 'si' ? 'Esta semana, ninguno de los básicos de la lista.' : 'Esta semana, ninguno: Carrefour gana o empata en todos.'}</p>}
+  <p class="cc-b-n">La opción más barata por kilo, litro o unidad de cada tienda online. «Otra cadena» es la más barata entre Mercadona, Lidl, Dia, Aldi y Alcampo; la diferencia es lo que Carrefour cuesta de más o de menos. «Compensa» si Carrefour es la más barata o la diferencia no pasa del 5 %. Sin contar cupones ni gastos de envío.</p>
+</figure>
+
+<style>
+  .cc-b { margin: 30px 0; }
+  .cc-b figcaption { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 10px; border-top: 2px solid var(--qb-ink); border-bottom: 1px solid var(--qb-rule); }
+  .cc-b-t { margin: 0; font: 900 clamp(19px, 1.8vw, 24px)/1.15 var(--qb-sans); letter-spacing: -0.03em; text-transform: uppercase; text-wrap: balance; }
+  .cc-b-s { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--qb-ink-3); }
+  .cc-b-scroll { overflow-x: auto; }
+  .cc-b table { width: 100%; border-collapse: collapse; margin-top: 0 !important; font-size: 14px; }
+  .cc-b th, .cc-b td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--qb-rule); vertical-align: top; }
+  .cc-b thead th { font-size: 12px; font-weight: 700; color: var(--qb-ink-2); vertical-align: bottom; }
+  .cc-b tbody th { font-weight: 600; }
+  .cc-b tbody th a { color: inherit; text-decoration: underline; text-decoration-color: var(--qb-blue); text-underline-offset: 3px; }
+  .cc-b .n { text-align: right; font-variant-numeric: tabular-nums; }
+  .cc-b small { display: block; font-size: 12px; color: var(--qb-ink-3); }
+  .cc-b-n { font-size: 14px; line-height: 1.5; color: var(--qb-ink-3); margin-top: 10px; }
+  @media (max-width: 480px) { .cc-b table { font-size: 13px; } .cc-b th, .cc-b td { padding: 9px 4px; } .cc-b thead th { font-size: 11px; } }
+</style>

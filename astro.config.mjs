@@ -6,6 +6,10 @@ import sitemap from '@astrojs/sitemap';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { STORES } from './src/data/comparadorZonas.js';
+import { validarEnlaces } from './src/data/afiliados.js';
+
+// Un enlace de afiliado mal pegado para aquí el build: se queda la web anterior.
+validarEnlaces();
 
 // Sitemap de imágenes: cada ficha generada declara su foto, la misma URL que
 // lleva el schema Product (ver pages/supermercados/[store]/p/[slug].astro). Se lee del

@@ -1,4 +1,5 @@
 ---
+import { AVISO_AFILIACION } from '../../data/afiliados.js';
 import Layout from '../../layouts/Layout.astro';
 import AdBand from '../AdBand.astro';
 import TarjetaFolleto from './TarjetaFolleto.astro';
@@ -52,7 +53,7 @@ const T = ca ? {
   othersLead: "D'aquestes cadenes encara no tenim el fullet; aquí tens les seves ofertes o el catàleg.",
   offers: 'Ofertes', catalog: 'Catàleg',
   empty: "Ara mateix no tenim cap fullet vigent.",
-  note: 'Les pàgines de cada fullet es carreguen des del web de la seva cadena; QuéFalta no les allotja ni les modifica. QuéFalta és una app independent, no afiliada a cap supermercat.',
+  note: 'Les pàgines de cada fullet es carreguen des del web de la seva cadena; QuéFalta no les allotja ni les modifica. ' + AVISO_AFILIACION.ca,
 } : {
   title: 'Folletos de supermercados de esta semana | QuéFalta',
   description: `Folletos y catálogos de ${lead4}${rest > 0 ? ` y ${rest} cadenas más` : ''}, página a página y con fechas. Vigentes y próximos.`,
@@ -66,7 +67,7 @@ const T = ca ? {
   othersLead: 'De estas cadenas aún no tenemos el folleto; aquí tienes sus ofertas o su catálogo.',
   offers: 'Ofertas', catalog: 'Catálogo',
   empty: 'Ahora mismo no tenemos ningún folleto vigente.',
-  note: 'Las páginas de cada folleto se cargan desde la web de su cadena; QuéFalta no las aloja ni las modifica. QuéFalta es una app independiente, no afiliada a ningún supermercado.',
+  note: 'Las páginas de cada folleto se cargan desde la web de su cadena; QuéFalta no las aloja ni las modifica. ' + AVISO_AFILIACION.es,
 };
 const crumbUrls = ca ? ['/ca/comparador/', '/ca/supermercats/', flyersIndexPath('ca')] : ['/', '/supermercados/', flyersIndexPath('es')];
 const schemas = [

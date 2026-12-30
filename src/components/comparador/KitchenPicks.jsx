@@ -94,7 +94,7 @@ function KitchenArt() {
 // Versión de la portada (DESIGN.md): cabecera azul recta y tarjetas rectas.
 function HomePicks({ t, lang, items, heading: H }) {
   return (
-    <section className="qh-section">
+    <section className="qh-section" data-track-loc="portada-cocina">
       <div className="qh-banner">
         <div className="qh-banner-text">
           <span className="qh-pill">{t.badge}</span>
@@ -107,12 +107,13 @@ function HomePicks({ t, lang, items, heading: H }) {
         <KitchenArt />
       </div>
 
+      <p className="qh-note">{t.disclosure}</p>
       <div className="qh-cards">
         {items.map((it) => {
           const [name, desc] = it[lang] ?? it.es;
           const c = CATEGORIAS[it.cat];
           return (
-            <a key={it.asin} className="qh-card" href={amazonUrl(it)} target="_blank" rel="sponsored nofollow noopener">
+            <a key={it.ref} className="qh-card" href={amazonUrl(it)} target="_blank" rel="sponsored nofollow noopener">
               <span className="qh-card-media">
                 <span className="qh-card-obj">
                   {it.img
@@ -137,7 +138,6 @@ function HomePicks({ t, lang, items, heading: H }) {
       <div className="qh-actions">
         <a className="qh-btn" href={t.href}>{t.all} <Icon.arrow width="14" height="14" /></a>
       </div>
-      <p className="qh-note">{t.disclosure}</p>
     </section>
   );
 }
@@ -175,12 +175,13 @@ export default function KitchenPicks({ lang = 'es', limit, heading = 'h2' }) {
         ))}
       </div>
 
+      <p className="kh-disclosure">{t.disclosure}</p>
       <div className="kh-grid">
         {items.map((it, i) => {
           const [name, desc] = it[lang] ?? it.es;
           const c = CATEGORIAS[it.cat];
           return (
-            <a key={it.asin} className="kh-card qf-rv qf-spot" style={{ '--i': i % 4 }} href={amazonUrl(it)} target="_blank" rel="sponsored nofollow noopener">
+            <a key={it.ref} className="kh-card qf-rv qf-spot" style={{ '--i': i % 4 }} href={amazonUrl(it)} target="_blank" rel="sponsored nofollow noopener">
               <span className="kh-media" style={{ '--kh-tint': c?.tint }}>
                 {it.img
                   ? <img className="kh-obj" src={it.img} alt="" width="120" height="120" loading="lazy" />
@@ -197,7 +198,6 @@ export default function KitchenPicks({ lang = 'es', limit, heading = 'h2' }) {
         })}
       </div>
 
-      <p className="kh-disclosure">{t.disclosure}</p>
     </section>
   );
 }

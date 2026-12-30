@@ -1,0 +1,28 @@
+---
+// Botón de Carrefour de un artículo permanente (sin promoción ni fechas), con el
+// aviso de afiliado antes del enlace. Sin enlace en AWIN_LINKS no pinta nada.
+//   <CtaCarrefour superficie="blog-compra-semanal" />
+import { AVISO_CARREFOUR, awinLink } from '../../data/afiliados.js';
+
+interface Props { superficie: string; texto?: string; cta?: string }
+const { superficie, texto = 'Ten la lista a mano y comprueba el total, el envío y los cupones en el carro antes de pagar.', cta = 'Hacer la compra en Carrefour' } = Astro.props;
+const href = awinLink(superficie);
+---
+{href && (
+  <aside class="ctac" aria-label="Publicidad: comprar en Carrefour" data-track-loc={superficie}>
+    <p class="ctac-tag">Publicidad</p>
+    <p class="ctac-aff">{AVISO_CARREFOUR.es}</p>
+    <p class="ctac-txt">{texto}</p>
+    <a href={href} target="_blank" rel="sponsored nofollow noopener" data-merchant="carrefour" data-item={superficie}>{cta} <span aria-hidden="true">↗</span></a>
+  </aside>
+)}
+
+<style>
+  .ctac { margin: 30px 0; padding: 20px 22px; background: var(--surface); border: 1px solid var(--qb-rule); border-top: 3px solid var(--qb-blue); }
+  .ctac p { margin: 0; }
+  .ctac-tag { font-size: 12px; font-weight: 700; color: var(--qb-ink-3); }
+  .ctac .ctac-aff { margin-top: 4px; font-size: 14px; color: var(--qb-ink-2); }
+  .ctac .ctac-txt { margin: 12px 0 16px; font-weight: 600; }
+  .ctac a { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 20px; background: var(--qb-blue); color: #fff; font-weight: 800; text-decoration: none; }
+  .ctac a:focus-visible { outline: 3px solid var(--qb-ink); outline-offset: 2px; }
+</style>

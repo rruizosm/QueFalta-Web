@@ -1,6 +1,8 @@
 ---
 // Pie de todas las páginas (Layout.astro y /como-funciona/). Bloque tinta a todo
 // el ancho, según DESIGN.md. El blog tiene su propio pie en BlogLayout.astro.
+import { AVISO_AFILIACION } from '../data/afiliados.js';
+
 interface Props {
   lang?: 'es' | 'ca';
 }
@@ -85,7 +87,7 @@ const GROUPS = [
     </div>
     <div class="sf-bottom">
       <p>© {new Date().getFullYear()} QuéFalta · {T.copy}</p>
-      <p>{T.amazon}</p>
+      <p class="sf-aff">{AVISO_AFILIACION[lang]} {T.amazon}</p>
     </div>
   </div>
 </footer>
@@ -124,6 +126,8 @@ const GROUPS = [
     margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.16);
     font-size: 13px; line-height: 1.55; color: rgba(255, 255, 255, 0.68);
   }
+
+  .sf-aff { max-width: 88ch; }
 
   @media (prefers-reduced-motion: reduce) { .sf-group a { transition: none; } }
   @media (max-width: 900px) { .sf-top { grid-template-columns: minmax(0, 1fr); } }

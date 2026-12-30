@@ -1,4 +1,5 @@
 ---
+import { AVISO_AFILIACION } from '../../data/afiliados.js';
 import Layout from '../../layouts/Layout.astro';
 
 // Preguntes freqüents en català (plan AEO F3) — traducción completa de
@@ -39,7 +40,7 @@ const FAQS = [
   },
   {
     q: "D'on surten els preus i cada quan s'actualitzen?",
-    a: 'Les dades provenen dels webs públics de cada supermercat i se sincronitzen cada setmana; part de la informació de Mercadona es consulta en viu. Els preus són orientatius i poden variar a la botiga. QuéFalta no està afiliada, associada ni patrocinada per cap supermercat.',
+    a: 'Les dades provenen dels webs públics de cada supermercat i se sincronitzen cada setmana; part de la informació de Mercadona es consulta en viu. Els preus són orientatius i poden variar a la botiga. ' + AVISO_AFILIACION.ca,
   },
   {
     q: 'Com convido la família o els amics a un grup?',

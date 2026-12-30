@@ -6,6 +6,7 @@
 import React from 'react';
 const { useState, useEffect, useRef } = React;
 
+import { AVISO_AFILIACION } from '../data/afiliados.js';
 import { PHONE_THEME, ThemeCtx, Icon, hexA } from '../phone/theme.jsx';
 import { Phone } from '../phone/frame.jsx';
 import { HomeScreen } from '../phone/screens/Home.jsx';
@@ -659,8 +660,7 @@ function Supermarkets() {
           <a href="/supermercados/">Qué ofrece cada supermercado en QuéFalta →</a>
         </Reveal>
         <Reveal as="p" className="qf-disclaimer" delay={160}>
-          Los precios son orientativos y pueden variar. QuéFalta no está afiliada, asociada ni patrocinada por
-          ninguno de estos supermercados.
+          Los precios son orientativos y pueden variar. {AVISO_AFILIACION.es}
         </Reveal>
       </div>
     </section>

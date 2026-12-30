@@ -1,29 +1,34 @@
 ---
 // Banner de una promoción de Carrefour del programa de afiliados de Awin.
-//   <PromoCarrefour id={4193201} titulo="…" texto="…" inicio="2026-12-19T23:00:00Z" fin="2026-12-23T22:59:00Z" href="…" />
+//   <PromoCarrefour superficie="blog-<promo>" id={4193201} titulo="…" texto="…" inicio="2026-12-19T23:00:00Z" fin="2026-12-23T22:59:00Z" href="…" />
 // href = urlTracking de la API de promociones de Awin, SIN modificar (condición
 // del programa). Es una pieza propia de QuéFalta con los colores de la cadena:
 // sin logotipo de Carrefour y marcada como publicidad. Al pasar `fin` (comprobado
 // en el navegador, la página es estática) se avisa de que ha terminado y se
 // retira el botón.
-interface Props { id: number; titulo: string; texto: string; inicio: string; fin: string; href: string; cta?: string }
-const { id, titulo, texto, inicio, fin, href, cta = 'Ver la oferta en Carrefour' } = Astro.props;
+import { awinLink } from '../../data/afiliados.js';
+
+interface Props { id: number; titulo: string; texto: string; inicio: string; fin: string; href: string; cta?: string; superficie?: string }
+const { id, titulo, texto, inicio, fin, cta = 'Ver la oferta en Carrefour', superficie } = Astro.props;
+// El enlace propio con clickref (AWIN_LINKS en data/afiliados.js) manda sobre el
+// urlTracking de la API, que se queda sin tocar como reserva.
+const href = (superficie && awinLink(superficie)) || Astro.props.href;
 
 const fmt = (iso: string) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' }).format(new Date(iso));
 const fechas = `Del ${fmt(inicio)} al ${fmt(fin)}`;
 const valido = /^https:\/\/www\.awin1\.com\/cread\.php\?awinmid=25399&awinaffid=\d+&/.test(href);
 if (!valido) throw new Error(`PromoCarrefour ${id}: href no es un enlace de Awin de Carrefour`);
 ---
-<aside class="pc" data-inicio={inicio} data-fin={fin} aria-label={`Publicidad: ${titulo}`}>
+<aside class="pc" data-track-loc={superficie ?? `blog-promo-${id}`} data-inicio={inicio} data-fin={fin} aria-label={`Publicidad: ${titulo}`}>
   <p class="pc-tag">Publicidad · Enlace de afiliado</p>
   <p class="pc-date">{fechas}</p>
   <p class="pc-t">{titulo}</p>
   <p class="pc-d">{texto}</p>
+  <p class="pc-legal">Si compras desde este enlace, QuéFalta puede recibir una comisión de Carrefour. No cambia tu precio. Condiciones en la web de Carrefour.</p>
   <a class="pc-btn" href={href} target="_blank" rel="sponsored nofollow noopener" data-merchant="carrefour" data-item={`promo-${id}`}>
     {cta} <span aria-hidden="true">→</span>
   </a>
-  <p class="pc-end" hidden>Esta promoción ya ha terminado.</p>
-  <p class="pc-legal">Si compras desde este enlace, QuéFalta puede recibir una comisión de Carrefour. No cambia tu precio. Condiciones en la web de Carrefour.</p>
+  <p class="pc-end" hidden>Esta promoción ya ha terminado. Mira <a href="/noticias/consejos-de-compra/compra-semanal-carrefour/">qué compensa comprar en Carrefour</a>.</p>
 </aside>
 
 <script>

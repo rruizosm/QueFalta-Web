@@ -2,6 +2,8 @@
 // en castellano y catalán. Mismos datos, mismas frases: lo que cambia es la lengua.
 // Regla AEO: solo se afirma lo que dicen los datos.
 
+import { AVISO_AFILIACION } from '../data/afiliados.js';
+
 const esDate = (iso) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 // «1 de desembre de 2026», «4 d'octubre de 2026».
 const caDate = (iso) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('ca-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -97,6 +99,7 @@ export const TEXTOS = {
     inList: 'En tu lista',
     download: '/como-funciona/#descargar',
     seeIn: (store) => `Ver en ${store}`,
+    completeBasket: (store) => `Completa la compra online en ${store}`,
     affiliateNote: 'Enlace de afiliado: si compras, QuéFalta puede recibir una comisión. No cambia tu precio.',
     summary: 'En resumen',
     sections: 'Secciones de la ficha',
@@ -163,7 +166,7 @@ export const TEXTOS = {
     ctaKicker: 'App gratis',
     ctaTitle: 'Apunta lo que falta y compara al hacer la compra',
     // Mismo texto que components/NotaDatos.astro (resto de plantillas).
-    disclaimer: (date) => `Información y precios publicados por cada cadena en su tienda online, consultados el ${date}. Son orientativos y pueden variar en la tienda y según la zona. El precio por kilo, litro o unidad y las comparaciones los calcula QuéFalta, que no está afiliada a ninguna cadena.`,
+    disclaimer: (date) => `Información y precios publicados por cada cadena en su tienda online, consultados el ${date}. Son orientativos y pueden variar en la tienda y según la zona. El precio por kilo, litro o unidad y las comparaciones los calcula QuéFalta. ${AVISO_AFILIACION.es}`,
     howData: 'Cómo obtenemos los datos', howDataHref: '/metodologia/#precios', reportError: 'Avisar de un error',
     // FichaClient.jsx
     loadErrorTitle: 'No hemos podido cargar este producto',
@@ -254,6 +257,7 @@ export const TEXTOS = {
     inList: 'A la teva llista',
     download: '/ca/#descarrega',
     seeIn: (store) => `Veure a ${store}`,
+    completeBasket: (store) => `Completa la compra en línia a ${store}`,
     affiliateNote: 'Enllaç d’afiliat: si compres, QuéFalta pot rebre una comissió. No canvia el teu preu.',
     summary: 'En resum',
     sections: 'Seccions de la fitxa',
@@ -320,7 +324,7 @@ export const TEXTOS = {
     allProductsHref: '/productos/',
     ctaKicker: 'App gratis',
     ctaTitle: 'Apunta el que falta i compara quan facis la compra',
-    disclaimer: (date) => `Informació i preus publicats per cada cadena a la seva botiga en línia, consultats el ${date}. Són orientatius i poden variar a la botiga i segons la zona. El preu per quilo, litre o unitat i les comparacions els calcula QuéFalta, que no està afiliada a cap cadena.`,
+    disclaimer: (date) => `Informació i preus publicats per cada cadena a la seva botiga en línia, consultats el ${date}. Són orientatius i poden variar a la botiga i segons la zona. El preu per quilo, litre o unitat i les comparacions els calcula QuéFalta. ${AVISO_AFILIACION.ca}`,
     howData: 'Com obtenim les dades', howDataHref: '/ca/metodologia/#precios', reportError: "Avisar d'un error",
     loadErrorTitle: "No hem pogut carregar aquest producte",
     goneTitle: 'Aquest producte ja no està a la venda',

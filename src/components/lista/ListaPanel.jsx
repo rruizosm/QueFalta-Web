@@ -5,6 +5,7 @@ import { productLink } from '../../lib/productoApi.js';
 import { LISTA_EVENT, LISTA_VACIA, clearLista, listaUid, readLista, setListaQty } from '../../lib/listaCompra.js';
 import { listaStores } from '../../lib/listaCadenas.js';
 import { readCp } from '../comparador/PostalModal.jsx';
+import CestaCarrefour from './CestaCarrefour.jsx';
 import { storeBasket, usePrices } from './listaPrecios.js';
 
 // Panel de la lista de la compra: arriba los productos añadidos y debajo «Tu
@@ -189,6 +190,7 @@ function Panel({ lang, onClose }) {
           </ul>
           <p className="ql-note">{t.note(cp)}</p>
         </section>}
+        <CestaCarrefour rows={rows} cp={cp} lang={lang} />
         <button type="button" className="ql-empty" onClick={clearLista}>{t.empty}</button>
       </div>
     </>

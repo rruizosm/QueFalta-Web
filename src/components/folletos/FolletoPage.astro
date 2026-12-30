@@ -1,4 +1,5 @@
 ---
+import { AVISO_AFILIACION } from '../../data/afiliados.js';
 import Layout from '../../layouts/Layout.astro';
 import AdBand from '../AdBand.astro';
 import { REFERENCE_CP, STORE_BY_KEY } from '../../data/comparadorZonas.js';
@@ -191,7 +192,7 @@ const T = ca ? {
     ...(whenText ? [{ q: `Quan surt el fullet nou ${deName}?`, a: whenText }] : []),
     { q: 'Val igual a tot arreu?', a: regions },
   ],
-  disclaimer: `QuéFalta és una app independent, no afiliada a ${name}. El fullet i les marques són dels seus propietaris. Preus orientatius.`,
+  disclaimer: `${AVISO_AFILIACION.ca} El fullet i les marques són dels seus propietaris. Preus orientatius.`,
 } : {
   title: pageTitle,
   description: `${validity ? `Folleto de ${name} vigente ${validity}` : `${heading.replace(/^Folleto /, 'El folleto de ').replace(/^Catálogos /, 'Los catálogos de ')}`}: ${open} y compara ${offers?.total ? `sus ${n(offers.total)} ofertas` : 'sus rebajas'} con el precio de todo su catálogo.`,
@@ -214,7 +215,7 @@ const T = ca ? {
     ...(whenText ? [{ q: `¿Cuándo sale el folleto nuevo de ${name}?`, a: whenText }] : []),
     { q: '¿Vale igual en todas partes?', a: regions },
   ],
-  disclaimer: `QuéFalta es una app independiente, no afiliada a ${name}. El folleto y las marcas son de sus propietarios. Precios orientativos.`,
+  disclaimer: `${AVISO_AFILIACION.es} El folleto y las marcas son de sus propietarios. Precios orientativos.`,
 };
 
 const groups = [

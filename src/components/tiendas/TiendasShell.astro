@@ -1,6 +1,7 @@
 ---
 // Armazón común de las páginas de tiendas: migas, cabecera, lateral opcional,
 // FAQ, fuente de los datos y CTA. Pone al día el «abierta ahora» en el navegador.
+import { AVISO_AFILIACION } from '../../data/afiliados.js';
 import Layout from '../../layouts/Layout.astro';
 import AdBand from '../AdBand.astro';
 import { fechaLarga } from '../../lib/tiendasFormato.js';
@@ -90,7 +91,7 @@ const schemas = [
       {chain.noHours ? 'Direcciones' : 'Direcciones y horarios'} del <a href={chain.sourcePage} target="_blank" rel="noopener nofollow">localizador oficial de {chain.name}</a>,
       leídos el <time datetime={checked}>{fechaLarga(checked)}</time>. Pueden cambiar: confírmalos en la fuente
       oficial antes de desplazarte. <a href="/metodologia/#tiendas">Cómo obtenemos los datos</a> · ¿Ves un dato mal? <a href="mailto:contacto@quefalta.es">Avísanos</a>.
-      QuéFalta no está afiliada, asociada ni patrocinada por {chain.name}.
+      {AVISO_AFILIACION.es}
       {chain.credit && <a href={chain.credit.url} target="_blank" rel="noopener nofollow">{chain.credit.text}</a>}
     </p>
 

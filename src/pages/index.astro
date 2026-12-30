@@ -1,4 +1,5 @@
 ---
+import { AVISO_AFILIACION } from '../data/afiliados.js';
 import Layout from '../layouts/Layout.astro';
 import Comparador from '../components/comparador/Comparador.jsx';
 import { STORES } from '../data/supermercados.js';
@@ -34,7 +35,7 @@ const FAQS = [
   },
   {
     q: '¿El comparador es gratis?',
-    a: 'Sí. Es gratuito y no necesitas registrarte ni instalar nada. QuéFalta no está afiliada a ningún supermercado.',
+    a: 'Sí. Es gratuito y no necesitas registrarte ni instalar nada. ' + AVISO_AFILIACION.es,
   },
 ];
 

@@ -1,4 +1,5 @@
 ---
+import { AVISO_AFILIACION } from '../data/afiliados.js';
 import Layout from '../layouts/Layout.astro';
 
 // Preguntas frecuentes — la pieza central del plan AEO (ver AEO.md).
@@ -46,7 +47,7 @@ const FAQS = [
   },
   {
     q: '¿De dónde salen los precios y cada cuánto se actualizan?',
-    a: 'Los datos proceden de las webs públicas de cada supermercado y se sincronizan cada semana; parte de la información de Mercadona se consulta en vivo. Los precios son orientativos y pueden variar en tienda. QuéFalta no está afiliada, asociada ni patrocinada por ningún supermercado.',
+    a: 'Los datos proceden de las webs públicas de cada supermercado y se sincronizan cada semana; parte de la información de Mercadona se consulta en vivo. Los precios son orientativos y pueden variar en tienda. ' + AVISO_AFILIACION.es,
   },
   {
     q: '¿Cómo invito a mi familia o a mis amigos a un grupo?',

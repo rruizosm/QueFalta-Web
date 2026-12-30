@@ -49,6 +49,15 @@ export const NOTICIAS = [
     "href": "/noticias/economia-explicada/tarifa-gas-tur-enero-2027-precio-boe/"
   },
   {
+    "seccion": "Consejos de compra",
+    "tipo": "Guía",
+    "titulo": "Compra semanal en Carrefour: la lista que sí compensa",
+    "entradilla": "Qué básicos salen a cuenta en Carrefour y cuáles son más baratos en otra cadena, con los precios de esta semana.",
+    "actualizado": "2026-12-30",
+    "minutos": 4,
+    "href": "/noticias/consejos-de-compra/compra-semanal-carrefour/"
+  },
+  {
     seccion: 'Navidad',
     tipo: 'Guía',
     titulo: 'Qué hacer con las sobras de Navidad: 15 ideas, plato a plato',

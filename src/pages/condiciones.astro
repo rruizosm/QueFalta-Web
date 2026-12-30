@@ -1,7 +1,11 @@
 ---
+import { AVISO_AFILIACION } from '../data/afiliados.js';
+import { STORES } from '../data/comparadorZonas.js';
 import Layout from '../layouts/Layout.astro';
 // TODO antes de publicar: recomendable una revisión por un profesional antes del lanzamiento.
-const updated = '28 de junio de 2026';
+const updated = '30 de diciembre de 2026';
+// Las cadenas del catálogo, siempre al día.
+const cadenas = new Intl.ListFormat('es').format(STORES.map((s) => s.name));
 ---
 
 <Layout
@@ -41,13 +45,12 @@ const updated = '28 de junio de 2026';
     <h2>3. Precios y catálogos: información orientativa</h2>
     <p>
       Los productos y precios que se muestran proceden de las webs y APIs
-      públicas de Mercadona, Bonpreu/Esclat, Carrefour, bonÀrea, Dia y Consum,
-      y se actualizan periódicamente. Aun así:
+      públicas de {cadenas}, y se actualizan periódicamente. Aun así:
     </p>
     <ul>
-      <li>QuéFalta <strong>no está afiliada, asociada ni patrocinada</strong> por ninguno de esos supermercados.</li>
+      <li>{AVISO_AFILIACION.es}</li>
       <li>Los precios tienen <strong>carácter meramente informativo</strong>: pueden variar según tienda, zona o momento, y pueden no coincidir con el precio final en caja. El precio válido es siempre el del supermercado.</li>
-      <li>QuéFalta no vende productos ni intermedia en la compra: la app es una herramienta de organización y comparación.</li>
+      <li>QuéFalta no vende productos ni intermedia en la compra: la app es una herramienta de organización y comparación. Si compras desde un enlace de afiliado, la compra la haces en la web de Carrefour o de Amazon, con sus precios y sus condiciones.</li>
       <li>Las comparaciones entre supermercados («más barato en otros súper») se calculan automáticamente buscando productos equivalentes; son una ayuda, no una garantía de equivalencia exacta entre productos.</li>
     </ul>
 

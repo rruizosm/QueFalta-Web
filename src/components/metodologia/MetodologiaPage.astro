@@ -5,6 +5,7 @@
 // preciosSeo.js, bajadas.js, los workflows de sync), actualiza esta página y UPDATED.
 // Las notas de datos de cada plantilla (components/NotaDatos.astro) enlazan a
 // las anclas de aquí (#precios, #tiendas…): no las renombres sin cambiarlas allí.
+import { AVISO_AFILIACION } from '../../data/afiliados.js';
 import Layout from '../../layouts/Layout.astro';
 import { REFERENCE_CP, STORES } from '../../data/comparadorZonas.js';
 import { DROP_DAYS } from '../../lib/bajadas.js';
@@ -60,7 +61,7 @@ const T = ca ? {
 const SECTIONS = ca ? [
   { id: 'precios', h: "D'on surten els preus", body: [
     `Llegim el catàleg públic de la botiga en línia de cada cadena: nom del producte, format, preu, preu per unitat quan la cadena el publica, promocions, imatge i, si n'hi ha, codi de barres (EAN), ingredients i informació nutricional. Avui són ${n} cadenes.`,
-    "No tenim cap acord amb els supermercats ni n'obtenim les dades per un canal privat: QuéFalta és un projecte independent, no afiliat a cap cadena. Els noms i les marques són dels seus propietaris.",
+    `Els preus que comparem no ens els dona cap supermercat per un canal privat. De Carrefour només rebem, a través d'Awin, els enllaços d'afiliat als seus productes. ${AVISO_AFILIACION.ca} Els noms i les marques són dels seus propietaris.`,
   ] },
   { id: 'actualizacion', h: "Cada quant s'actualitzen", body: [
     'El catàleg de cada cadena es llegeix un cop per setmana, la majoria els dilluns (Bonpreu i Esclat, els dimarts). Cada pàgina indica la data de la lectura que mostra.',
@@ -111,7 +112,7 @@ const SECTIONS = ca ? [
 ] : [
   { id: 'precios', h: 'De dónde salen los precios', body: [
     `Leemos el catálogo público de la tienda online de cada cadena: nombre del producto, formato, precio, precio por unidad cuando la cadena lo publica, promociones, imagen y, si los hay, código de barras (EAN), ingredientes e información nutricional. Hoy son ${n} cadenas.`,
-    'No tenemos ningún acuerdo con los supermercados ni recibimos sus datos por un canal privado: QuéFalta es un proyecto independiente, no afiliado a ninguna cadena. Los nombres y las marcas son de sus propietarios.',
+    `Los precios que comparamos no nos los da ningún supermercado por un canal privado. De Carrefour solo recibimos, a través de Awin, los enlaces de afiliado a sus productos. ${AVISO_AFILIACION.es} Los nombres y las marcas son de sus propietarios.`,
   ] },
   { id: 'actualizacion', h: 'Cada cuánto se actualizan', body: [
     'El catálogo de cada cadena se lee una vez por semana, la mayoría los lunes (Bonpreu i Esclat, los martes). Cada página indica la fecha de la lectura que muestra.',

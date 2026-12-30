@@ -1,8 +1,9 @@
 ---
+import { AVISO_AFILIACION } from '../data/afiliados.js';
 import Layout from '../layouts/Layout.astro';
 // TODO antes de publicar: si se quiere, añadir una dirección postal del responsable.
 // Recomendable una revisión por un profesional antes del lanzamiento.
-const updated = '6 de diciembre de 2026';
+const updated = '30 de diciembre de 2026';
 ---
 
 <Layout
@@ -144,9 +145,10 @@ const updated = '6 de diciembre de 2026';
       Los catálogos y precios que se muestran en la app proceden de las webs y
       APIs públicas de los supermercados que incluye (Mercadona, Carrefour, Dia,
       Lidl, Aldi, Alcampo, Eroski, Consum, Bonpreu/Esclat, bonÀrea, entre
-      otros). QuéFalta <strong>no está afiliada ni asociada</strong> a ninguno
-      de esos supermercados, y ellos no reciben tu nombre, tu correo ni ningún
-      otro dato de tu cuenta.
+      otros). {AVISO_AFILIACION.es} Ni los
+      supermercados ni esos programas reciben de nosotros tu nombre, tu correo
+      ni ningún otro dato de tu cuenta. Si pulsas un enlace de afiliado, Awin o
+      Amazon registran la visita, como explican sus propias políticas.
     </p>
     <p>
       Para ajustar el catálogo a tu zona, la app consulta directamente desde tu

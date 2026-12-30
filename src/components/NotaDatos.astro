@@ -1,4 +1,5 @@
 ---
+import { AVISO_AFILIACION } from '../data/afiliados.js';
 // Nota de origen de los datos: el mismo texto en todas las plantillas con
 // precios. Va DENTRO del <p class="…-disclaimer"> de cada página (no pinta
 // contenedor propio, así cada plantilla conserva su estilo).
@@ -32,7 +33,7 @@ const text = ca
       byName
         ? 'La comparació es fa per nom i tipus de producte: poden ser de marca, qualitat o format diferents.'
         : null,
-      `El preu per quilo, litre o unitat i les comparacions els calcula QuéFalta, que no està afiliada a ${store ?? 'cap cadena'}.`,
+      `El preu per quilo, litre o unitat i les comparacions els calcula QuéFalta. ${AVISO_AFILIACION.ca}`,
     ]
   : [
       `Precios publicados por ${store ?? 'cada cadena'} en su tienda online${fecha ? `, consultados el ${fecha}` : ''}${zone ? ` (referencia: ${zone})` : ''}.`,
@@ -40,7 +41,7 @@ const text = ca
       byName
         ? 'La comparación se hace por nombre y tipo de producto: pueden diferir en marca, calidad o formato.'
         : null,
-      `El precio por kilo, litro o unidad y las comparaciones los calcula QuéFalta, que no está afiliada a ${store ?? 'ninguna cadena'}.`,
+      `El precio por kilo, litro o unidad y las comparaciones los calcula QuéFalta. ${AVISO_AFILIACION.es}`,
     ];
 const how = ca ? 'Com obtenim les dades' : 'Cómo obtenemos los datos';
 const report = ca ? "Avisar d'un error" : 'Avisar de un error';

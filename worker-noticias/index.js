@@ -10,7 +10,7 @@
 //       con esa página (solo bajo /noticias/, que es donde corre este Worker);
 //     · en la vista previa (*.workers.dev o local) → se toma de la web real, así
 //       cargan las fuentes, los logos y los enlaces al resto de la web.
-import { MOVIDAS, RETIRADAS } from './rutas.js';
+import { MOVIDAS, RETIRADAS, SUSTITUIDAS } from './rutas.js';
 
 const PROD = new Set(['quefalta.es', 'www.quefalta.es']);
 const VIEJA = /^\/noticias\/economia-explicada\/([^/]+)\/$/;
@@ -35,6 +35,9 @@ export default {
     const vieja = url.pathname.match(VIEJA)?.[1];
     if (vieja && MOVIDAS[vieja]) return Response.redirect(`${url.origin}${MOVIDAS[vieja]}${url.search}`, 301);
     if (vieja && RETIRADAS.has(vieja)) return paginaError(410);
+
+    const sustituida = SUSTITUIDAS[url.pathname];
+    if (sustituida) return Response.redirect(`${url.origin}${sustituida}${url.search}`, 301);
 
     const asset = await env.ASSETS.fetch(request);
     if (asset.status !== 404) return asset;

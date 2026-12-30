@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { AVISO_AFILIACION } from '../../data/afiliados.js';
 import { REGION_NAMES } from '../../data/comparadorZonas.js';
 
 // Textos del comparador en castellano y catalán. Los componentes los leen con
@@ -134,7 +135,7 @@ const es = {
     ['Compara en tu zona', 'Te enseñamos productos similares en cada súper cercano, ordenados por precio por kilo o litro.'],
     ['Llévalo a tu lista', 'Apunta la opción más barata en la lista compartida de QuéFalta.'],
   ],
-  disclaimer: 'Precios publicados por cada cadena en su tienda online, actualizados cada semana. Son orientativos y pueden variar en la tienda. El precio por kilo, litro o unidad y las comparaciones los calcula QuéFalta, que no está afiliada a ninguna cadena.',
+  disclaimer: 'Precios publicados por cada cadena en su tienda online, actualizados cada semana. Son orientativos y pueden variar en la tienda. El precio por kilo, litro o unidad y las comparaciones los calcula QuéFalta. ' + AVISO_AFILIACION.es,
   howData: 'Cómo obtenemos los datos', howDataHref: '/metodologia/#precios', reportError: 'Avisar de un error',
 
   // Tarjeta
@@ -383,7 +384,7 @@ const ca = {
     ['Compara a la teva zona', "T'ensenyem productes similars a cada súper proper, ordenats per preu per quilo o litre."],
     ['Porta-ho a la teva llista', "Apunta l'opció més barata a la llista compartida de QuéFalta."],
   ],
-  disclaimer: 'Preus publicats per cada cadena a la seva botiga en línia, actualitzats cada setmana. Són orientatius i poden variar a la botiga. El preu per quilo, litre o unitat i les comparacions els calcula QuéFalta, que no està afiliada a cap cadena.',
+  disclaimer: 'Preus publicats per cada cadena a la seva botiga en línia, actualitzats cada setmana. Són orientatius i poden variar a la botiga. El preu per quilo, litre o unitat i les comparacions els calcula QuéFalta. ' + AVISO_AFILIACION.ca,
   howData: 'Com obtenim les dades', howDataHref: '/ca/metodologia/#precios', reportError: "Avisar d'un error",
 
   cardCompare: (name, store) => `Veure ${name} ${de(store)} i comparar preus`,

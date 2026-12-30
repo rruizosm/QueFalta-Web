@@ -5,7 +5,7 @@
 // solo filtra por categoría.
 // Reglas de Amazon Asociados: sin precios copiados ni imágenes alojadas aquí;
 // cada enlace lleva rel="sponsored nofollow noopener" y la nota de afiliado.
-import { CATEGORIAS, COCINA, COCINA_TEXT, amazonUrl } from '../../data/cocina.js';
+import { CATEGORIAS, COCINA, COCINA_TEXT, INTENCIONES, amazonUrl, productosDe } from '../../data/cocina.js';
 
 interface Props { lang?: 'es' | 'ca' }
 const { lang = 'es' } = Astro.props;
@@ -29,6 +29,9 @@ const S = ca
       kicker: 'Selecció de QuéFalta', panel: 'Estris per gastar menys en menjar',
       panelLead: 'Cada enllaç obre la fitxa del producte a Amazon, on en veuràs el preu actual i les opinions.',
       shop: 'Amazon',
+      intentKicker: 'Tria per objectiu',
+      intentTitle: 'Què vols aconseguir?',
+      intentLead: 'Llistes curtes segons el que busques: cada una agrupa els productes d\'aquesta pàgina que serveixen per a això.',
       aboutKicker: 'Per què aquests',
       aboutTitle: 'Llençar menys menjar també és estalviar',
       aboutLead: 'Comparar preus és la meitat de l\'estalvi; l\'altra meitat és aprofitar el que compres. Aquests estris ajuden a conservar millor les sobres, a tenir el rebost a la vista i a aprofitar les ofertes de format gran sense que res es faci malbé.',
@@ -54,6 +57,9 @@ const S = ca
       kicker: 'Selección de QuéFalta', panel: 'Utensilios para gastar menos en comida',
       panelLead: 'Cada enlace abre la ficha del producto en Amazon, donde verás su precio actual y las opiniones.',
       shop: 'Amazon',
+      intentKicker: 'Elige por objetivo',
+      intentTitle: '¿Qué quieres conseguir?',
+      intentLead: 'Listas cortas según lo que buscas: cada una agrupa los productos de esta página que sirven para ello.',
       aboutKicker: 'Por qué estos',
       aboutTitle: 'Tirar menos comida también es ahorrar',
       aboutLead: 'Comparar precios es la mitad del ahorro; la otra mitad es aprovechar lo que compras. Estos utensilios ayudan a conservar mejor las sobras, a tener la despensa a la vista y a aprovechar las ofertas de formato grande sin que nada se estropee.',
@@ -99,11 +105,12 @@ const tabs = [
     ))}
   </div>
 
-  <section class="kx-panel" aria-labelledby="kx-panel-title">
+  <section class="kx-panel" data-track-loc="cocina" aria-labelledby="kx-panel-title">
     <div class="kx-panel-head">
       <p class="kx-kicker">{S.kicker}</p>
       <h2 class="kx-panel-title" id="kx-panel-title">{S.panel}</h2>
       <p class="kx-panel-lead">{S.panelLead}</p>
+      <p class="kx-disclosure"><span class="kx-pill">{t.badge}</span> {t.disclosure}</p>
     </div>
 
     <div class="kx-grid">
@@ -115,7 +122,7 @@ const tabs = [
             <div class="kx-card-media">
               <span class="kx-card-obj">
                 {it.img
-                  ? <img src={it.img} alt="" width="64" height="64" loading="lazy" />
+                  ? <img src={it.img} alt="" width="120" height="120" loading="lazy" referrerpolicy="no-referrer" />
                   : <span aria-hidden="true">{it.emoji}</span>}
               </span>
               <span class="kx-card-reveal">{t.cta} <span aria-hidden="true">↗</span></span>
@@ -139,7 +146,45 @@ const tabs = [
       })}
     </div>
 
-    <p class="kx-disclosure"><span class="kx-pill">{t.badge}</span> {t.disclosure}</p>
+  </section>
+
+  <section class="kx-intents" data-track-loc="cocina-objetivo" aria-labelledby="kx-intents-title">
+    <div class="kx-panel-head">
+      <p class="kx-kicker">{S.intentKicker}</p>
+      <h2 class="kx-panel-title" id="kx-intents-title">{S.intentTitle}</h2>
+      <p class="kx-panel-lead">{S.intentLead}</p>
+      <p class="kx-disclosure"><span class="kx-pill">{t.badge}</span> {t.disclosure}</p>
+    </div>
+    <div class="kx-intent-grid">
+      {INTENCIONES.map((int) => {
+        const [iname, iwhy] = int[lang] ?? int.es;
+        return (
+          <article class="kx-intent" id={int.id}>
+            <h3 class="kx-intent-title">{iname}</h3>
+            <p class="kx-intent-why">{iwhy}</p>
+            <ul class="kx-intent-list">
+              {productosDe(int).map((it) => {
+                const [pname, pdesc] = it[lang] ?? it.es;
+                const brand = pdesc.includes(' · ') ? pdesc.split(' · ')[0] : '';
+                return (
+                  <li>
+                    <a href={amazonUrl(it)} target="_blank" rel="sponsored nofollow noopener">
+                      <span class="kx-intent-thumb">
+                        {it.img
+                          ? <img src={it.img} alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer" />
+                          : <span aria-hidden="true">{it.emoji}</span>}
+                      </span>
+                      <span class="kx-intent-name">{pname}{brand && <small>{brand}</small>}</span>
+                      <span class="kx-intent-go" aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </article>
+        );
+      })}
+    </div>
   </section>
 
   <article class="kx-about">
@@ -284,7 +329,25 @@ const tabs = [
     font-size: 48px; line-height: 1;
     transition: transform 0.7s var(--qf-ease);
   }
-  .kx-card-obj img { width: 64px; height: 64px; object-fit: contain; }
+  .kx-card-obj:has(img) { width: 132px; height: 132px; }
+  .kx-card-obj img { width: 120px; height: 120px; object-fit: contain; mix-blend-mode: multiply; }
+
+  /* Listas por intención */
+  .kx-intents { margin-top: clamp(48px, 6vw, 80px); }
+  .kx-intent-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
+  .kx-intent { display: flex; flex-direction: column; min-width: 0; padding: 22px 22px 14px; background: var(--surface); border: 1px solid var(--qf-line); border-top: 3px solid var(--kx-hi); scroll-margin-top: 90px; }
+  .kx-intent-title { margin: 0; font: 900 clamp(20px, 1.6vw, 24px)/1.1 var(--qf-font); letter-spacing: -0.025em; text-wrap: balance; }
+  .kx-intent-why { margin: 10px 0 14px; font-size: 14.5px; line-height: 1.55; color: var(--qf-muted); }
+  .kx-intent-list { list-style: none; margin: auto 0 0; padding: 0; }
+  .kx-intent-list li { border-top: 1px solid var(--qf-line); }
+  .kx-intent-list a { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--kx-fg); text-decoration: none; }
+  .kx-intent-thumb { display: grid; place-items: center; flex: 0 0 52px; width: 52px; height: 52px; background: var(--qf-beige); font-size: 26px; line-height: 1; }
+  .kx-intent-thumb img { width: 48px; height: 48px; object-fit: contain; mix-blend-mode: multiply; }
+  .kx-intent-name { flex: 1; min-width: 0; font: 800 15px/1.25 var(--qf-font); }
+  .kx-intent-name small { display: block; margin-top: 2px; font: 600 11px/1.2 var(--qf-font); letter-spacing: 0.1em; text-transform: uppercase; color: var(--qf-muted); }
+  .kx-intent-go { color: var(--kx-hi); font-weight: 800; }
+  .kx-intent-list a:hover .kx-intent-name { text-decoration: underline; text-decoration-color: var(--kx-hi); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .kx-intent-list a:focus-visible { outline: 3px solid var(--kx-hi); outline-offset: 2px; }
   .kx-card-reveal {
     position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px; padding: 11px;
     background: var(--qf-ink); color: #fff; font: 800 12px/1 var(--qf-font); letter-spacing: 0.16em; text-transform: uppercase;
@@ -311,7 +374,7 @@ const tabs = [
   .kx-card-cta { font: 800 12px/1.3 var(--qf-font); letter-spacing: 0.1em; text-transform: uppercase; }
   .kx-card-foot .kx-arrow { margin-left: auto; }
 
-  .kx-disclosure { margin: 22px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--qf-muted); }
+  .kx-disclosure { margin: 14px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--qf-muted); }
   .kx-pill {
     padding: 6px 10px; border-radius: 999px; background: var(--qf-ink); color: #fff;
     font: 800 10.5px/1 var(--qf-font); letter-spacing: 0.14em; text-transform: uppercase;

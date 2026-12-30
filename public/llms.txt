@@ -16,7 +16,7 @@
 
 ## Supermercados incluidos
 
-Mercadona, Lidl, Carrefour, Consum, Dia, Bonpreu i Esclat, bonÀrea, Sorli, Eroski, Caprabo, Condis, Ametller Origen, Aldi, HiperDino, Alcampo, Plusfresc, Gadis, Froiz, Ahorramás, BM y El Jamón. La app muestra las cadenas disponibles en la zona del usuario. BM utiliza una zona de referencia por provincia según el código postal (Araba/Álava, Bizkaia, Gipuzkoa, Cantabria, Navarra, La Rioja y Madrid). El Jamón ofrece un catálogo común de referencia de recogida en tienda para Andalucía. Lidl requiere QuéFalta Plus y usa la tienda seleccionada para mostrar catálogo, precios y ofertas. Precios orientativos; QuéFalta no está afiliada, asociada ni patrocinada por ningún supermercado.
+Mercadona, Lidl, Carrefour, Consum, Dia, Bonpreu i Esclat, bonÀrea, Sorli, Eroski, Caprabo, Condis, Ametller Origen, Aldi, HiperDino, Alcampo, Plusfresc, Gadis, Froiz, Ahorramás, BM y El Jamón. La app muestra las cadenas disponibles en la zona del usuario. BM utiliza una zona de referencia por provincia según el código postal (Araba/Álava, Bizkaia, Gipuzkoa, Cantabria, Navarra, La Rioja y Madrid). El Jamón ofrece un catálogo común de referencia de recogida en tienda para Andalucía. Lidl requiere QuéFalta Plus y usa la tienda seleccionada para mostrar catálogo, precios y ofertas. Precios orientativos; QuéFalta es un comparador independiente: no pertenece a ningún supermercado. Algunos enlaces de la web son de afiliado (Carrefour, a través de Awin, y Amazon) y puede recibir una comisión, sin que cambie el precio ni el orden de los resultados.
 
 ## Plataformas
 

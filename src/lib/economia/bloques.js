@@ -34,6 +34,7 @@ export const fechaCorta = (iso) => {
 /** Lecturas relacionadas a mano (por tema, no por bloque). Si un artículo no
     está aquí, se usan los de su mismo bloque. */
 export const RELACIONADOS = {
+  'compra-semanal-carrefour': ['como-ahorrar-en-la-compra', 'marcas-blancas', 'segunda-unidad-70-descuento-supermercado', 'donde-comprar-aceite-de-oliva-mas-barato'],
   'que-es-el-ipc': ['que-es-la-inflacion', 'inflacion-subyacente', 'poder-adquisitivo'],
   'que-es-la-inflacion': ['que-es-el-ipc', 'inflacion-subyacente', 'por-que-suben-los-alimentos', 'reduflacion'],
   'inflacion-subyacente': ['que-es-el-ipc', 'que-es-la-inflacion'],

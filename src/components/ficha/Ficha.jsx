@@ -8,6 +8,7 @@ import {
   compareRows, directAnswer, formatSize, formatsOf, isAlt, isZonePrice, lastChange, packSize, ppuOf, prettyBrand, productFaqs, referenceRegion, storeName, unitWord, verdict,
 } from '../../lib/fichaProducto.js';
 import { textos } from '../../lib/fichaTextos.js';
+import { awinLink } from '../../data/afiliados.js';
 import { REGIONAL_STORES } from '../../lib/comparadorApi.js';
 import HistorialPrecio, { historyBlock, priceHistory } from './HistorialPrecio.jsx';
 import FoodIndexCard from '../comparador/FoodIndexCard.jsx';
@@ -180,6 +181,7 @@ export default function Ficha({
   page, name, updated, category = null, crumbs = [], changeKnown = true, zone = null, adWide = null, adTop = null, adHistory = null, adCompare = null, adNutrition = null, lang = 'es', local = null,
 }) {
   const T = textos(lang);
+  const cestaHref = awinLink('ficha-producto');
   const { kind, store, same = [], similarStores = 0, related = [] } = page;
   const d = page.detail;
   const own = kind === 'own';
@@ -279,12 +281,19 @@ export default function Ficha({
             </button>
             {d.affiliateUrl ? (
               // Enlace de Awin sin modificar (condición del programa de Carrefour).
-              <a className="pf-btn" href={d.affiliateUrl} target="_blank" rel="sponsored nofollow noopener" data-merchant={store} data-item={d.id}>{T.seeIn(sName)} <span aria-hidden="true">↗</span></a>
+              <a className="pf-btn" href={d.affiliateUrl} target="_blank" rel="sponsored nofollow noopener" data-merchant={store} data-item={d.id} data-track-loc="ficha-producto">{T.seeIn(sName)} <span aria-hidden="true">↗</span></a>
             ) : d.storeUrl && (
               <a className="pf-btn" href={d.storeUrl} target="_blank" rel="noopener noreferrer nofollow">{T.seeIn(sName)} <span aria-hidden="true">↗</span></a>
             )}
           </div>
-          {d.affiliateUrl && <p className="pf-aff">{T.affiliateNote}</p>}
+          {d.affiliateUrl && (
+            <p className="pf-aff">
+              {/* Con enlace propio (AWIN_LINKS['ficha-producto']) es un enlace; si no, solo texto. */}
+              {cestaHref
+                ? <a href={cestaHref} target="_blank" rel="sponsored nofollow noopener" data-merchant={store} data-item="ficha-cesta" data-track-loc="ficha-producto">{T.completeBasket(sName)}</a>
+                : T.completeBasket(sName)}. {T.affiliateNote}
+            </p>
+          )}
         </div>
       </header>
 

@@ -1,4 +1,5 @@
 ---
+import { AVISO_AFILIACION } from '../../data/afiliados.js';
 import Layout from '../../layouts/Layout.astro';
 // El hero reutiliza los estilos de la landing es (qf-hero, qf-badge, marco del móvil).
 import '../../styles/landing.css';
@@ -213,8 +214,7 @@ const FUNCIONS = [
         </div>
       </div>
       <p class="ca-disclaimer">
-        Els preus són orientatius i poden variar. QuéFalta no està afiliada,
-        associada ni patrocinada per cap d'aquests supermercats.
+        Els preus són orientatius i poden variar. {AVISO_AFILIACION.ca}
       </p>
     </section>
   </section>

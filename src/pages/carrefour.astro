@@ -1,0 +1,90 @@
+---
+// /carrefour/: destino del enlace del perfil en redes. Enseña el aviso de
+// afiliado y las condiciones ANTES del botón. Con noindex (y por eso fuera del
+// sitemap): es una página de paso, no de búsqueda.
+//   /carrefour/            → AWIN_LINKS['perfil-social']
+//   /carrefour/?c=<nombre> → AWIN_LINKS['perfil-social-<nombre>'] si existe
+// Enlaces y cupón: src/data/afiliados.js. Guía: docs/AFILIADOS.md.
+import Layout from '../layouts/Layout.astro';
+import { AVISO_CARREFOUR, AWIN_LINKS, CUPON_CARREFOUR, awinLink } from '../data/afiliados.js';
+
+const BASE = 'perfil-social';
+const href = awinLink(BASE);
+const campanas = Object.fromEntries(
+  Object.keys(AWIN_LINKS)
+    .filter((k) => k.startsWith(`${BASE}-`) && awinLink(k))
+    .map((k) => [k.slice(BASE.length + 1), awinLink(k)]),
+);
+const cupon = CUPON_CARREFOUR?.verificado ? CUPON_CARREFOUR : null;
+const fecha = (iso: string) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' }).format(new Date(iso));
+const enlaces = [
+  ['/supermercados/carrefour/ofertas/', 'Ofertas de Carrefour'],
+  ['/supermercados/carrefour/bajadas/', 'Productos que han bajado de precio'],
+  ['/noticias/consejos-de-compra/compra-semanal-carrefour/', 'Qué compensa comprar en Carrefour y qué no'],
+  ['/', 'Comparar precios entre supermercados'],
+];
+---
+<Layout
+  title="Comprar en Carrefour: ofertas y condiciones | QuéFalta"
+  description="Ofertas de Carrefour, qué productos compensan frente a otros supermercados y las condiciones antes de comprar."
+  noindex
+>
+  <div class="cf" data-track-loc={BASE}>
+    <h1>Antes de comprar en Carrefour</h1>
+    <p class="cf-lead">Mira qué está de oferta y qué sale más barato en otro supermercado.</p>
+
+    {cupon && (
+      <section class="cf-cupon" data-inicio={cupon.inicio} data-fin={cupon.fin} hidden>
+        <h2>{cupon.titulo}</h2>
+        <p>Código: <strong>{cupon.codigo}</strong></p>
+        <p>Del {fecha(cupon.inicio)} al {fecha(cupon.fin)}.</p>
+        <ul>{cupon.condiciones.map((c: string) => <li>{c}</li>)}</ul>
+      </section>
+    )}
+
+    {href && (
+      <section class="cf-cta" aria-label="Publicidad: comprar en Carrefour">
+        <p class="cf-tag">Publicidad</p>
+        <p>{AVISO_CARREFOUR.es}</p>
+        <p>El precio, el envío y las condiciones válidas son los que muestre Carrefour antes de pagar.</p>
+        <a class="cf-btn" href={href} target="_blank" rel="sponsored nofollow noopener" data-merchant="carrefour" data-item={BASE} data-campanas={JSON.stringify(campanas)}>Ir a Carrefour <span aria-hidden="true">↗</span></a>
+      </section>
+    )}
+
+    <nav aria-label="Más sobre Carrefour">
+      <ul class="cf-links">{enlaces.map(([to, label]) => <li><a href={to}>{label} <span aria-hidden="true">→</span></a></li>)}</ul>
+    </nav>
+  </div>
+</Layout>
+
+<script>
+  // El cupón solo se ve dentro de sus fechas (la página es estática).
+  const cupon = document.querySelector<HTMLElement>('.cf-cupon');
+  if (cupon) {
+    const now = Date.now();
+    cupon.hidden = !(now >= Date.parse(cupon.dataset.inicio || '') && now <= Date.parse(cupon.dataset.fin || ''));
+  }
+  // Campaña (?c=): cambia el enlace por otro de AWIN_LINKS, nunca por uno de la URL.
+  const btn = document.querySelector<HTMLAnchorElement>('.cf-btn');
+  const c = new URLSearchParams(location.search).get('c') ?? '';
+  if (btn && c) {
+    const mapa = JSON.parse(btn.dataset.campanas || '{}');
+    if (Object.hasOwn(mapa, c)) { btn.href = mapa[c]; btn.dataset.item = `perfil-social-${c}`; }
+  }
+</script>
+
+<style>
+  .cf { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; font-family: var(--qf-font); color: var(--ink); }
+  .cf h1 { margin: 0; font: 900 clamp(28px, 7vw, 42px)/1 var(--qf-font); letter-spacing: -0.04em; text-transform: uppercase; text-wrap: balance; }
+  .cf-lead { margin: 14px 0 0; font-size: 17px; line-height: 1.5; color: var(--qf-muted); }
+  .cf-cupon, .cf-cta { margin-top: 24px; padding: 20px; background: var(--surface); border: 1px solid var(--qf-line); border-top: 3px solid var(--accent); font-size: 15px; line-height: 1.55; }
+  .cf-cupon h2 { margin: 0 0 8px; font: 900 22px/1.15 var(--qf-font); }
+  .cf-cta p, .cf-cupon p { margin: 0 0 8px; }
+  .cf-tag { font-size: 12px; font-weight: 700; color: var(--qf-muted); }
+  .cf-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: 16px; background: var(--accent); color: #fff; font-weight: 800; text-decoration: none; }
+  .cf-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .cf-links { list-style: none; margin: 28px 0 0; padding: 0; }
+  .cf-links li { border-top: 1px solid var(--qf-line); }
+  .cf-links a { display: flex; justify-content: space-between; gap: 12px; padding: 16px 0; color: var(--ink); font-weight: 700; text-decoration: none; }
+  .cf-links a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+</style>

@@ -4,6 +4,7 @@ import { productLink } from '../../lib/productoApi.js';
 import { LISTA_EVENT, listaUid, readLista } from '../../lib/listaCompra.js';
 import { listaLabel, listaStores } from '../../lib/listaCadenas.js';
 import { readCp } from '../comparador/PostalModal.jsx';
+import CestaCarrefour from './CestaCarrefour.jsx';
 import { compararCestaPath } from './compararCestaPath.js';
 import { operates, storeBasket, usePrices } from './listaPrecios.js';
 
@@ -205,6 +206,8 @@ export default function CompararCesta({ lang = 'es' }) {
       </div>
 
       {!operates(target, cp) && <p className="cc-warn">{t.outZone(label)}</p>}
+
+      <CestaCarrefour rows={rows} cp={cp} lang={lang} />
 
       <ul className="cc-rows">
         <li className="cc-rows-head" aria-hidden="true">

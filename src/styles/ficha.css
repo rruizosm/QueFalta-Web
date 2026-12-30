@@ -119,6 +119,7 @@
 .pf-ns-lg { margin: 0 0 18px; }
 .pf-promo { margin: 10px 0 0; font-size: 14px; font-weight: 700; color: var(--pf-hi); }
 .pf-aff { margin: 8px 0 0; font-size: 12px; line-height: 1.4; opacity: .7; }
+.pf-aff a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .pf-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 
 /* Respuesta directa */

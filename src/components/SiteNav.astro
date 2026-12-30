@@ -68,8 +68,8 @@ if (!/^https:\/\/www\.awin1\.com\/cread\.php\?awinmid=25399&awinaffid=\d+&/.test
   throw new Error('SiteNav: la promo de Carrefour no es un enlace de Awin');
 }
 const PROMO_T = lang === 'ca'
-  ? { tag: 'Publicitat', txt: 'SuperDays Carrefour: fins a 20 € de descompte a la teva compra', cta: 'Veure-la', label: 'Publicitat: promoció de Carrefour' }
-  : { tag: 'Publicidad', txt: 'SuperDays Carrefour: hasta 20 € de descuento en tu compra', cta: 'Ver la oferta', label: 'Publicidad: promoción de Carrefour' };
+  ? { tag: "Publicitat · Enllaç d'afiliat", txt: 'SuperDays Carrefour: fins a 20 € de descompte a la teva compra', cta: 'Veure-la', label: 'Publicitat: promoció de Carrefour' }
+  : { tag: 'Publicidad · Enlace de afiliado', txt: 'SuperDays Carrefour: hasta 20 € de descuento en tu compra', cta: 'Ver la oferta', label: 'Publicidad: promoción de Carrefour' };
 const PROMO_LANG = lang;
 ---
 
@@ -153,7 +153,7 @@ const PROMO_LANG = lang;
   <a
     class="qf-promo" id="qf-promo" href={PROMO.href} data-fin={PROMO.fin} data-lang={PROMO_LANG}
     target="_blank" rel="sponsored nofollow noopener"
-    data-merchant="carrefour" data-item={`promo-${PROMO.id}`} aria-label={PROMO_T.label}
+    data-merchant="carrefour" data-track-loc="barra-web" data-item={`promo-${PROMO.id}`} aria-label={PROMO_T.label}
   >
     <span class="qf-promo-run">
       <span class="qf-promo-grp">

@@ -11,7 +11,8 @@
     "noticias:build": "node scripts/build-noticias.mjs",
     "noticias:preview": "npm run noticias:build && npx wrangler@4 deploy",
     "noticias:publicar": "npm run noticias:build && npx wrangler@4 deploy --env produccion && node scripts/indexnow.mjs --sitemap https://quefalta.es/noticias/sitemap-noticias.xml",
-    "indexnow": "node scripts/indexnow.mjs"
+    "indexnow": "node scripts/indexnow.mjs",
+    "afiliados:check": "node --test scripts/afiliados.test.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^4.3.14",
