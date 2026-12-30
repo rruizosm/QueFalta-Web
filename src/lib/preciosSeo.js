@@ -11,19 +11,29 @@ const STORES = Object.keys(REFERENCE_CP);
 const CONCURRENCY = 4;
 const RETRIES = 3;
 const SEARCH_LIMIT = 100;
+// Un producto que la cadena dejó de publicar conserva su último precio (a veces, el
+// de una promoción acabada). Si va más de estos días por detrás de los demás, no cuenta.
+const STALE_MS = 14 * 24 * 60 * 60 * 1000;
 
 const tokens = (name) => norm(name).replace(/[^a-z0-9ñ]+/g, ' ').split(/\s+/).filter(Boolean);
+
+/** `not` en singular vale también para el plural («yogur» quita «yogures»); en plural, es exacto
+ *  («docenas» quita las cajas de 10 docenas, no «1 docena»). */
+const excludes = (w, token) => token === w || token === `${w}s` || token === `${w}es`;
 
 /** ¿Este resultado es de verdad el producto de la página? */
 export function matches(item, config) {
   if (item.unit !== config.unit || item.ppu == null) return false;
+  // Agotado: la cadena mantiene la ficha, a veces con un precio viejo, pero no se puede comprar.
+  if (item.soldOut) return false;
   if (item.ppu < config.range[0] || item.ppu > config.range[1]) return false;
   const words = tokens(item.name);
   const hasWord = (w) => words.some((t) => t === w || t.startsWith(w));
   if (!config.must.every(hasWord)) return false;
   // `any`: al menos una de estas palabras (p. ej. turrón «blando» o «de Jijona»).
   if (config.any && !config.any.some(hasWord)) return false;
-  return !config.not.some((w) => words.includes(w));
+  // `norm` también aquí: los nombres llegan sin tildes ni eñes, y «boloñesa» no casaría nunca.
+  return !config.not.some((w) => words.some((t) => excludes(norm(w), t)));
 }
 
 async function withRetries(fn) {
@@ -58,11 +68,16 @@ const byPpu = (a, b) => a.ppu - b.ppu || a.price - b.price;
  */
 async function matchesIn(store, config) {
   const seen = new Map();
+  let newest = 0;
   for (const q of config.queries ?? [config.query]) {
-    const items = await withRetries(() => searchStore(store, q, REFERENCE_CP[store], { limit: SEARCH_LIMIT, withBrand: true }));
-    for (const i of items) if (matches(i, config)) seen.set(i.uid, i);
+    const items = await withRetries(() => searchStore(store, q, REFERENCE_CP[store], { limit: SEARCH_LIMIT, withBrand: true, withStatus: true }));
+    for (const i of items) {
+      newest = Math.max(newest, Date.parse(i.syncedAt) || 0);
+      if (matches(i, config)) seen.set(i.uid, i);
+    }
   }
-  return [...seen.values()].sort(byPpu);
+  const current = (i) => !i.syncedAt || newest - Date.parse(i.syncedAt) <= STALE_MS;
+  return [...seen.values()].filter(current).sort(byPpu);
 }
 
 /**

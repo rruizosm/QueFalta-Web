@@ -52,8 +52,12 @@ export const REGIONAL_STORES = new Set(['mercadona', 'carrefour', 'consum', 'plu
 // Cadenas con columna `brand` en su tabla (Mercadona y Carrefour no la tienen).
 export const BRAND_COLUMN = new Set(['esclat', 'lidl', 'dia', 'aldi', 'alcampo', 'consum', 'eroski', 'caprabo', 'condis', 'bm', 'ametller', 'froiz', 'sorli', 'plusfresc', 'ahorramas', 'eljamon', 'hiperber']);
 
-export function columnsFor(store, lang, { withBrand = false } = {}) {
+// Cadenas cuya tabla no dice si el producto está agotado (columna `available`).
+const NO_STOCK_COLUMN = new Set(['mercadona', 'gadis', 'ahorramas']);
+
+export function columnsFor(store, lang, { withBrand = false, withStatus = false } = {}) {
   const cols = [BASE_COLS];
+  if (withStatus) cols.push(NO_STOCK_COLUMN.has(store) ? 'synced_at' : 'available,synced_at');
   if (withBrand && BRAND_COLUMN.has(store)) cols.push('brand');
   if (lang === 'ca' && CATALAN_PRODUCTS.has(store)) cols.push('display_name_ca');
   if (store !== 'mercadona') cols.push('price_format');
@@ -128,7 +132,12 @@ export const norm = (s) => (s ?? '').toLowerCase().normalize('NFD').replace(/[̀
 /** Cantidad total en l / kg / ud leída del texto ("6 x 1 l", "500 g", "12 uds").
  *  Solo se usa si la cadena no publica precio por unidad. */
 export function parseQuantity(text) {
-  const t = norm(text).replace(/,/g, '.').replace(/\b(1\/2|media) docena\b/g, '6 uds');
+  const t = norm(text)
+    // Alcampo escribe «6, 25 l» (con espacio): sin unirlo se leerían 25 l.
+    .replace(/(^|[^\d.,])(\d), (\d{1,2} ?(?:kg|l)\b)/g, '$1$2.$3')
+    // «24 = 60 rollos» son 24 rollos que dicen durar como 60: cuentan los que hay.
+    .replace(/(\d+) ?= ?\d+ ?(rollos?|uds?|unidades)\b/g, '$1 $2')
+    .replace(/,/g, '.').replace(/\b(1\/2|media) docena\b/g, '6 uds');
   // Lidl publica el formato en alemán: «12Stk.» (Stück, unidades).
   const m = t.match(/(?:(\d+)\s*x\s*)?(\d+(?:\.\d+)?)\s*(kg|kilos?|g|gr|grs|gramos|l|lt|litros?|ml|cl|uds?|u|unidades|stk|rollos?|docenas?)\b/);
   if (!m) return null;
@@ -250,6 +259,10 @@ export function toProduct(store, r, cp, lang) {
     offer,
     // Solo si se pidió (searchStore con withBrand): marca tal cual la guarda la cadena.
     brand: r.brand ?? null,
+    // Solo si se pidió (searchStore con withStatus): agotado, si la cadena lo
+    // publica, y última vez que la sincronización vio el producto.
+    soldOut: r.available === false,
+    syncedAt: r.synced_at ?? null,
   };
 }
 
@@ -258,9 +271,9 @@ export const valid = (p) => p.name && Number.isFinite(p.price) && p.price > 0;
 /* ───────────────────────────── Búsqueda ───────────────────────────── */
 
 /** Una página de búsqueda en un súper, ya normalizada. */
-export async function searchStore(store, query, cp, { limit, signal, lang = 'es', queryLang = lang, withBrand = false }) {
+export async function searchStore(store, query, cp, { limit, signal, lang = 'es', queryLang = lang, withBrand = false, withStatus = false }) {
   const region = REGION_CATALOG_NAME[regionFromPostalCode(cp)] ?? null;
-  const cols = columnsFor(store, lang, { withBrand });
+  const cols = columnsFor(store, lang, { withBrand, withStatus });
   // Texto en catalán: las cadenas bilingües lo buscan en su catálogo catalán; el
   // resto, traducido, porque en castellano «llet» solo encuentra Llet Nostra.
   const inCatalan = queryLang === 'ca' && CATALAN_PRODUCTS.has(store);
