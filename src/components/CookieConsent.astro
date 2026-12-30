@@ -217,6 +217,7 @@ const CLARITY_ID = 'zoxz0ukhwn';
       document.body.appendChild(f);
     }
     signalGooglefcPresent();
+    window.qfSignalFc = signalGooglefcPresent;
   })();
 </script>
 
@@ -232,6 +233,8 @@ const CLARITY_ID = 'zoxz0ukhwn';
     function start() {
       if (started) return;
       started = true;
+      // El aviso de que la CMP ya está debe existir antes de que corra AdSense.
+      if (window.qfSignalFc) window.qfSignalFc();
       ['scroll', 'pointerdown', 'keydown', 'touchstart', 'mousemove'].forEach(function (ev) {
         window.removeEventListener(ev, start);
       });

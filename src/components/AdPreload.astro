@@ -1,0 +1,6 @@
+---
+// Empieza a descargar AdSense mientras se lee el HTML, sin esperar a que React
+// se hidrate. Va justo antes de las islas que pintan la franja de arriba
+// (catálogo, ofertas y bajadas de cada súper): el hueco lo sigue pidiendo AdWide.
+---
+<script is:inline>window.qfLoadAds && window.qfLoadAds();</script>

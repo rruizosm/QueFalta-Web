@@ -1,4 +1,5 @@
 ---
+import AdPreload from '../AdPreload.astro';
 import Layout from '../../layouts/Layout.astro';
 import NotaDatos from '../../components/NotaDatos.astro';
 import OffersBrowser from './OffersBrowser.jsx';
@@ -231,6 +232,7 @@ const generated = generatedKeys([...data.top, ...(category ? data.rows : data.ro
   </nav>
 
     <div id="ofertas" class="of-anchor">
+      <AdPreload />
       <OffersBrowser
         client:load
         lang={lang}

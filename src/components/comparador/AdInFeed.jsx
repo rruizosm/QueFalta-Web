@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 // (Anuncios → Por unidad de anuncio → Anuncios de display → Adaptable).
 // Mientras esté vacío, no se pinta nada.
 export const AD_FEED_SLOT = '1046599066';
-const AD_CLIENT = 'ca-pub-9749911986318862';
+export const AD_CLIENT = 'ca-pub-9749911986318862';
 
 // Cada cuántas filas de productos va un anuncio. Como el número de columnas
 // cambia con el ancho (2 en móvil, más en pantallas grandes), se mide en la
@@ -226,7 +226,7 @@ export function AdTop({ className = 'pd-ad', rect = false }) {
 // · Catálogo de cada súper (cmp-ad-wide, comparador.css, con `always`): a
 //   cualquier ancho, también en móvil, siempre en el mismo sitio.
 // En localhost (AdSense no sirve) sale un marcador.
-const AD_WIDE_SLOT = '2748054353'; // «Franja superior supermercado» (adaptable)
+export const AD_WIDE_SLOT = '2748054353'; // «Franja superior supermercado» (adaptable)
 export function AdWide({ className = 'pd-ad-wide', always = false, compactMobile = false }) {
   const insRef = useRef(null);
   const [on, setOn] = useState(false);

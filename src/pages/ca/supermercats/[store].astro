@@ -1,4 +1,5 @@
 ---
+import AdPreload from '../../../components/AdPreload.astro';
 import Layout from '../../../layouts/Layout.astro';
 import NotaDatos from '../../../components/NotaDatos.astro';
 import StoreCatalog from '../../../components/comparador/StoreCatalog.jsx';
@@ -141,6 +142,7 @@ const schemas = [
     </ol>
   </nav>
   <!-- adBand: franja d'anunci sota la capçalera del catàleg. -->
+  <AdPreload />
   <StoreCatalog client:load storeKey={storeKey} heading={heading} lang="ca" categoryPages={categoryPages} adBand />
 
   <section class="cat-below">
